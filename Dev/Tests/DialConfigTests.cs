@@ -48,9 +48,10 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         // Culture note: ToString("F1") is locale-dependent (ru-RU uses ','). Normalize to '.' for stability.
         // Game-side this is a latent issue (see F161 family).
         [Fact]
-        public void FormatFrequency_MHzBand_OneDecimal()
+        public void FormatFrequency_BandI_IsKHzOneDecimal()
         {
-            Assert.Equal("100.0 MHz", DialConfig.FormatFrequency(100f, 0).Replace(',', '.'));
+            Assert.Equal("kHz", DialConfig.Bands[0].Unit);
+            Assert.Equal("129.0 kHz", DialConfig.FormatFrequency(129f, 0).Replace(',', '.'));
         }
 
         // F161: kHz bands keep one decimal so sub-kHz detail (332.5) is not

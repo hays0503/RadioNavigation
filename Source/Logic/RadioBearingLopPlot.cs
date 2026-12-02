@@ -30,6 +30,8 @@ namespace UBOAT.Mods.RadioNavigation
     {
         public const int MaxLines = 8;
         public const double DefaultRayLengthKm = 220.0;
+        public const double NavalCwRayLengthKm = 500.0;
+        public const double BroadcastRayLengthKm = 750.0;
 
         private const double KmPerMapDegree = 111.3198888888889;
         private const double MaxMapLatitudeDeg = 85.0;

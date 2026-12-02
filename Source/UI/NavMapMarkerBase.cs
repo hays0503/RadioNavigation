@@ -127,6 +127,21 @@ namespace UBOAT.Mods.RadioNavigation
         protected abstract Vector2 GetEncounterPosition(int index);
         protected abstract Sprite LoadIconSprite();
 
+        protected virtual Sprite IconSprite(int index)
+        {
+            return iconSprite;
+        }
+
+        protected virtual Color IconColor(int index)
+        {
+            return Color.white;
+        }
+
+        protected virtual Color BackdropColor(int index)
+        {
+            return MapMarkerPointBridge.DefaultBackdropColor;
+        }
+
         /// <summary>True when the marker is temporarily suppressed (the fix
         /// marker after its point was erased — until the next result).</summary>
         protected virtual bool PointSuppressed(int index)
@@ -426,9 +441,14 @@ namespace UBOAT.Mods.RadioNavigation
                 view.Key = key;
                 view.Point = point;
                 view.TruePosition = GetEncounterPosition(index);
-                view.Bridge = MapMarkerPointBridge.Attach(point, this, index, iconSprite);
+                view.Bridge = MapMarkerPointBridge.Attach(
+                    point, this, index, IconSprite(index), IconColor(index), BackdropColor(index));
                 if (view.Bridge != null)
+                {
                     view.Bridge.ViewSlot = views.Count;
+                    if (view.Pinned)
+                        RefreshTooltip(view);
+                }
                 point.Destroyed -= OnPointDestroyedHandler;
                 point.Destroyed += OnPointDestroyedHandler;
                 views.Add(view);

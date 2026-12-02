@@ -33,12 +33,28 @@ namespace UBOAT.Mods.RadioNavigation
 
         public float PlayerLongitude => playerLongitude;
 
+        public bool IsNight => isNight;
+
+        public DateTime CampaignUtc => campaignUtc;
+
         private float playerLatitude;
         private float playerLongitude;
         private bool positionAvailable;
+        private bool isNight;
+        private DateTime campaignUtc;
         private bool bearingDiagnosticsLogged;
         private float lastBearingLogLatitude;
         private float lastBearingLogLongitude;
+
+        public void SetNightState(bool night)
+        {
+            isNight = night;
+        }
+
+        public void SetCampaignTime(DateTime utc)
+        {
+            campaignUtc = utc;
+        }
 
         public StationManager(StationFleet fleet)
         {
@@ -66,7 +82,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         public void UpdateGains(bool inZone, float frequencyKHz, float qualityFactor, Action dominantChanged)
         {
-            UpdateGains(inZone, frequencyKHz, qualityFactor, T3PLLa38DfSnapshot.DefaultOmni, dominantChanged);
+            UpdateGains(inZone ? 1 : -1, frequencyKHz, qualityFactor, T3PLLa38DfSnapshot.DefaultOmni, dominantChanged);
         }
 
         public void UpdateGains(
@@ -76,11 +92,19 @@ namespace UBOAT.Mods.RadioNavigation
             T3PLLa38DfSnapshot dfState,
             Action dominantChanged)
         {
-            if (!inZone)
+            UpdateGains(inZone ? 1 : -1, frequencyKHz, qualityFactor, dfState, dominantChanged);
+        }
+
+        public void UpdateGains(
+            int zoneIndex,
+            float frequencyKHz,
+            float qualityFactor,
+            T3PLLa38DfSnapshot dfState,
+            Action dominantChanged)
+        {
+            if (!RadioPropagationModel.IsBandReceivable(zoneIndex))
             {
-                for (int i = 0; i < Stations.Length; i++)
-                    Stations[i].Gain = 0f;
-                ClearDominantStation(dominantChanged);
+                SilenceAllStations(dominantChanged);
                 return;
             }
 
@@ -90,16 +114,22 @@ namespace UBOAT.Mods.RadioNavigation
             float f = frequencyKHz * 1000f;
             if (frequencyKHz <= 0f || !IsFinite(f))
             {
-                for (int i = 0; i < Stations.Length; i++)
-                    Stations[i].Gain = 0f;
-                ClearDominantStation(dominantChanged);
+                SilenceAllStations(dominantChanged);
                 return;
             }
 
-            UpdateStationGainsLoop(frequencyKHz, qualityFactor, dfState, dominantChanged);
+            UpdateStationGainsLoop(zoneIndex, frequencyKHz, qualityFactor, dfState, dominantChanged);
+        }
+
+        private void SilenceAllStations(Action dominantChanged)
+        {
+            for (int i = 0; i < Stations.Length; i++)
+                Stations[i].Gain = 0f;
+            ClearDominantStation(dominantChanged);
         }
 
         private void UpdateStationGainsLoop(
+            int zoneIndex,
             float frequencyKHz,
             float qualityFactor,
             T3PLLa38DfSnapshot dfState,
@@ -111,7 +141,7 @@ namespace UBOAT.Mods.RadioNavigation
 
             for (int i = 0; i < beaconStations.Length; i++)
             {
-                float gain = EvaluateStationGain(beaconStations[i], i, frequencyKHz, qualityFactor, dfState);
+                float gain = EvaluateStationGain(beaconStations[i], i, zoneIndex, frequencyKHz, qualityFactor, dfState);
                 Stations[i].Gain = gain;
                 if (gain > maxGain)
                 {
@@ -135,12 +165,12 @@ namespace UBOAT.Mods.RadioNavigation
         private float EvaluateStationGain(
             BeaconStation station,
             int index,
+            int zoneIndex,
             float frequencyKHz,
             float qualityFactor,
             T3PLLa38DfSnapshot dfState)
         {
-            if (station.Role != BeaconStationRole.DirectionalSonne
-                && station.Role != BeaconStationRole.BroadcastRdf)
+            if (!IsRoleReceivableInZone(station.Role, zoneIndex))
                 return 0f;
 
             BeaconHistoryEntry[] history = station.History;
@@ -148,13 +178,71 @@ namespace UBOAT.Mods.RadioNavigation
                 return 0f;
 
             float stationFreqKHz = history[0].FrequencyKHz.Value;
-            float carrierGain = StationGainModel.ComputeGain(frequencyKHz, stationFreqKHz, qualityFactor);
+            if (!RadioPropagationModel.IsFrequencyInBand(stationFreqKHz, zoneIndex))
+                return 0f;
+
+            if (!RadioPropagationModel.IsStationOnAir(station, campaignUtc))
+            {
+                Stations[index].PropagationFactor = 0f;
+                return 0f;
+            }
+
+            float propagationGain = ResolvePropagationGain(station, index, stationFreqKHz);
+            if (propagationGain <= 0f)
+                return 0f;
+
+            float carrierGain = ComputeStationCarrierGain(station.Role, frequencyKHz, stationFreqKHz, qualityFactor);
             float dfGain = ResolveDfGain(index, dfState);
 
             float offset = frequencyKHz - stationFreqKHz;
+            Stations[index].DetuneOffsetKHz = Math.Abs(offset);
             Stations[index].BeatFrequency = StationGainModel.ComputeBeatFrequency(offset);
             AudioSynthesisEngine.ApplyCarrierPitch(Carriers[index], Stations[index], Keyers[index]);
-            return carrierGain * dfGain;
+            return carrierGain * dfGain * propagationGain;
+        }
+
+        private static float ComputeStationCarrierGain(
+            BeaconStationRole role,
+            float tunedKHz,
+            float stationFreqKHz,
+            float qualityFactor)
+        {
+            if (role == BeaconStationRole.BroadcastRdf || role == BeaconStationRole.NavalCwBeacon)
+            {
+                // Two-stage superheterodyne IF selectivity rejects adjacent Lucerne
+                // broadcast channels (9 kHz) and closely spaced Band I CW coast stations.
+                float singleStage = StationGainModel.ComputeGain(tunedKHz, stationFreqKHz, qualityFactor * 4f);
+                return singleStage * singleStage;
+            }
+            return StationGainModel.ComputeGain(tunedKHz, stationFreqKHz, qualityFactor);
+        }
+
+        private static bool IsRoleReceivableInZone(BeaconStationRole role, int zoneIndex)
+        {
+            if (role == BeaconStationRole.DirectionalSonne)
+                return zoneIndex == 1;
+            return (role == BeaconStationRole.BroadcastRdf || role == BeaconStationRole.NavalCwBeacon)
+                && RadioPropagationModel.IsBandReceivable(zoneIndex);
+        }
+
+        private float ResolvePropagationGain(BeaconStation station, int index, float stationFreqKHz)
+        {
+            bool usesDistanceModel = station.Role == BeaconStationRole.BroadcastRdf
+                || station.Role == BeaconStationRole.NavalCwBeacon;
+            if (!usesDistanceModel || !positionAvailable)
+            {
+                Stations[index].PropagationFactor = 1f;
+                return 1f;
+            }
+
+            float distanceKm = GeoMath.HaversineKm(
+                playerLatitude, playerLongitude,
+                (float)station.Latitude, (float)station.Longitude);
+            float propGain = RadioPropagationModel.ComputeDistanceGain(
+                distanceKm, station.PowerW, stationFreqKHz, isNight);
+            Stations[index].DistanceKm = distanceKm;
+            Stations[index].PropagationFactor = propGain;
+            return propGain;
         }
 
         private float ResolveDfGain(int index, T3PLLa38DfSnapshot dfState)

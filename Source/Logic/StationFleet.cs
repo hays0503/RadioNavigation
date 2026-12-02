@@ -48,13 +48,22 @@ namespace UBOAT.Mods.RadioNavigation
                 Keyers[i] = keyer;
                 Carriers[i] = carrier;
 
+                bool isNavalCw = beaconStations[i].Role == BeaconStationRole.NavalCwBeacon;
                 States[i] = new StationState
                 {
                     InBeam = false,
                     IsBroadcastRdf = beaconStations[i].Role == BeaconStationRole.BroadcastRdf,
+                    IsNavalCwBeacon = isNavalCw,
+                    IsBbcIntervalFallback = string.Equals(callsign, "BBC", StringComparison.Ordinal),
+                    HasExternalBroadcastAudio = false,
+                    CwPatternUnits = isNavalCw
+                        ? CwBeaconAudioMath.BuildUnitPattern(CwBeaconAudioMath.BuildMessage(callsign))
+                        : null,
                     TransitionIndex = config.MaxNavigationCount,
                     Gain = 0f,
                     BeatFrequency = Constants.BfoBaseHz,
+                    DistanceKm = 0f,
+                    PropagationFactor = 1f,
                     Config = config,
                     DotCount = 0,
                     CurrentBearing = 0,

@@ -69,10 +69,26 @@ namespace UBOAT.Mods.RadioNavigation
             string beaconName,
             out RadioBearingLopSegment plotted)
         {
+            return TryPlot(
+                originLat, originLon, trueBearingDeg, frequencyKHz, bandIndex,
+                RadioBearingLopPlot.DefaultRayLengthKm, utc, beaconName, out plotted);
+        }
+
+        internal bool TryPlot(
+            float originLat,
+            float originLon,
+            float trueBearingDeg,
+            float frequencyKHz,
+            int bandIndex,
+            double rayLengthKm,
+            DateTime utc,
+            string beaconName,
+            out RadioBearingLopSegment plotted)
+        {
             int slot = AllocateNextSlot();
             if (!RadioBearingLopPlot.TryBuildSegment(
                     slot, originLat, originLon, trueBearingDeg, frequencyKHz, bandIndex,
-                    RadioBearingLopPlot.DefaultRayLengthKm, utc, beaconName, out plotted))
+                    rayLengthKm, utc, beaconName, out plotted))
             {
                 return false;
             }

@@ -33,7 +33,7 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
 
             retryTimer = 0f;
-            MapChartingUI charting = FindObjectOfType<MapChartingUI>();
+            MapChartingUI charting = ResolveCharting();
             if (charting == null)
                 return;
 
@@ -41,6 +41,11 @@ namespace UBOAT.Mods.RadioNavigation
             legacyCleanupPending = false;
             if (removed > 0)
                 Debug.Log(LogPrefix + " removed legacy saved station markers=" + removed);
+        }
+
+        private static MapChartingUI ResolveCharting()
+        {
+            return FindObjectOfType<MapChartingUI>();
         }
 
         private int RemoveLegacyMarkers(MapChartingUI charting)

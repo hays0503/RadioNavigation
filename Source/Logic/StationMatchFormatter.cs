@@ -19,7 +19,7 @@ namespace UBOAT.Mods.RadioNavigation
         /// </summary>
         public static string Format(float freqKHz, int zoneIndex)
         {
-            if (zoneIndex != 1)
+            if (!RadioPropagationModel.IsBandReceivable(zoneIndex))
                 return "";
 
             float bestDelta = float.MaxValue;
@@ -34,6 +34,7 @@ namespace UBOAT.Mods.RadioNavigation
                 if (history.IsNull() || history.Length.IsZero()) continue;
                 float? stationFreq = history[0].FrequencyKHz;
                 if (stationFreq.IsNull()) continue;
+                if (!RadioPropagationModel.IsFrequencyInBand(stationFreq.Value, zoneIndex)) continue;
 
                 float delta = Math.Abs(freqKHz - stationFreq.Value);
                 if (delta < bestDelta)

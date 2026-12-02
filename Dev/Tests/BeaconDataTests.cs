@@ -7,9 +7,39 @@ namespace UBOAT.Mods.RadioNavigation.Tests
     public class BeaconDataTests
     {
         [Fact]
-        public void Stations_FiveCap59StationsPlusBbcDroitwich()
+        public void Stations_FiveCap59PlusEighteenBroadcastPlusNineNavalCwStations()
         {
-            Assert.Equal(6, BeaconData.Stations.Length);
+            Assert.Equal(32, BeaconData.Stations.Length);
+            int broadcastCount = BeaconData.Stations.Count(s => s.Role == BeaconStationRole.BroadcastRdf);
+            int navalCwCount = BeaconData.Stations.Count(s => s.Role == BeaconStationRole.NavalCwBeacon);
+            Assert.Equal(18, broadcastCount);
+            Assert.Equal(9, navalCwCount);
+        }
+
+        [Fact]
+        public void BroadcastAndNavalCwStations_AllFitT3KhzBandsAndHaveUniqueFrequencies()
+        {
+            var allFreqs = BeaconData.Stations.Select(s => s.History[0].FrequencyKHz.Value).ToArray();
+            Assert.Equal(allFreqs.Length, allFreqs.Distinct().Count());
+
+            var broadcast = BeaconData.Stations.Where(s => s.Role == BeaconStationRole.BroadcastRdf).ToArray();
+            foreach (var s in broadcast)
+            {
+                float f = s.History[0].FrequencyKHz.Value;
+                Assert.InRange(f, 150f, 3600f);
+                Assert.NotNull(s.GameRadioEntityNames);
+                Assert.NotEmpty(s.GameRadioEntityNames);
+                Assert.True(s.PowerW >= 15000);
+            }
+
+            var navalCw = BeaconData.Stations.Where(s => s.Role == BeaconStationRole.NavalCwBeacon).ToArray();
+            foreach (var s in navalCw)
+            {
+                float f = s.History[0].FrequencyKHz.Value;
+                Assert.InRange(f, 70f, 720f);
+                Assert.True(s.PowerW >= 20000);
+                Assert.Equal(3, s.History[0].Callsign.Length);
+            }
         }
 
         [Fact]

@@ -59,10 +59,38 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         }
 
         [Fact]
-        public void Pinned_BbcDroitwich_ShowsCallsignFrequencyAndBroadcastRole()
+        public void Pinned_BbcDroitwich_ShowsCallsignFrequencyPowerAndBroadcastRole()
         {
             string text = StationTooltipText.Pinned(BeaconData.Stations[5]);
-            Assert.Equal("BBC Droitwich\nBBC · 200 kHz\nUK · Broadcast (DF)", text);
+            Assert.Equal("BBC Droitwich\nBBC · 200 kHz · 150 kW\nUK · Broadcast (DF)", text);
+        }
+
+        [Fact]
+        public void Pinned_BroadcastAndNavalCwWithPosition_ShowsRangeScheduleAndOffAir()
+        {
+            string inRange = StationTooltipText.Pinned(
+                BeaconData.Stations[5], 580f, true, false, new System.DateTime(1939, 9, 3, 12, 0, 0));
+            Assert.Contains("In range · 580 /", inRange);
+
+            string outRange = StationTooltipText.Pinned(
+                BeaconData.Stations[15], 2130f, true, true, new System.DateTime(1939, 9, 3, 21, 0, 0));
+            Assert.Contains("Out of range · 2130 /", outRange);
+            Assert.Contains("(night)", outRange);
+
+            string offSchedule = StationTooltipText.Pinned(
+                BeaconData.Stations[9], 300f, true, true, new System.DateTime(1941, 6, 1, 2, 0, 0));
+            Assert.EndsWith("\nOff air (schedule)", offSchedule);
+
+            string offAir = StationTooltipText.Pinned(
+                BeaconData.Stations[11], 600f, true, false, new System.DateTime(1939, 9, 10, 12, 0, 0));
+            Assert.EndsWith("\nOff air", offAir);
+
+            string navalCw = StationTooltipText.Pinned(
+                BeaconData.Stations[23], 180f, true, false, new System.DateTime(1941, 6, 1, 12, 0, 0));
+            Assert.Contains("Norddeich Radio", navalCw);
+            Assert.Contains("DAN · 129 kHz · 40 kW", navalCw);
+            Assert.Contains("Germany · Naval CW (DF)", navalCw);
+            Assert.Contains("In range · 180 /", navalCw);
         }
 
         [Fact]

@@ -414,6 +414,10 @@
     <Compile Include="..\..\Source\Logic\RadioBearingLopPlot.cs" Link="Source\Logic\RadioBearingLopPlot.cs" />
     <Compile Include="..\..\Source\Logic\T3TubeAnimationMath.cs" Link="Source\Logic\T3TubeAnimationMath.cs" />
     <Compile Include="..\..\Source\Logic\BbcIntervalSignalMath.cs" Link="Source\Logic\BbcIntervalSignalMath.cs" />
+    <Compile Include="..\..\Source\Logic\CwBeaconAudioMath.cs" Link="Source\Logic\CwBeaconAudioMath.cs" />
+    <Compile Include="..\..\Source\Logic\RadioPropagationModel.cs" Link="Source\Logic\RadioPropagationModel.cs" />
+    <Compile Include="..\..\Source\Logic\RadioStationIconPixels.cs" Link="Source\Logic\RadioStationIconPixels.cs" />
+    <Compile Include="..\..\Source\Logic\WorldWarRadioMatcher.cs" Link="Source\Logic\WorldWarRadioMatcher.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -426,6 +430,10 @@
     <Compile Include="T3PLLa38SaveTests.cs" />
     <Compile Include="T3TubeAnimationTests.cs" />
     <Compile Include="BbcIntervalSignalTests.cs" />
+    <Compile Include="CwBeaconAudioMathTests.cs" />
+    <Compile Include="RadioPropagationModelTests.cs" />
+    <Compile Include="RadioStationIconPixelsTests.cs" />
+    <Compile Include="WorldWarRadioMatcherTests.cs" />
   </ItemGroup>
 
 </Project>

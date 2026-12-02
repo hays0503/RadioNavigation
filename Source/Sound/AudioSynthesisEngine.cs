@@ -55,6 +55,7 @@ namespace UBOAT.Mods.RadioNavigation
         // Main-thread writes (volume knob & receiver electrics), audio-thread reads
         // (ProcessAudio multiplies every sample) — wait-free reference-swapped snapshot, zero allocations on read.
         private volatile float outputVolume = 1f;
+        private volatile float listeningGain = 1f;
         private readonly AtomicPowerSnapshot powerSnapshot =
             new AtomicPowerSnapshot(new T3AudioPowerSnapshot { TubeAudioGain = 1f });
         private volatile float bandAmbientLevel;
@@ -66,6 +67,7 @@ namespace UBOAT.Mods.RadioNavigation
         private double umformerPhase;
         private double bbcCycleTimeSec;
         private double bbcTonePhase;
+        private double cwCycleTimeSec;
         private uint brushLcg = 0x12345678u;
         private uint overheatLcg = 0x5EED1234u;
         private uint bandLcg = 0x9E3779B9u;
@@ -79,6 +81,16 @@ namespace UBOAT.Mods.RadioNavigation
             {
                 if (!float.IsNaN(value) && !float.IsInfinity(value))
                     outputVolume = Mathf.Clamp(value, 0f, 1f);
+            }
+        }
+
+        public float ListeningGain
+        {
+            get => listeningGain;
+            set
+            {
+                if (!float.IsNaN(value) && !float.IsInfinity(value))
+                    listeningGain = Mathf.Clamp(value, 0f, 1f);
             }
         }
 
@@ -147,6 +159,7 @@ namespace UBOAT.Mods.RadioNavigation
             umformerPhase = 0.0;
             bbcCycleTimeSec = 0.0;
             bbcTonePhase = 0.0;
+            cwCycleTimeSec = 0.0;
             brushLcg = 0x12345678u;
             overheatLcg = 0x5EED1234u;
             bandLcg = 0x9E3779B9u;
@@ -212,49 +225,55 @@ namespace UBOAT.Mods.RadioNavigation
 
                 for (int s = 0; s < fleet; s++)
                 {
-                    if (stations[s].IsBroadcastRdf || stations[s].Gain.IsNegligible(0.001f))
+                    if (!ShouldStepSonneScheduler(stations[s]))
                         continue;
 
-                    var sched = schedulers[s];
-                    var phaseBefore = sched.CurrentPhase;
-
-                    if (!keyers[s].IsActive)
-                    {
-                        bool phaseChanged = false;
-
-                        var consolPattern = sched.GetCurrentConsolPattern();
-                        if (consolPattern == null)
-                        {
-                            phaseChanged = AdvanceIdleSequence(sched, keyers[s], stations[s].Config, phaseChanged);
-                        }
-                        else if (consolPattern.Length.IsPositive())
-                        {
-                            keyers[s].LoadConsol(consolPattern, sched, stations[s].Config);
-                        }
-                        else
-                        {
-                            phaseChanged = AdvanceIdleSequence(sched, keyers[s], stations[s].Config, phaseChanged);
-                        }
-
-                        // F98: exactly one scheduler tick per logical tick.
-                        // The phase block above is not the tick — the idle
-                        // keyer's scheduler advances here.
-                        if (!phaseChanged)
-                            sched.Tick();
-                    }
-                    else
-                    {
-                        keyers[s].Advance();
-                    }
-
-                    ApplyCarrierPitch(carriers[s], stations[s], keyers[s]);
-
-                    if (phaseBefore == StationScheduler.Phase.PreNavPause &&
-                        sched.CurrentPhase == StationScheduler.Phase.Navigation)
-                    {
-                        stations[s].NavigationStartTime = currentTime;
-                    }
+                    StepStationTick(ref stations[s], schedulers[s], keyers[s], carriers[s], currentTime);
                 }
+            }
+        }
+
+        private static bool ShouldStepSonneScheduler(StationState station)
+        {
+            return !station.IsBroadcastRdf
+                && !station.IsNavalCwBeacon
+                && !station.Gain.IsNegligible(0.001f);
+        }
+
+        private void StepStationTick(
+            ref StationState station,
+            StationScheduler sched,
+            MorseKeyer keyer,
+            CarrierGenerator carrier,
+            float currentTime)
+        {
+            var phaseBefore = sched.CurrentPhase;
+            if (!keyer.IsActive)
+            {
+                bool phaseChanged = false;
+                var consolPattern = sched.GetCurrentConsolPattern();
+                if (consolPattern == null)
+                    phaseChanged = AdvanceIdleSequence(sched, keyer, station.Config, phaseChanged);
+                else if (consolPattern.Length.IsPositive())
+                    keyer.LoadConsol(consolPattern, sched, station.Config);
+                else
+                    phaseChanged = AdvanceIdleSequence(sched, keyer, station.Config, phaseChanged);
+
+                // F98: exactly one scheduler tick per logical tick.
+                if (!phaseChanged)
+                    sched.Tick();
+            }
+            else
+            {
+                keyer.Advance();
+            }
+
+            ApplyCarrierPitch(carrier, station, keyer);
+
+            if (phaseBefore == StationScheduler.Phase.PreNavPause &&
+                sched.CurrentPhase == StationScheduler.Phase.Navigation)
+            {
+                station.NavigationStartTime = currentTime;
             }
         }
 
@@ -357,15 +376,25 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
             }
 
-            // Consol beacons sound only on the Sonne band, while receiver power/Erde/overheat
-            // interference remains audible across all powered frequency bands.
+            // Consol beacons sound only on the Sonne band; broadcast RDF and naval
+            // CW stations sound across all kHz bands (I-V) whenever they have gain;
+            // receiver power/Erde/overheat interference stays audible across all bands.
             bool inSonneZone = currentZoneIndex == sonneZoneIndex;
+            bool mixStations = inSonneZone
+                || (RadioPropagationModel.IsBandReceivable(currentZoneIndex)
+                    && HasAudibleBandStation(stations, count));
             int frames = data.Length - data.Length % channels;
             float tGain = powerState.TubeAudioGain;
+            float masterGain = outputVolume * listeningGain;
+            if (masterGain <= 0.0001f)
+            {
+                Array.Clear(data, 0, data.Length);
+                return;
+            }
             for (int i = 0; i < frames; i += channels)
             {
-                float sample = inSonneZone
-                    ? MixSonneSample(stations, keyers, carriers, count)
+                float sample = mixStations
+                    ? MixSonneSample(stations, keyers, carriers, count, inSonneZone)
                     : 0f;
 
                 sample *= tGain;
@@ -376,33 +405,86 @@ namespace UBOAT.Mods.RadioNavigation
                 }
 
                 for (int c = 0; c < channels; c++)
-                    data[i + c] = sample * outputVolume;
+                    data[i + c] = sample * masterGain;
             }
         }
 
-        private float MixSonneSample(StationState[] stations, MorseKeyer[] keyers, CarrierGenerator[] carriers, int count)
+        private static bool HasAudibleBandStation(StationState[] stations, int count)
         {
+            for (int s = 0; s < count; s++)
+            {
+                if ((stations[s].IsBroadcastRdf || stations[s].IsNavalCwBeacon)
+                    && !stations[s].Gain.IsNegligible(0.001f))
+                    return true;
+            }
+            return false;
+        }
+
+        private float MixSonneSample(
+            StationState[] stations,
+            MorseKeyer[] keyers,
+            CarrierGenerator[] carriers,
+            int count,
+            bool inSonneZone)
+        {
+            double invSr = sampleRate > 0 ? 1.0 / sampleRate : 1.0 / SampleRate;
+            cwCycleTimeSec += invSr;
+            if (cwCycleTimeSec >= 3600.0)
+                cwCycleTimeSec -= 3600.0;
+
             float sample = 0f;
             for (int s = 0; s < count; s++)
             {
                 float gain = stations[s].Gain;
                 if (gain.IsNegligible(0.001f))
                     continue;
-                if (stations[s].IsBroadcastRdf)
-                {
-                    sample += gain * SampleBroadcastRdf(carriers[s]);
-                    continue;
-                }
-                if (keyers[s].KeyOn)
-                    sample += gain
-                        * (keyers[s].CurrentElementIsDash ? Constants.DashGainBoost : 1f)
-                        * carriers[s].NextSample();
-                else
-                    carriers[s].NextSample();
+                sample += gain * SampleStation(stations[s], keyers[s], carriers[s], inSonneZone);
             }
 
             sample = atmosphere.Apply(sample, sampleRate);
             return dsp.Process(sample, sampleRate);
+        }
+
+        private float SampleStation(
+            StationState station,
+            MorseKeyer keyer,
+            CarrierGenerator carrier,
+            bool inSonneZone)
+        {
+            if (station.IsBroadcastRdf)
+                return SampleBroadcastStation(station, carrier);
+            if (station.IsNavalCwBeacon)
+                return SampleNavalCwStation(station, carrier);
+            if (!inSonneZone)
+                return 0f;
+            float tone = carrier.NextSample();
+            if (!keyer.KeyOn)
+                return 0f;
+            return (keyer.CurrentElementIsDash ? Constants.DashGainBoost : 1f) * tone;
+        }
+
+        private float SampleNavalCwStation(StationState station, CarrierGenerator carrier)
+        {
+            float tone = carrier.NextSample();
+            float env = CwBeaconAudioMath.EvaluateEnvelope(
+                station.CwPatternUnits, cwCycleTimeSec, CwBeaconAudioMath.DefaultDotDurationSec);
+            return 0.72f * env * tone;
+        }
+
+        private float SampleBroadcastStation(StationState station, CarrierGenerator carrier)
+        {
+            if (station.HasExternalBroadcastAudio)
+            {
+                float sample = carrier.NextSample();
+                float detune = station.DetuneOffsetKHz;
+                if (detune <= 0.35f)
+                    return 0f;
+                float whistle = Math.Min(1f, (detune - 0.35f) / 2.5f);
+                return 0.045f * whistle * sample;
+            }
+            if (station.IsBbcIntervalFallback)
+                return SampleBroadcastRdf(carrier);
+            return 0.35f * carrier.NextSample();
         }
 
         private float SampleBroadcastRdf(CarrierGenerator carrier)

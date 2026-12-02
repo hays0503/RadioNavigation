@@ -59,11 +59,20 @@ namespace UBOAT.Mods.RadioNavigation
         public MapPointUI Point => point;
         public bool Pinned => pinned;
 
+        internal static readonly Color DefaultBackdropColor = new Color(0.95f, 0.92f, 0.85f, 0.5f);
+
         /// <summary>Attaches (or reuses) a bridge on the point and neutralises
         /// the game's own visuals. Idempotent — used by the reconciliation for
         /// both freshly created and adopted points.</summary>
         public static MapMarkerPointBridge Attach(MapPointUI point,
             NavMapMarkerBase owner, int index, Sprite iconSprite)
+        {
+            return Attach(point, owner, index, iconSprite, Color.white, DefaultBackdropColor);
+        }
+
+        public static MapMarkerPointBridge Attach(MapPointUI point,
+            NavMapMarkerBase owner, int index, Sprite iconSprite,
+            Color iconColor, Color backdropColor)
         {
             if (point == null || owner == null)
                 return null;
@@ -85,7 +94,21 @@ namespace UBOAT.Mods.RadioNavigation
             bridge.point = point;
             bridge.Neutralise();
             bridge.EnsureBuilt(iconSprite);
+            bridge.ApplyVisualStyle(iconSprite, iconColor, backdropColor);
             return bridge;
+        }
+
+        private void ApplyVisualStyle(Sprite iconSprite, Color iconColor, Color backdropColor)
+        {
+            if (icon != null)
+            {
+                if (iconSprite != null && icon.sprite != iconSprite)
+                    icon.sprite = iconSprite;
+                if (icon.color != iconColor)
+                    icon.color = iconColor;
+            }
+            if (backdrop != null && backdrop.color != backdropColor)
+                backdrop.color = backdropColor;
         }
 
         /// <summary>Hides the game's own point look. The image keeps

@@ -82,6 +82,9 @@ namespace UBOAT.Mods.RadioNavigation
         private float targetFovDeg = RadioDFPoseMath.MaxZoomFovDeg;
         private float currentFovDeg = RadioDFPoseMath.MaxZoomFovDeg;
         private float restoredFovDeg = RadioDFPoseMath.MaxZoomFovDeg;
+        private static RadioDirectionFinderController seatedInstance;
+        internal static bool IsPlayerAtChair => seatedInstance.IsNotNull() && seatedInstance.isSeated;
+
         private bool hasRestoredFov;
         private bool isSeated;
         private bool pendingHandoffRestore;
@@ -269,6 +272,7 @@ namespace UBOAT.Mods.RadioNavigation
             yawDeg = 0f;
             pitchDeg = 0f;
             isSeated = true;
+            seatedInstance = this;
             pendingHandoffRestore = false;
             rmbLooking = false;
             plotKeyEdge.Synchronize(Input.GetKey(KeyCode.P));
@@ -557,12 +561,14 @@ namespace UBOAT.Mods.RadioNavigation
 
             float lat, lon;
             DateTime utc = GameTimeResolver.GetUtcNow();
-            string beaconName = ResolveAudibleBeaconName();
+            BeaconStationRole stationRole;
+            string beaconName = ResolveAudibleBeaconName(out stationRole);
+            double rayLengthKm = ResolveLopRayLengthKm(stationRole);
             RadioBearingLopSegment plotted;
             if (!positionProvider.TryGetPosition(out lat, out lon)
                 || !RadioBearingLopMapLines.Shared.TryPlot(
                     lat, lon, receiverRig.CurrentTrueBearingDeg,
-                    receiverRig.CurrentFrequencyKHz, receiverRig.BandIndex, utc, beaconName, out plotted))
+                    receiverRig.CurrentFrequencyKHz, receiverRig.BandIndex, rayLengthKm, utc, beaconName, out plotted))
             {
                 string unavailable = RadioBearingLopPlot.FormatUnavailableFeedback(lang);
                 ShowHotkeyFeedback(unavailable);
@@ -576,8 +582,18 @@ namespace UBOAT.Mods.RadioNavigation
             return feedback;
         }
 
-        private string ResolveAudibleBeaconName()
+        private static double ResolveLopRayLengthKm(BeaconStationRole role)
         {
+            if (role == BeaconStationRole.BroadcastRdf)
+                return RadioBearingLopPlot.BroadcastRayLengthKm;
+            if (role == BeaconStationRole.NavalCwBeacon)
+                return RadioBearingLopPlot.NavalCwRayLengthKm;
+            return RadioBearingLopPlot.DefaultRayLengthKm;
+        }
+
+        private string ResolveAudibleBeaconName(out BeaconStationRole stationRole)
+        {
+            stationRole = BeaconStationRole.DirectionalSonne;
             if (receiverRig?.PowerOn != true)
                 return null;
             SonneController sonne = SonneController.Instance;
@@ -586,6 +602,7 @@ namespace UBOAT.Mods.RadioNavigation
             int idx = sonne.DominantStationIndex;
             if (idx < 0 || idx >= BeaconData.Stations.Length)
                 return null;
+            stationRole = BeaconData.Stations[idx].Role;
             return BeaconData.Stations[idx].Name;
         }
 
@@ -902,6 +919,8 @@ namespace UBOAT.Mods.RadioNavigation
 
             activeOperator = null;
             activeController = null;
+            if (ReferenceEquals(seatedInstance, this))
+                seatedInstance = null;
         }
 
         private PlayableCharacter ResolveExitingCharacter(GenericCameraController controller, bool ownsGenericSession)

@@ -318,6 +318,175 @@ namespace UBOAT.Mods.RadioNavigation.Tests
                 "BBC 200 kHz broadcast must produce audible signal and drop sharply in Peilen null");
         }
 
+        [Fact]
+        public void BroadcastPropagation_EnforcesRangeLimitAndMultiBandReception()
+        {
+            StationManager manager = Create();
+            // North Sea: Berlin (191 kHz LW, 500 kW) is close & strong;
+            // New York (880 kHz MW, 50 kW) is ~5600 km away -> completely out of range.
+            manager.UpdatePosition(55.0f, 5.0f);
+            manager.SetNightState(false);
+
+            manager.UpdateGains(1, 191f, 20f, T3PLLa38DfSnapshot.DefaultOmni, null);
+            Assert.Equal("Deutschlandsender", BeaconData.Stations[manager.DominantStationIndex].Name);
+            Assert.True(manager.Stations[manager.DominantStationIndex].Gain > 0.7f);
+
+            manager.UpdateGains(3, 880f, 20f, T3PLLa38DfSnapshot.DefaultOmni, null);
+            Assert.Equal(-1, manager.DominantStationIndex);
+            Assert.Equal(0f, manager.Stations[19].Gain);
+
+            // Sail off New York coast: CBS New York (880 kHz, Band IV) now comes in strong!
+            manager.UpdatePosition(40.5f, -72.0f);
+            manager.UpdateGains(3, 880f, 20f, T3PLLa38DfSnapshot.DefaultOmni, null);
+            Assert.Equal(19, manager.DominantStationIndex);
+            Assert.Equal("CBS New York (WABC)", BeaconData.Stations[19].Name);
+            Assert.True(manager.Stations[19].Gain > 0.9f);
+
+            // Band IV audio synthesis produces sound for the MW broadcast without leaking Sonne.
+            var engine = new AudioSynthesisEngine(11);
+            engine.SetPowerPathState(1f, 0f, 0f, 0f, 0f);
+            engine.SetBandAtmosphere(3, false);
+            float[] mwBuf = new float[1024];
+            engine.ProcessAudio(mwBuf, 1, manager.Stations, manager.Keyers, manager.Carriers, true, 3, 1);
+            Assert.True(ComputeRms(mwBuf) > 0.01);
+        }
+
+        [Fact]
+        public void BroadcastNightSkywave_ExtendsMediumwaveReception()
+        {
+            StationManager manager = Create();
+            // ~950 km from NRK Oslo (59.91, 10.76, 60 kW, 850 kHz):
+            // daytime max range ~630 km -> out of range; night max range ~1385 km -> audible.
+            manager.UpdatePosition(52.0f, 4.0f);
+            manager.SetNightState(false);
+            manager.UpdateGains(3, 850f, 20f, T3PLLa38DfSnapshot.DefaultOmni, null);
+            Assert.Equal(0f, manager.Stations[18].Gain);
+
+            manager.SetNightState(true);
+            manager.UpdateGains(3, 850f, 20f, T3PLLa38DfSnapshot.DefaultOmni, null);
+            Assert.True(manager.Stations[18].Gain > 0.1f);
+            Assert.Equal(18, manager.DominantStationIndex);
+        }
+
+        [Fact]
+        public void ExternalBroadcastAudio_EliminatesOnChannelBfoWhine()
+        {
+            StationManager manager = Create();
+            manager.UpdatePosition(54.0f, 3.0f);
+            manager.UpdateGains(1, 200f, 20f, T3PLLa38DfSnapshot.DefaultOmni, null);
+            Assert.Equal(5, manager.DominantStationIndex);
+
+            // Isolate BBC with external WWR audio active: dead-on 200 kHz must produce zero carrier whine.
+            for (int i = 0; i < manager.Stations.Length; i++)
+            {
+                if (i != 5)
+                    manager.Stations[i].Gain = 0f;
+            }
+            manager.Stations[5].HasExternalBroadcastAudio = true;
+
+            // Compare dead-on 200 kHz with external audio against a zero-gain baseline using the same RNG seed.
+            var baselineEngine = new AudioSynthesisEngine(17);
+            baselineEngine.SetPowerPathState(1f, 0f, 0f, 0f, 0f);
+            baselineEngine.SetBandAtmosphere(1, false);
+            var zeroStations = (StationState[])manager.Stations.Clone();
+            zeroStations[5].Gain = 0f;
+            float[] silenceRef = new float[1024];
+            baselineEngine.ProcessAudio(silenceRef, 1, zeroStations, manager.Keyers, manager.Carriers, true, 1, 1);
+
+            var engine = new AudioSynthesisEngine(17);
+            engine.SetPowerPathState(1f, 0f, 0f, 0f, 0f);
+            engine.SetBandAtmosphere(1, false);
+            float[] onChannel = new float[1024];
+            engine.ProcessAudio(onChannel, 1, manager.Stations, manager.Keyers, manager.Carriers, true, 1, 1);
+
+            double maxDiff = 0.0;
+            for (int i = 0; i < onChannel.Length; i++)
+                maxDiff = Math.Max(maxDiff, Math.Abs(onChannel[i] - silenceRef[i]));
+            Assert.True(maxDiff < 1e-5, "Tuned external broadcast must not emit a 1000 Hz BFO whine");
+
+            // Slightly off-frequency (1.5 kHz detune) emits a faint AM heterodyne whistle above the noise floor.
+            manager.Stations[5].DetuneOffsetKHz = 1.5f;
+            var detuneEngine = new AudioSynthesisEngine(17);
+            detuneEngine.SetPowerPathState(1f, 0f, 0f, 0f, 0f);
+            detuneEngine.SetBandAtmosphere(1, false);
+            float[] detuned = new float[1024];
+            detuneEngine.ProcessAudio(detuned, 1, manager.Stations, manager.Keyers, manager.Carriers, true, 1, 1);
+
+            double maxDetuneDiff = 0.0;
+            for (int i = 0; i < detuned.Length; i++)
+                maxDetuneDiff = Math.Max(maxDetuneDiff, Math.Abs(detuned[i] - silenceRef[i]));
+            Assert.True(maxDetuneDiff > 0.005, "Detuned broadcast should produce subtle AM heterodyne feedback");
+        }
+
+        [Fact]
+        public void PolskieRadioRaszyn_GoesOffAirAfterHistoricalDestructionDate()
+        {
+            StationManager manager = Create();
+            manager.UpdatePosition(54.5f, 18.0f);
+            manager.SetCampaignTime(new DateTime(1939, 9, 3, 12, 0, 0));
+            manager.UpdateGains(1, 224f, 20f, T3PLLa38DfSnapshot.DefaultOmni, null);
+            Assert.Equal(11, manager.DominantStationIndex);
+            Assert.True(manager.Stations[11].Gain > 0.9f);
+
+            // Late-night off-schedule window silences civilian broadcaster
+            manager.SetCampaignTime(new DateTime(1939, 9, 3, 2, 0, 0));
+            manager.UpdateGains(1, 224f, 20f, T3PLLa38DfSnapshot.DefaultOmni, null);
+            Assert.Equal(0f, manager.Stations[11].Gain);
+
+            manager.SetCampaignTime(new DateTime(1939, 9, 10, 12, 0, 0));
+            manager.UpdateGains(1, 224f, 20f, T3PLLa38DfSnapshot.DefaultOmni, null);
+            Assert.Equal(0f, manager.Stations[11].Gain);
+        }
+
+        [Fact]
+        public void NavalCwBandI_NorddeichDan129kHz_ProducesMorseAudioAndNullsOnPeilen()
+        {
+            StationManager manager = Create();
+            manager.UpdatePosition(54.5f, 5.0f);
+            manager.SetCampaignTime(new DateTime(1941, 6, 1, 12, 0, 0));
+
+            manager.UpdateGains(0, 129f, 20f, T3PLLa38DfSnapshot.DefaultOmni, null);
+            int dom = manager.DominantStationIndex;
+            Assert.Equal(23, dom);
+            Assert.Equal("Norddeich Radio", BeaconData.Stations[dom].Name);
+            Assert.True(manager.Stations[dom].IsNavalCwBeacon);
+            Assert.NotNull(manager.Stations[dom].CwPatternUnits);
+            Assert.True(manager.Stations[dom].Gain > 0.9f);
+
+            var engine = new AudioSynthesisEngine(23);
+            engine.SetPowerPathState(1f, 0f, 0f, 0f, 0f);
+            engine.SetBandAtmosphere(0, false);
+
+            // Render a burst covering the first Morse mark (~100 ms) — audible A1 tone
+            float[] cwBuf = new float[4096];
+            engine.ProcessAudio(cwBuf, 1, manager.Stations, manager.Keyers, manager.Carriers, true, 0, 1);
+            double broadRms = ComputeRms(cwBuf);
+            Assert.True(broadRms > 0.01, "Band I Naval CW must produce audible Morse tone");
+
+            // ListeningGain = 0 (map/exterior camera gating) must mute engine completely
+            engine.ListeningGain = 0f;
+            float[] mutedBuf = new float[512];
+            engine.ProcessAudio(mutedBuf, 1, manager.Stations, manager.Keyers, manager.Carriers, true, 0, 1);
+            Assert.Equal(0.0, ComputeRms(mutedBuf), 6);
+
+            // Peilen aligned with Norddeich bearing nulls gain sharply
+            float brg = manager.Stations[dom].CurrentBearing;
+            float compDeg = (T3PLLa38DfMath.ComputeTargetTrubung(brg, 0) / 0.35f) * T3PLLa38ControlMath.ReglerPeilenMaxDeg;
+            var peilenNull = new T3PLLa38DfSnapshot
+            {
+                RundEmpfangOn = false,
+                SeiteMode = false,
+                ReglerPeilenDeg = compDeg,
+                ReglerSeiteDeg = 60f,
+                CoverAntennaOpen = true,
+                BandIndex = 0,
+                LoopRelativeDeg = brg,
+                ShipCourseDeg = 0f
+            };
+            manager.UpdateGains(0, 129f, 20f, peilenNull, null);
+            Assert.True(manager.Stations[dom].Gain < 0.05f, "Peilen along Norddeich bearing must null Band I CW gain");
+        }
+
         private static double ComputeRms(float[] samples)
         {
             double sum = 0.0;

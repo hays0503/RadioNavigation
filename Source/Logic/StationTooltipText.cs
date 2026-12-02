@@ -19,6 +19,16 @@ namespace UBOAT.Mods.RadioNavigation
 
         public static string Pinned(BeaconStation station)
         {
+            return Pinned(station, 0f, false, false, default(DateTime));
+        }
+
+        public static string Pinned(
+            BeaconStation station,
+            float distanceKm,
+            bool hasPosition,
+            bool isNight,
+            DateTime campaignUtc)
+        {
             string name = station.Name ?? string.Empty;
 
             string callsign = null;
@@ -29,15 +39,63 @@ namespace UBOAT.Mods.RadioNavigation
                 frequencyKHz = station.History[0].FrequencyKHz;
             }
 
+            bool showsPowerAndRange = station.Role == BeaconStationRole.BroadcastRdf
+                || station.Role == BeaconStationRole.NavalCwBeacon;
+            string powerText = showsPowerAndRange && station.PowerW > 0
+                ? FormatPowerKw(station.PowerW)
+                : null;
+
             string signalLine = JoinNonEmpty(" · ",
                 callsign,
-                frequencyKHz.HasValue ? FormatFrequencyKhz(frequencyKHz.Value) : null);
+                frequencyKHz.HasValue ? FormatFrequencyKhz(frequencyKHz.Value) : null,
+                powerText);
 
             string originLine = JoinNonEmpty(" · ",
                 station.Country,
                 RoleLabel(station.Role));
 
-            return JoinNonEmpty("\n", name, signalLine, originLine);
+            string rangeLine = FormatRangeLine(
+                station, frequencyKHz, distanceKm, hasPosition, isNight, campaignUtc);
+
+            return JoinNonEmpty("\n", name, signalLine, originLine, rangeLine);
+        }
+
+        private static string FormatRangeLine(
+            BeaconStation station,
+            float? frequencyKHz,
+            float distanceKm,
+            bool hasPosition,
+            bool isNight,
+            DateTime campaignUtc)
+        {
+            bool usesRange = station.Role == BeaconStationRole.BroadcastRdf
+                || station.Role == BeaconStationRole.NavalCwBeacon;
+            if (!usesRange || !frequencyKHz.HasValue)
+                return null;
+
+            if (campaignUtc != default(DateTime))
+            {
+                if (!RadioPropagationModel.IsStationActiveOnDate(station, campaignUtc))
+                    return "Off air";
+                if (!RadioPropagationModel.IsStationOnSchedule(station, campaignUtc))
+                    return "Off air (schedule)";
+            }
+
+            if (!hasPosition || float.IsNaN(distanceKm) || float.IsInfinity(distanceKm) || distanceKm < 0f)
+                return null;
+
+            float maxRangeKm = RadioPropagationModel.ComputeMaxRangeKm(
+                station.PowerW, frequencyKHz.Value, isNight);
+            if (maxRangeKm <= 0f)
+                return null;
+
+            int distInt = (int)Math.Round(distanceKm);
+            int maxInt = (int)Math.Round(maxRangeKm);
+            string status = distanceKm < maxRangeKm ? "In range" : "Out of range";
+            string suffix = isNight ? " (night)" : string.Empty;
+            return status + " · "
+                + distInt.ToString(CultureInfo.InvariantCulture) + " / "
+                + maxInt.ToString(CultureInfo.InvariantCulture) + " km" + suffix;
         }
 
         private static string JoinNonEmpty(string separator, params string[] parts)
@@ -64,6 +122,8 @@ namespace UBOAT.Mods.RadioNavigation
                 return "Directional Sonne";
             if (role == BeaconStationRole.BroadcastRdf)
                 return "Broadcast (DF)";
+            if (role == BeaconStationRole.NavalCwBeacon)
+                return "Naval CW (DF)";
             return "Radio beacon";
         }
 
@@ -74,6 +134,16 @@ namespace UBOAT.Mods.RadioNavigation
                 ? khz.ToString("F0", CultureInfo.InvariantCulture)
                 : khz.ToString("F1", CultureInfo.InvariantCulture);
             return digits + " kHz";
+        }
+
+        private static string FormatPowerKw(int powerW)
+        {
+            float kw = powerW / 1000f;
+            bool whole = kw == Math.Floor(kw);
+            string digits = whole
+                ? kw.ToString("F0", CultureInfo.InvariantCulture)
+                : kw.ToString("F1", CultureInfo.InvariantCulture);
+            return digits + " kW";
         }
     }
 }

@@ -1,5 +1,9 @@
 using System.IO;
+using DWS.Common.InjectionFramework;
 using UBOAT.Game.Sandbox;
+using UBOAT.Game.Scene;
+using UBOAT.Game.Scene.Camera;
+using UBOAT.Game.Scene.Environment;
 using UnityEngine;
 
 namespace UBOAT.Mods.RadioNavigation
@@ -20,8 +24,10 @@ namespace UBOAT.Mods.RadioNavigation
         private StationFleet fleet;
         private StationManager stationManager;
         private AudioSynthesisEngine audioEngine;
+        private T3BroadcastAudioBridge broadcastBridge;
 
         public static SonneController Instance { get; private set; }
+        public T3BroadcastAudioBridge BroadcastBridge => broadcastBridge;
 
         private float currentFrequencyKHz;
         // Main-thread writes (UpdateTuning), audio-thread read
@@ -46,6 +52,7 @@ namespace UBOAT.Mods.RadioNavigation
         private float navUpdateTimer;
         private float tuningUpdateTimer;
         private T3PLLa38DfSnapshot dfState = T3PLLa38DfSnapshot.DefaultOmni;
+        private Weather cachedWeather;
         private const float NavUpdateInterval = 0.2f;
         private const float TuningUpdateInterval = 0.016f;
         private const float PositionLogInterval = 10f;
@@ -85,9 +92,25 @@ namespace UBOAT.Mods.RadioNavigation
             var audio = cachedAudioSource;
             audio.clip = EnsureSilentClip();
             audio.loop = true;
+            TryBindAudioMixer();
             audio.Play();
 
             audioEngine.OutputVolume = 1f;
+            broadcastBridge = T3BroadcastAudioBridge.CreateFor(this);
+        }
+
+        public bool HasAudioMixerGroup =>
+            cachedAudioSource.IsNotNull() && cachedAudioSource.outputAudioMixerGroup.IsNotNull();
+
+        public float ListeningGain => audioEngine != null ? audioEngine.ListeningGain : 1f;
+
+        private void TryBindAudioMixer()
+        {
+            if (cachedAudioSource.IsNull() || cachedAudioSource.outputAudioMixerGroup.IsNotNull())
+                return;
+            Globals globals = Globals.Instance;
+            if (globals.IsNotNull() && globals.InteriorAudioMixerGroup.IsNotNull())
+                cachedAudioSource.outputAudioMixerGroup = globals.InteriorAudioMixerGroup;
         }
 
         private void OnDestroy()
@@ -216,6 +239,8 @@ namespace UBOAT.Mods.RadioNavigation
 
         public int StationCount => stationManager != null ? stationManager.StationCount : 0;
         public int DominantStationIndex => stationManager != null ? stationManager.DominantStationIndex : -1;
+        public float OutputVolume => audioEngine != null ? audioEngine.OutputVolume : 1f;
+        public bool IsAudioSuppressedForTimeCompression => suppressAudioForTimeCompression;
 
         public StationManager StationManager => stationManager;
 
@@ -228,6 +253,8 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
 
             suppressAudioForTimeCompression = IsTimeCompressed(Time.timeScale);
+            TryBindAudioMixer();
+            SyncListeningGain();
 
             // Poll the position feed; UpdatePosition is invoked on significant
             // movement (threshold ~11 m). Without a feed diagnostics stay stale.
@@ -264,6 +291,7 @@ namespace UBOAT.Mods.RadioNavigation
             if (navUpdateTimer >= NavUpdateInterval)
             {
                 navUpdateTimer = 0f;
+                SyncNightPropagationState();
                 if (stationManager.HasPosition)
                     stationManager.UpdateNavigation();
             }
@@ -283,9 +311,28 @@ namespace UBOAT.Mods.RadioNavigation
                 pwr.RadioOn);
         }
 
+        private void SyncListeningGain()
+        {
+            if (audioEngine == null)
+                return;
+            bool atChair = RadioDirectionFinderController.IsPlayerAtChair;
+            MainCamera cam = MainCamera.Instance;
+            bool insideBoat = cam.IsNull() || cam.IsInsideBoat;
+            audioEngine.ListeningGain = WorldWarRadioMatcher.ComputeListeningGainFactor(atChair, insideBoat, false);
+        }
+
+        private void SyncNightPropagationState()
+        {
+            if (cachedWeather == null)
+                cachedWeather = InjectionFramework.Instance?.GetInstance<Weather>();
+            bool isNight = cachedWeather.IsNotNull() && cachedWeather.IsNight;
+            stationManager.SetNightState(isNight);
+            stationManager.SetCampaignTime(GameTimeResolver.GetUtcNow());
+        }
+
         private void UpdateStationGains()
         {
-            stationManager.UpdateGains(IsInSonneZone, currentFrequencyKHz,
+            stationManager.UpdateGains(currentZoneIndex, currentFrequencyKHz,
                 audioEngine.QualityFactor, dfState, decoder.Clear);
         }
 

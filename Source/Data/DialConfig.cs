@@ -45,7 +45,7 @@ namespace UBOAT.Mods.RadioNavigation
             Bands = new BandConfig[5];
 
             Bands[0] = new BandConfig(
-                "I", "black", 70, 150, "MHz", 1, "degree", 15f, 168.4f,
+                "I", "black", 70, 150, "kHz", 1, "kHz", 15f, 168.4f,
                 new SortedList<float, float>
                 {
                     { 70, 15f }, { 80, 46.4f }, { 90, 69f }, { 100, 87.7f },

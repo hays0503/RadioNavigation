@@ -11,10 +11,22 @@ namespace UBOAT.Mods.RadioNavigation.Tests
     public sealed class StationMatchFormatterTests
     {
         [Fact]
-        public void Format_NonZone1_ReturnsEmpty()
+        public void Format_MhzBandOrOutOfBandFrequency_ReturnsEmpty()
         {
             Assert.Equal("", StationMatchFormatter.Format(300f, 0));
             Assert.Equal("", StationMatchFormatter.Format(300f, 2));
+        }
+
+        [Fact]
+        public void Format_MediumwaveBroadcastStations_MatchInTheirT3Bands()
+        {
+            string rome = StationMatchFormatter.Format(713f, 2);
+            Assert.Contains("EIA", rome);
+            Assert.Contains("713", rome);
+
+            string ny = StationMatchFormatter.Format(880f, 3);
+            Assert.Contains("CBS", ny);
+            Assert.Contains("880", ny);
         }
 
         [Fact]
