@@ -94,6 +94,36 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         }
 
         [Fact]
+        public void Pinned_RussianLocalization_TranslatesRolesUnitsRangeScheduleAndMaintenance()
+        {
+            string bbcRu = StationTooltipText.Pinned(
+                BeaconData.Stations[5], 580f, true, true, new System.DateTime(1941, 6, 1, 22, 0, 0), "Russian");
+            Assert.Contains("BBC · 200 кГц · 150 кВт", bbcRu);
+            Assert.Contains("UK · Вещание (пеленг)", bbcRu);
+            Assert.Contains("В зоне приёма · 580 /", bbcRu);
+            Assert.Contains("км (ночь)", bbcRu);
+
+            string cwRu = StationTooltipText.Pinned(
+                BeaconData.Stations[23], 180f, true, false, new System.DateTime(1941, 6, 1, 12, 0, 0), "Russian");
+            Assert.Contains("Морской CW (пеленг)", cwRu);
+
+            string maintRu = StationTooltipText.Pinned(
+                BeaconData.Stations[0], 300f, true, false, new System.DateTime(1941, 6, 5, 16, 5, 0), "Russian");
+            Assert.Contains("Направленный маяк Sonne", maintRu);
+            Assert.EndsWith("\nПрофилактика", maintRu);
+
+            string schedRu = StationTooltipText.Pinned(
+                BeaconData.Stations[9], 300f, true, true, new System.DateTime(1941, 6, 1, 2, 0, 0), "Russian");
+            Assert.EndsWith("\nНе в эфире (расписание)", schedRu);
+
+            string sevilleRu = StationTooltipText.Pinned(
+                BeaconData.Stations[4], 150f, true, false, new System.DateTime(1941, 6, 1, 12, 0, 0), "Russian");
+            Assert.Contains("SL · 315 кГц · 1.5 кВт", sevilleRu);
+            Assert.Contains("Spain · Радиомаяк", sevilleRu);
+            Assert.Contains("В зоне приёма · 150 /", sevilleRu);
+        }
+
+        [Fact]
         public void Pinned_FractionalFrequency_OneDecimal()
         {
             string text = StationTooltipText.Pinned(Station(frequencyKHz: 257.5f));

@@ -166,7 +166,8 @@ namespace UBOAT.Mods.RadioNavigation
             if (resourceManager == null)
                 resourceManager = framework.GetInstance<ResourceManager>();
 
-            PlayerShip liveShip = framework.GetInstance<PlayerShip>();
+            IPlayerShipProxy proxy = framework.GetInstance<IPlayerShipProxy>();
+            PlayerShip liveShip = proxy?.CurrentShip ?? framework.GetInstance<PlayerShip>();
             if (!ReferenceEquals(liveShip, cachedShip) || cachedShip.IsNull())
             {
                 if (cachedShip.IsNotNull() || activeStationIndex >= 0)
@@ -438,8 +439,28 @@ namespace UBOAT.Mods.RadioNavigation
             else
                 broadcastSource.time = 0f;
             randomizeNextTrackOffset = false;
+
+            if (ShouldStartTrackPaused())
+            {
+                broadcastSource.volume = 0f;
+                broadcastSource.Play();
+                broadcastSource.Pause();
+                playbackPaused = true;
+                return;
+            }
+
             playbackPaused = false;
             broadcastSource.Play();
+        }
+
+        private bool ShouldStartTrackPaused()
+        {
+            if (playbackPaused || owner?.IsAudioSuppressedForTimeCompression != false)
+                return true;
+            T3AudioPowerSnapshot pwr = RadioPowerBus.ReadPowerSnapshot();
+            if (!pwr.RadioOn || pwr.TubeAudioGain <= 0f)
+                return true;
+            return ResolveListeningFactor() <= 0f;
         }
 
         private void ApplyActiveMix(StationManager manager, int stationIndex, float stationGain, float volume)

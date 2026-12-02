@@ -1,5 +1,8 @@
-using UBOAT.Game.Sandbox;
+using System;
+using DWS.Common.InjectionFramework;
 using DWS.Common.Resources;
+using UBOAT.Game.Core.Data;
+using UBOAT.Game.Sandbox;
 using UnityEngine;
 
 namespace UBOAT.Mods.RadioNavigation
@@ -28,8 +31,10 @@ namespace UBOAT.Mods.RadioNavigation
         private static readonly Color NavalCwBackdropColor = new Color(0.80f, 0.86f, 0.91f, 0.82f);
         private static readonly Color OutOfRangeNavalCwIconColor = new Color(0.14f, 0.28f, 0.44f, 0.42f);
         private static readonly Color OutOfRangeNavalCwBackdropColor = new Color(0.76f, 0.81f, 0.86f, 0.34f);
-        private static Sprite broadcastIconSprite;
-        private static Sprite navalCwIconSprite;
+        private Texture2D broadcastIconTexture;
+        private Sprite broadcastIconSprite;
+        private Texture2D navalCwIconTexture;
+        private Sprite navalCwIconSprite;
 
         protected override int MarkerCount => BeaconData.Stations.Length;
 
@@ -61,14 +66,27 @@ namespace UBOAT.Mods.RadioNavigation
         protected override string PinnedText(int index)
         {
             BeaconStation station = BeaconData.Stations[index];
+            string language = ResolveCurrentLanguage();
             StationManager manager = SonneController.Instance?.StationManager;
             if (manager == null || !manager.HasPosition)
-                return StationTooltipText.Pinned(station);
+                return StationTooltipText.Pinned(station, 0f, false, false, default(DateTime), language);
 
             float distKm = GeoMath.HaversineKm(
                 manager.PlayerLatitude, manager.PlayerLongitude,
                 (float)station.Latitude, (float)station.Longitude);
-            return StationTooltipText.Pinned(station, distKm, true, manager.IsNight, manager.CampaignUtc);
+            return StationTooltipText.Pinned(station, distKm, true, manager.IsNight, manager.CampaignUtc, language);
+        }
+
+        private static string ResolveCurrentLanguage()
+        {
+            InjectionFramework framework = InjectionFramework.Instance;
+            ILocale loc = framework?.GetInstance<ILocale>();
+            if (loc != null && !string.IsNullOrEmpty(loc.Language))
+                return loc.Language;
+            Locale concrete = framework?.GetInstance<Locale>();
+            if (concrete != null && !string.IsNullOrEmpty(concrete.Language))
+                return concrete.Language;
+            return RadioLocale.GetCurrentLanguage();
         }
 
         protected override bool HasContent(int index) => true;
@@ -83,7 +101,7 @@ namespace UBOAT.Mods.RadioNavigation
             BeaconStationRole role = GetStationRole(index);
             if (role == BeaconStationRole.BroadcastRdf)
                 return GetBroadcastIconSprite() ?? base.IconSprite(index);
-            if (role == BeaconStationRole.NavalCwBeacon)
+            if (role == BeaconStationRole.NavalCwBeacon || role == BeaconStationRole.RadioBeaconOnly)
                 return GetNavalCwIconSprite() ?? base.IconSprite(index);
             return base.IconSprite(index);
         }
@@ -93,7 +111,7 @@ namespace UBOAT.Mods.RadioNavigation
             BeaconStationRole role = GetStationRole(index);
             if (role == BeaconStationRole.BroadcastRdf)
                 return IsStationCurrentlyReachable(index) ? BroadcastIconColor : OutOfRangeBroadcastIconColor;
-            if (role == BeaconStationRole.NavalCwBeacon)
+            if (role == BeaconStationRole.NavalCwBeacon || role == BeaconStationRole.RadioBeaconOnly)
                 return IsStationCurrentlyReachable(index) ? NavalCwIconColor : OutOfRangeNavalCwIconColor;
             return Color.white;
         }
@@ -103,7 +121,7 @@ namespace UBOAT.Mods.RadioNavigation
             BeaconStationRole role = GetStationRole(index);
             if (role == BeaconStationRole.BroadcastRdf)
                 return IsStationCurrentlyReachable(index) ? BroadcastBackdropColor : OutOfRangeBroadcastBackdropColor;
-            if (role == BeaconStationRole.NavalCwBeacon)
+            if (role == BeaconStationRole.NavalCwBeacon || role == BeaconStationRole.RadioBeaconOnly)
                 return IsStationCurrentlyReachable(index) ? NavalCwBackdropColor : OutOfRangeNavalCwBackdropColor;
             return MapMarkerPointBridge.DefaultBackdropColor;
         }
@@ -137,38 +155,68 @@ namespace UBOAT.Mods.RadioNavigation
             return BeaconData.Stations[index].Role;
         }
 
-        private static Sprite GetBroadcastIconSprite()
+        private Sprite GetBroadcastIconSprite()
         {
             if (broadcastIconSprite == null)
+            {
                 broadcastIconSprite = CreateProceduralSprite(
                     "RadioNavBroadcastIcon",
-                    RadioStationIconPixels.BuildBroadcastTowerRgba(RadioStationIconPixels.DefaultSize));
+                    RadioStationIconPixels.BuildBroadcastTowerRgba(RadioStationIconPixels.DefaultSize),
+                    out broadcastIconTexture);
+            }
             return broadcastIconSprite;
         }
 
-        private static Sprite GetNavalCwIconSprite()
+        private Sprite GetNavalCwIconSprite()
         {
             if (navalCwIconSprite == null)
+            {
                 navalCwIconSprite = CreateProceduralSprite(
                     "RadioNavNavalCwIcon",
-                    RadioStationIconPixels.BuildNavalCwRgba(RadioStationIconPixels.DefaultSize));
+                    RadioStationIconPixels.BuildNavalCwRgba(RadioStationIconPixels.DefaultSize),
+                    out navalCwIconTexture);
+            }
             return navalCwIconSprite;
         }
 
-        private static Sprite CreateProceduralSprite(string name, byte[] rgba)
+        protected override void OnMarkerDestroy()
+        {
+            if (broadcastIconSprite != null)
+            {
+                Destroy(broadcastIconSprite);
+                broadcastIconSprite = null;
+            }
+            if (broadcastIconTexture != null)
+            {
+                Destroy(broadcastIconTexture);
+                broadcastIconTexture = null;
+            }
+            if (navalCwIconSprite != null)
+            {
+                Destroy(navalCwIconSprite);
+                navalCwIconSprite = null;
+            }
+            if (navalCwIconTexture != null)
+            {
+                Destroy(navalCwIconTexture);
+                navalCwIconTexture = null;
+            }
+        }
+
+        private static Sprite CreateProceduralSprite(string name, byte[] rgba, out Texture2D texture)
         {
             int size = RadioStationIconPixels.DefaultSize;
-            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
                 name = name,
                 filterMode = FilterMode.Bilinear,
                 wrapMode = TextureWrapMode.Clamp,
                 hideFlags = HideFlags.DontSave
             };
-            tex.LoadRawTextureData(rgba);
-            tex.Apply(false, true);
+            texture.LoadRawTextureData(rgba);
+            texture.Apply(false, true);
             Sprite sprite = Sprite.Create(
-                tex,
+                texture,
                 new Rect(0f, 0f, size, size),
                 new Vector2(0.5f, 0.5f),
                 size);

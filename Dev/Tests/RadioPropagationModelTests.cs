@@ -87,6 +87,21 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         }
 
         [Fact]
+        public void IsInMaintenanceWindow_EnforcesDailyAndWednesdayOutagesForSonneBeacons()
+        {
+            BeaconStation bushmills = BeaconData.Stations[0]; // Daily 16:00-16:15 UTC, Wed 11:00-12:00 UTC
+            Assert.Equal("Bushmills", bushmills.Name);
+            // 1941-06-04 is Wednesday
+            Assert.True(RadioPropagationModel.IsInMaintenanceWindow(bushmills.Schedule, new System.DateTime(1941, 6, 4, 11, 30, 0)));
+            Assert.False(RadioPropagationModel.IsStationOnSchedule(bushmills, new System.DateTime(1941, 6, 4, 11, 30, 0)));
+            // 1941-06-05 is Thursday: 11:30 UTC is active, 16:05 UTC is daily maintenance
+            Assert.False(RadioPropagationModel.IsInMaintenanceWindow(bushmills.Schedule, new System.DateTime(1941, 6, 5, 11, 30, 0)));
+            Assert.True(RadioPropagationModel.IsStationOnSchedule(bushmills, new System.DateTime(1941, 6, 5, 11, 30, 0)));
+            Assert.True(RadioPropagationModel.IsInMaintenanceWindow(bushmills.Schedule, new System.DateTime(1941, 6, 5, 16, 5, 0)));
+            Assert.False(RadioPropagationModel.IsStationOnSchedule(bushmills, new System.DateTime(1941, 6, 5, 16, 5, 0)));
+        }
+
+        [Fact]
         public void IsStationActiveOnDate_RespectsCommissionedAndDecommissionedDates()
         {
             BeaconStation warsaw = BeaconData.Stations[11]; // Polskie Radio Raszyn, decommissioned 1939-09-07

@@ -586,7 +586,7 @@ namespace UBOAT.Mods.RadioNavigation
         {
             if (role == BeaconStationRole.BroadcastRdf)
                 return RadioBearingLopPlot.BroadcastRayLengthKm;
-            if (role == BeaconStationRole.NavalCwBeacon)
+            if (role == BeaconStationRole.NavalCwBeacon || role == BeaconStationRole.RadioBeaconOnly)
                 return RadioBearingLopPlot.NavalCwRayLengthKm;
             return RadioBearingLopPlot.DefaultRayLengthKm;
         }

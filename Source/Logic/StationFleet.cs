@@ -48,7 +48,8 @@ namespace UBOAT.Mods.RadioNavigation
                 Keyers[i] = keyer;
                 Carriers[i] = carrier;
 
-                bool isNavalCw = beaconStations[i].Role == BeaconStationRole.NavalCwBeacon;
+                bool isNavalCw = beaconStations[i].Role == BeaconStationRole.NavalCwBeacon
+                    || beaconStations[i].Role == BeaconStationRole.RadioBeaconOnly;
                 States[i] = new StationState
                 {
                     InBeam = false,

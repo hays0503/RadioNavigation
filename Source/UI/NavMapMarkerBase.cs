@@ -840,6 +840,9 @@ namespace UBOAT.Mods.RadioNavigation
                     views[i].Point.Destroyed -= OnPointDestroyedHandler;
             }
             views.Clear();
+            OnMarkerDestroy();
         }
+
+        protected virtual void OnMarkerDestroy() { }
     }
 }

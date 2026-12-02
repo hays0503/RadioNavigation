@@ -6,9 +6,10 @@ namespace UBOAT.Mods.RadioNavigation
     /// <summary>
     /// Pure formatter for the station map-marker tooltip (unit-tested, no
     /// Unity types). Hover shows the station name; the pinned tooltip adds
-    /// the callsign/frequency line and the country/role line, omitting any
-    /// line whose data is missing. Frequency digits are invariant-cultured
-    /// so a RU OS locale cannot produce a decimal comma on the map.
+    /// the callsign/frequency/power line, country/role line, and live
+    /// range/schedule/maintenance line, localized to Russian or English.
+    /// Frequency digits are invariant-cultured so a RU OS locale cannot
+    /// produce a decimal comma on the map.
     /// </summary>
     public static class StationTooltipText
     {
@@ -19,7 +20,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         public static string Pinned(BeaconStation station)
         {
-            return Pinned(station, 0f, false, false, default(DateTime));
+            return Pinned(station, 0f, false, false, default(DateTime), "English");
         }
 
         public static string Pinned(
@@ -29,6 +30,18 @@ namespace UBOAT.Mods.RadioNavigation
             bool isNight,
             DateTime campaignUtc)
         {
+            return Pinned(station, distanceKm, hasPosition, isNight, campaignUtc, "English");
+        }
+
+        public static string Pinned(
+            BeaconStation station,
+            float distanceKm,
+            bool hasPosition,
+            bool isNight,
+            DateTime campaignUtc,
+            string language)
+        {
+            bool ru = IsRussian(language);
             string name = station.Name ?? string.Empty;
 
             string callsign = null;
@@ -40,62 +53,112 @@ namespace UBOAT.Mods.RadioNavigation
             }
 
             bool showsPowerAndRange = station.Role == BeaconStationRole.BroadcastRdf
-                || station.Role == BeaconStationRole.NavalCwBeacon;
+                || station.Role == BeaconStationRole.NavalCwBeacon
+                || station.Role == BeaconStationRole.RadioBeaconOnly;
             string powerText = showsPowerAndRange && station.PowerW > 0
-                ? FormatPowerKw(station.PowerW)
+                ? FormatPowerKw(station.PowerW, ru)
                 : null;
 
             string signalLine = JoinNonEmpty(" · ",
                 callsign,
-                frequencyKHz.HasValue ? FormatFrequencyKhz(frequencyKHz.Value) : null,
+                frequencyKHz.HasValue ? FormatFrequencyKhz(frequencyKHz.Value, ru) : null,
                 powerText);
 
             string originLine = JoinNonEmpty(" · ",
                 station.Country,
-                RoleLabel(station.Role));
+                RoleLabel(station.Role, ru));
 
-            string rangeLine = FormatRangeLine(
-                station, frequencyKHz, distanceKm, hasPosition, isNight, campaignUtc);
+            string statusLine = FormatStatusLine(
+                station, frequencyKHz, distanceKm, hasPosition, isNight, campaignUtc, ru);
 
-            return JoinNonEmpty("\n", name, signalLine, originLine, rangeLine);
+            return JoinNonEmpty("\n", name, signalLine, originLine, statusLine);
         }
 
-        private static string FormatRangeLine(
+        private static string FormatStatusLine(
             BeaconStation station,
             float? frequencyKHz,
             float distanceKm,
             bool hasPosition,
             bool isNight,
-            DateTime campaignUtc)
+            DateTime campaignUtc,
+            bool ru)
         {
-            bool usesRange = station.Role == BeaconStationRole.BroadcastRdf
-                || station.Role == BeaconStationRole.NavalCwBeacon;
-            if (!usesRange || !frequencyKHz.HasValue)
+            string offAir = FormatOffAirReason(station, campaignUtc, ru);
+            if (offAir != null)
+                return offAir;
+
+            if (!UsesRangeStatus(station.Role) || !frequencyKHz.HasValue || !IsValidDistance(hasPosition, distanceKm))
                 return null;
 
-            if (campaignUtc != default(DateTime))
-            {
-                if (!RadioPropagationModel.IsStationActiveOnDate(station, campaignUtc))
-                    return "Off air";
-                if (!RadioPropagationModel.IsStationOnSchedule(station, campaignUtc))
-                    return "Off air (schedule)";
-            }
+            return FormatRangeMetrics(station.PowerW, frequencyKHz.Value, distanceKm, isNight, ru);
+        }
 
-            if (!hasPosition || float.IsNaN(distanceKm) || float.IsInfinity(distanceKm) || distanceKm < 0f)
+        private static string FormatOffAirReason(BeaconStation station, DateTime campaignUtc, bool ru)
+        {
+            if (campaignUtc == default(DateTime))
                 return null;
+            if (!RadioPropagationModel.IsStationActiveOnDate(station, campaignUtc))
+                return ru ? "Не в эфире" : "Off air";
+            if (RadioPropagationModel.IsInMaintenanceWindow(station.Schedule, campaignUtc))
+                return ru ? "Профилактика" : "Maintenance";
+            if (!RadioPropagationModel.IsStationOnSchedule(station, campaignUtc))
+                return ru ? "Не в эфире (расписание)" : "Off air (schedule)";
+            return null;
+        }
 
-            float maxRangeKm = RadioPropagationModel.ComputeMaxRangeKm(
-                station.PowerW, frequencyKHz.Value, isNight);
+        private static bool UsesRangeStatus(BeaconStationRole role)
+        {
+            return role == BeaconStationRole.BroadcastRdf
+                || role == BeaconStationRole.NavalCwBeacon
+                || role == BeaconStationRole.RadioBeaconOnly;
+        }
+
+        private static bool IsValidDistance(bool hasPosition, float distanceKm)
+        {
+            return hasPosition
+                && !float.IsNaN(distanceKm)
+                && !float.IsInfinity(distanceKm)
+                && distanceKm >= 0f;
+        }
+
+        private static string FormatRangeMetrics(
+            int powerW,
+            float frequencyKHz,
+            float distanceKm,
+            bool isNight,
+            bool ru)
+        {
+            float maxRangeKm = RadioPropagationModel.ComputeMaxRangeKm(powerW, frequencyKHz, isNight);
             if (maxRangeKm <= 0f)
                 return null;
 
             int distInt = (int)Math.Round(distanceKm);
             int maxInt = (int)Math.Round(maxRangeKm);
-            string status = distanceKm < maxRangeKm ? "In range" : "Out of range";
-            string suffix = isNight ? " (night)" : string.Empty;
+            string status = FormatRangeLabel(distanceKm < maxRangeKm, ru);
+            string unit = ru ? " км" : " km";
+            string suffix = FormatNightSuffix(isNight, ru);
             return status + " · "
                 + distInt.ToString(CultureInfo.InvariantCulture) + " / "
-                + maxInt.ToString(CultureInfo.InvariantCulture) + " km" + suffix;
+                + maxInt.ToString(CultureInfo.InvariantCulture) + unit + suffix;
+        }
+
+        private static string FormatRangeLabel(bool inRange, bool ru)
+        {
+            if (ru)
+                return inRange ? "В зоне приёма" : "Вне зоны приёма";
+            return inRange ? "In range" : "Out of range";
+        }
+
+        private static string FormatNightSuffix(bool isNight, bool ru)
+        {
+            if (!isNight)
+                return string.Empty;
+            return ru ? " (ночь)" : " (night)";
+        }
+
+        private static bool IsRussian(string language)
+        {
+            return string.Equals(language, "Russian", StringComparison.OrdinalIgnoreCase);
         }
 
         private static string JoinNonEmpty(string separator, params string[] parts)
@@ -116,34 +179,34 @@ namespace UBOAT.Mods.RadioNavigation
             return result;
         }
 
-        private static string RoleLabel(BeaconStationRole role)
+        private static string RoleLabel(BeaconStationRole role, bool ru)
         {
             if (role == BeaconStationRole.DirectionalSonne)
-                return "Directional Sonne";
+                return ru ? "Направленный маяк Sonne" : "Directional Sonne";
             if (role == BeaconStationRole.BroadcastRdf)
-                return "Broadcast (DF)";
+                return ru ? "Вещание (пеленг)" : "Broadcast (DF)";
             if (role == BeaconStationRole.NavalCwBeacon)
-                return "Naval CW (DF)";
-            return "Radio beacon";
+                return ru ? "Морской CW (пеленг)" : "Naval CW (DF)";
+            return ru ? "Радиомаяк" : "Radio beacon";
         }
 
-        private static string FormatFrequencyKhz(float khz)
+        private static string FormatFrequencyKhz(float khz, bool ru)
         {
             bool whole = khz == Math.Floor(khz);
             string digits = whole
                 ? khz.ToString("F0", CultureInfo.InvariantCulture)
                 : khz.ToString("F1", CultureInfo.InvariantCulture);
-            return digits + " kHz";
+            return digits + (ru ? " кГц" : " kHz");
         }
 
-        private static string FormatPowerKw(int powerW)
+        private static string FormatPowerKw(int powerW, bool ru)
         {
             float kw = powerW / 1000f;
             bool whole = kw == Math.Floor(kw);
             string digits = whole
                 ? kw.ToString("F0", CultureInfo.InvariantCulture)
                 : kw.ToString("F1", CultureInfo.InvariantCulture);
-            return digits + " kW";
+            return digits + (ru ? " кВт" : " kW");
         }
     }
 }

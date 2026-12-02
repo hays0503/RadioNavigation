@@ -207,10 +207,12 @@ namespace UBOAT.Mods.RadioNavigation
             float stationFreqKHz,
             float qualityFactor)
         {
-            if (role == BeaconStationRole.BroadcastRdf || role == BeaconStationRole.NavalCwBeacon)
+            if (role == BeaconStationRole.BroadcastRdf
+                || role == BeaconStationRole.NavalCwBeacon
+                || role == BeaconStationRole.RadioBeaconOnly)
             {
                 // Two-stage superheterodyne IF selectivity rejects adjacent Lucerne
-                // broadcast channels (9 kHz) and closely spaced Band I CW coast stations.
+                // broadcast channels (9 kHz) and closely spaced CW coast stations.
                 float singleStage = StationGainModel.ComputeGain(tunedKHz, stationFreqKHz, qualityFactor * 4f);
                 return singleStage * singleStage;
             }
@@ -221,14 +223,17 @@ namespace UBOAT.Mods.RadioNavigation
         {
             if (role == BeaconStationRole.DirectionalSonne)
                 return zoneIndex == 1;
-            return (role == BeaconStationRole.BroadcastRdf || role == BeaconStationRole.NavalCwBeacon)
+            return (role == BeaconStationRole.BroadcastRdf
+                    || role == BeaconStationRole.NavalCwBeacon
+                    || role == BeaconStationRole.RadioBeaconOnly)
                 && RadioPropagationModel.IsBandReceivable(zoneIndex);
         }
 
         private float ResolvePropagationGain(BeaconStation station, int index, float stationFreqKHz)
         {
             bool usesDistanceModel = station.Role == BeaconStationRole.BroadcastRdf
-                || station.Role == BeaconStationRole.NavalCwBeacon;
+                || station.Role == BeaconStationRole.NavalCwBeacon
+                || station.Role == BeaconStationRole.RadioBeaconOnly;
             if (!usesDistanceModel || !positionAvailable)
             {
                 Stations[index].PropagationFactor = 1f;

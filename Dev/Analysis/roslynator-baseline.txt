@@ -1,4 +1,3 @@
-Source\Data\BeaconData.cs : warning RCS1161: Enum should declare explicit values
 Source\Data\MiniJson.cs : warning RCS1221: Use pattern matching instead of combination of 'as' operator and null check
 Source\Data\SignalTypes.cs : warning RCS1161: Enum should declare explicit values
 Source\Logic\CameraResolver.cs : warning RCS1146: Use conditional access
@@ -38,16 +37,12 @@ Source\Logic\ModBootstrapper.cs : warning RCS1221: Use pattern matching instead 
 Source\Logic\MoonDiscRenderer.cs : warning RCS1146: Use conditional access
 Source\Logic\MoonDiscRenderer.cs : warning RCS1213: Remove unused method declaration
 Source\Logic\MorseKeyer.cs : warning RCS1161: Enum should declare explicit values
-Source\Logic\PlanetRenderer.cs : warning RCS1146: Use conditional access
 Source\Logic\PlanetRenderer.cs : warning RCS1213: Remove unused method declaration
-Source\Logic\RadioStoryIntegration.cs : warning RCS1163: Unused parameter '__instance'
 Source\Logic\SextantCelestialRenderScopePatch.cs : warning RCS1128: Use coalesce expression
 Source\Logic\SextantSightLineColor.cs : warning RCS1238: Avoid nested ?: operators
 Source\Logic\SkyBrightness.cs : warning RCS1238: Avoid nested ?: operators
 Source\Logic\SkyMaterialProbe.cs : warning RCS1146: Use conditional access
 Source\Logic\SkyMaterialProbe.cs : warning RCS1213: Remove unused method declaration
-Source\Logic\SkyVisibilityResolver.cs : warning RCS1146: Use conditional access
-Source\Logic\SkyVisibilityResolver.cs : warning RCS1169: Make field read-only
 Source\Logic\SonneController.cs : warning RCS1169: Make field read-only
 Source\Logic\SonneController.cs : warning RCS1213: Remove unused method declaration
 Source\Logic\StarSkyPhase0Probe.cs : warning RCS1129: Remove redundant field initialization
@@ -86,21 +81,13 @@ Source\UI\CPlathHeldModel.cs : warning RCS1238: Avoid nested ?: operators
 Source\UI\CPlathReadPointer.cs : warning RCS1128: Use coalesce expression
 Source\UI\CPlathReadPointer.cs : warning RCS1146: Use conditional access
 Source\UI\CPlathReadPointer.cs : warning RCS1213: Remove unused method declaration
-Source\UI\CursorHandler.cs : warning RCS1213: Remove unused method declaration
-Source\UI\DebugAngleHandler.cs : warning RCS1213: Remove unused method declaration
-Source\UI\ExpanderHandler.cs : warning RCS1213: Remove unused method declaration
 Source\UI\FixCardComposer.cs : warning RCS1238: Avoid nested ?: operators
 Source\UI\FixMapMarker.cs : warning RCS1146: Use conditional access
-Source\UI\GroundHandler.cs : warning RCS1213: Remove unused method declaration
-Source\UI\InformationPanelHandler.cs : warning RCS1213: Remove unused method declaration
-Source\UI\InformationPanelHandler.cs : warning RCS1238: Avoid nested ?: operators
 Source\UI\LighthouseMapMarker.cs : warning RCS1146: Use conditional access
 Source\UI\MapMarkerPointBridge.cs : warning RCS1146: Use conditional access
 Source\UI\NavMapMarkerBase.cs : warning RCS1129: Remove redundant field initialization
 Source\UI\NavMapMarkerBase.cs : warning RCS1146: Use conditional access
 Source\UI\NavMapMarkerBase.cs : warning RCS1213: Remove unused method declaration
-Source\UI\PanelDragHandler.cs : warning RCS1213: Remove unused method declaration
-Source\UI\RadioHandler.cs : warning RCS1213: Remove unused method declaration
 Source\UI\SextantBloomCut.cs : warning RCS1146: Use conditional access
 Source\UI\SextantCameraProbe.cs : warning RCS1213: Remove unused method declaration
 Source\UI\SextantController.cs : warning RCS1129: Remove redundant field initialization
@@ -122,11 +109,6 @@ Source\UI\SextantPipPose.cs : warning RCS1146: Use conditional access
 Source\UI\SextantRenderPasses.cs : warning RCS1146: Use conditional access
 Source\UI\SextantWorksheet.cs : warning RCS1238: Avoid nested ?: operators
 Source\UI\ShipControlUIBridge.cs : warning RCS1146: Use conditional access
-Source\UI\SpinnerHandlerBase.cs : warning RCS1129: Remove redundant field initialization
 Source\UI\StationMapMarker.cs : warning RCS1146: Use conditional access
 Source\UI\StationMapOverlay.cs : warning RCS1213: Remove unused method declaration
 Source\UI\SternspreizLensEffect.cs : warning RCS1146: Use conditional access
-Source\UI\ToggleHandler.cs : warning RCS1213: Remove unused method declaration
-Source\UI\ZoneHandler.cs : warning RCS1129: Remove redundant field initialization
-Source\UI\ZoneHandler.cs : warning RCS1169: Make field read-only
-Source\UI\ZoneHandler.cs : warning RCS1213: Remove unused method declaration

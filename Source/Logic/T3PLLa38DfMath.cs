@@ -114,15 +114,15 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static readonly T3BandNoiseProfile[] BandProfiles =
         {
-            // I (100–250 kHz): deep warm VLF rumble
+            // I (70–150 kHz): deep warm VLF rumble
             new T3BandNoiseProfile { AmbientLevel = 0.022f, LowPassCutoffHz = 520f,  HighHissMix = 0.04f, CrackleProbability = 0.0008f, CrackleAmplitude = 0.14f },
-            // II (250–600 kHz, Sonne): soft LW ether behind beacons
+            // II (150–340 kHz, Sonne / LW): soft LW ether behind beacons
             new T3BandNoiseProfile { AmbientLevel = 0.018f, LowPassCutoffHz = 780f,  HighHissMix = 0.08f, CrackleProbability = 0.0012f, CrackleAmplitude = 0.18f },
-            // III (600–1450 kHz): MW atmospheric static crackles
+            // III (340–720 kHz): MW atmospheric static crackles
             new T3BandNoiseProfile { AmbientLevel = 0.024f, LowPassCutoffHz = 1250f, HighHissMix = 0.16f, CrackleProbability = 0.0028f, CrackleAmplitude = 0.28f },
-            // IV (1450–3400 kHz): drier coastal / SW hiss
+            // IV (720–1600 kHz): drier MW / coastal hiss
             new T3BandNoiseProfile { AmbientLevel = 0.028f, LowPassCutoffHz = 2100f, HighHissMix = 0.34f, CrackleProbability = 0.0016f, CrackleAmplitude = 0.22f },
-            // V (3400–8500 kHz): crisp shortwave hiss + QRN ticks
+            // V (1600–3600 kHz): crisp shortwave hiss + QRN ticks
             new T3BandNoiseProfile { AmbientLevel = 0.032f, LowPassCutoffHz = 3100f, HighHissMix = 0.48f, CrackleProbability = 0.0018f, CrackleAmplitude = 0.20f }
         };
 

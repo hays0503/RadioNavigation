@@ -104,13 +104,16 @@ namespace UBOAT.Mods.RadioNavigation
 
         /// <summary>
         /// True when <paramref name="utc"/> falls inside the station's daily
-        /// UTC operating window (24/7 when DailyStartMinutesUtc == 0 and
-        /// DailyEndMinutesUtc >= 1440, or when utc is default).
+        /// UTC operating window and outside any scheduled daily or Wednesday
+        /// maintenance window. Default/unknown date returns true so offline
+        /// tests without a clock keep working.
         /// </summary>
         public static bool IsStationOnSchedule(BeaconStation station, DateTime utc)
         {
             if (utc == default(DateTime))
                 return true;
+            if (IsInMaintenanceWindow(station.Schedule, utc))
+                return false;
             int start = station.Schedule.DailyStartMinutesUtc;
             int end = station.Schedule.DailyEndMinutesUtc;
             if (start <= 0 && end >= 1440)
@@ -121,9 +124,30 @@ namespace UBOAT.Mods.RadioNavigation
             return minuteOfDay >= start && minuteOfDay < end;
         }
 
+        /// <summary>
+        /// True when <paramref name="utc"/> falls inside a configured daily or
+        /// Wednesday maintenance outage window in <paramref name="schedule"/>.
+        /// </summary>
+        public static bool IsInMaintenanceWindow(BeaconOperatingSchedule schedule, DateTime utc)
+        {
+            if (utc == default(DateTime))
+                return false;
+            int minuteOfDay = utc.Hour * 60 + utc.Minute;
+            if (IsMinuteInWindow(minuteOfDay, schedule.DailyMaintenanceStartMinutesUtc, schedule.DailyMaintenanceEndMinutesUtc))
+                return true;
+            return utc.DayOfWeek == DayOfWeek.Wednesday
+                && IsMinuteInWindow(minuteOfDay, schedule.WednesdayMaintenanceStartMinutesUtc, schedule.WednesdayMaintenanceEndMinutesUtc);
+        }
+
         public static bool IsStationOnAir(BeaconStation station, DateTime utc)
         {
             return IsStationActiveOnDate(station, utc) && IsStationOnSchedule(station, utc);
+        }
+
+        private static bool IsMinuteInWindow(int minuteOfDay, int startMinutes, int endMinutes)
+        {
+            return startMinutes >= 0 && endMinutes > startMinutes
+                && minuteOfDay >= startMinutes && minuteOfDay < endMinutes;
         }
     }
 }

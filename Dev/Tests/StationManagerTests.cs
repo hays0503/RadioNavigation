@@ -487,6 +487,35 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.True(manager.Stations[dom].Gain < 0.05f, "Peilen along Norddeich bearing must null Band I CW gain");
         }
 
+        [Fact]
+        public void SevilleRadioBeaconOnly_315kHz_IsReceivableWithinScheduleAndProducesCwAudio()
+        {
+            StationManager manager = Create();
+            // Near Gulf of Cadiz (~130 km from Seville 37.52, -6.03)
+            manager.UpdatePosition(36.8f, -7.2f);
+            // Daytime operating window 06:00-20:00 UTC
+            manager.SetCampaignTime(new DateTime(1941, 6, 1, 12, 0, 0));
+
+            manager.UpdateGains(1, 315f, 20f, T3PLLa38DfSnapshot.DefaultOmni, null);
+            Assert.Equal(4, manager.DominantStationIndex);
+            Assert.Equal("Seville", BeaconData.Stations[4].Name);
+            Assert.True(manager.Stations[4].IsNavalCwBeacon);
+            Assert.NotNull(manager.Stations[4].CwPatternUnits);
+            Assert.True(manager.Stations[4].Gain > 0.8f);
+
+            var engine = new AudioSynthesisEngine(31);
+            engine.SetPowerPathState(1f, 0f, 0f, 0f, 0f);
+            engine.SetBandAtmosphere(1, false);
+            float[] buf = new float[4096];
+            engine.ProcessAudio(buf, 1, manager.Stations, manager.Keyers, manager.Carriers, true, 1, 1);
+            Assert.True(ComputeRms(buf) > 0.01, "Seville 315 kHz beacon must produce audible CW Morse tone");
+
+            // Outside Seville's 06:00-20:00 UTC schedule -> off air
+            manager.SetCampaignTime(new DateTime(1941, 6, 1, 22, 0, 0));
+            manager.UpdateGains(1, 315f, 20f, T3PLLa38DfSnapshot.DefaultOmni, null);
+            Assert.Equal(0f, manager.Stations[4].Gain);
+        }
+
         private static double ComputeRms(float[] samples)
         {
             double sum = 0.0;
