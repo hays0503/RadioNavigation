@@ -37,8 +37,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         public static string FormatLatLon(double deg, bool isLat)
         {
-            string hemi = isLat ? (deg >= 0 ? "N" : "S") : (deg >= 0 ? "E" : "W");
-            return FormatDm(Math.Abs(deg)) + hemi;
+            return FormatDm(Math.Abs(deg)) + Hemisphere(deg, isLat);
         }
 
         /// <summary>Latin legend variant for the map marker tooltip: the
@@ -46,7 +45,7 @@ namespace UBOAT.Mods.RadioNavigation
         /// this uses an ASCII apostrophe (in-game 2026-08-30).</summary>
         public static string FormatLatLonAscii(double deg, bool isLat)
         {
-            string hemi = isLat ? (deg >= 0 ? "N" : "S") : (deg >= 0 ? "E" : "W");
+            string hemi = Hemisphere(deg, isLat);
             double d = Math.Floor(Math.Abs(deg));
             double m = (Math.Abs(deg) - d) * 60.0;
             if (m >= 59.95)
@@ -56,6 +55,13 @@ namespace UBOAT.Mods.RadioNavigation
             }
             return string.Format(CultureInfo.InvariantCulture,
                 "{0}\u00B0{1:00.0}'{2}", (int)d, m, hemi);
+        }
+
+        private static string Hemisphere(double deg, bool isLat)
+        {
+            if (isLat)
+                return deg >= 0 ? "N" : "S";
+            return deg >= 0 ? "E" : "W";
         }
     }
 }

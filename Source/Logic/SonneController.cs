@@ -318,10 +318,10 @@ namespace UBOAT.Mods.RadioNavigation
             bool atChair = RadioDirectionFinderController.IsPlayerAtChair;
             MainCamera cam = MainCamera.Instance;
             bool insideBoat = cam.IsNull() || cam.IsInsideBoat;
-            bool speakersPlayingMusic = broadcastBridge.IsNotNull()
-                && broadcastBridge.IsShipLoudspeakersPlayingMusic;
+            bool speakersAudible = broadcastBridge.IsNotNull()
+                && broadcastBridge.IsShipLoudspeakersAudible;
             audioEngine.ListeningGain = WorldWarRadioMatcher.ComputeListeningGainFactor(
-                atChair, insideBoat, speakersPlayingMusic);
+                atChair, insideBoat, speakersAudible);
         }
 
         private void SyncNightPropagationState()

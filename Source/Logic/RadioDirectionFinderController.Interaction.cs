@@ -354,13 +354,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static string ResolveCurrentLanguage()
         {
-            ILocale loc = GetService<ILocale>();
-            if (loc != null && !string.IsNullOrEmpty(loc.Language))
-                return loc.Language;
-            Locale concrete = GetService<Locale>();
-            if (concrete != null && !string.IsNullOrEmpty(concrete.Language))
-                return concrete.Language;
-            return RadioLocale.GetCurrentLanguage();
+            return GameLanguageResolver.GetCurrentLanguage();
         }
 
         private void HideTooltip()

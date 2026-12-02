@@ -254,7 +254,7 @@ namespace UBOAT.Mods.RadioNavigation
                     continue;
                 sb.Append("\n  ").Append(rt.name).Append(' ')
                   .Append(rt.width).Append('x').Append(rt.height).Append(' ')
-                  .Append(rt.format);
+                  .Append(rt.format.ToString());
             }
             Debug.Log(sb.ToString());
         }

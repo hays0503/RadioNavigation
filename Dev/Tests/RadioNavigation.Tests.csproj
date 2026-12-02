@@ -410,6 +410,8 @@
     <Compile Include="..\..\Source\Logic\T3PLLa38AudioFxMath.cs" Link="Source\Logic\T3PLLa38AudioFxMath.cs" />
     <Compile Include="..\..\Source\Logic\ExteriorLoopBindingTracker.cs" Link="Source\Logic\ExteriorLoopBindingTracker.cs" />
     <Compile Include="..\..\Source\Logic\RadioDFCrewVisibility.cs" Link="Source\Logic\RadioDFCrewVisibility.cs" />
+    <Compile Include="..\..\Source\Logic\RadioDFStationExitPolicy.cs" Link="Source\Logic\RadioDFStationExitPolicy.cs" />
+    <Compile Include="..\..\Source\Logic\RadioDFPendingCameraExit.cs" Link="Source\Logic\RadioDFPendingCameraExit.cs" />
     <Compile Include="..\..\Source\Logic\AudioCallbackTeardownGate.cs" Link="Source\Logic\AudioCallbackTeardownGate.cs" />
     <Compile Include="..\..\Source\Logic\RadioBearingLopPlot.cs" Link="Source\Logic\RadioBearingLopPlot.cs" />
     <Compile Include="..\..\Source\Logic\T3TubeAnimationMath.cs" Link="Source\Logic\T3TubeAnimationMath.cs" />

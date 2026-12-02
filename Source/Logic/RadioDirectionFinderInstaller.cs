@@ -408,11 +408,7 @@ namespace UBOAT.Mods.RadioNavigation
 
             Vector3 seat = radioRoom.InverseTransformPoint(repeater.position);
             // The tabletop lip is 32 mm above the original repeater pivot.
-            boxes.HasDeskPosition = true;
-            boxes.DeskX = seat.x;
-            boxes.DeskY = seat.y + 0.032f;
-            boxes.DeskZ = seat.z;
-            boxes.DeskCompassScale = 0.70f;
+            boxes.SetDeskPosition(seat.x, seat.y + 0.032f, seat.z, 0.70f);
         }
 
         private static bool TryComputeTypeIIPlacement(Transform mount, out T3StubCutoutBoxes boxes)
@@ -434,11 +430,7 @@ namespace UBOAT.Mods.RadioNavigation
             boxes.OrigCenterZ = boxes.MountZ = center.z;
             boxes.MountY = desk.y + 0.002f;
             boxes.MountScale = 0.92f;
-            boxes.HasDeskPosition = true;
-            boxes.DeskX = desk.x;
-            boxes.DeskY = desk.y + 0.010f;
-            boxes.DeskZ = desk.z;
-            boxes.DeskCompassScale = 0.66f;
+            boxes.SetDeskPosition(desk.x, desk.y + 0.010f, desk.z, 0.66f);
             return true;
         }
 

@@ -113,7 +113,7 @@ namespace UBOAT.Mods.RadioNavigation
                 float worldLat = ReadFloat(world, "Latitude");
                 float worldLon = ReadFloat(world, "Longitude");
 
-                Debug.Log(LogPrefix + $" utc={utc:yyyy-MM-dd HH:mm:ss} JD={jd:F5} SunZenith={sunZenith:F2} SunAlt={sunAlt:F2} SunAz={sunAz:F1} MoonAlt={moonAlt:F2} MoonAz={moonAz:F1} MoonZen={moonZenith:F2} Lerp={lerp:F3} Fog={fogginess:F3} IsNight={isNight} WorldLat={worldLat:F2} WorldLon={worldLon:F2}");
+                Debug.Log(LogPrefix + $" utc={utc:yyyy-MM-dd HH:mm:ss} JD={jd:F5} SunZenith={sunZenith:F2} SunAlt={sunAlt:F2} SunAz={sunAz:F1} MoonAlt={moonAlt:F2} MoonAz={moonAz:F1} MoonZen={moonZenith:F2} Lerp={lerp:F3} Fog={fogginess:F3} IsNight={isNight.ToString()} WorldLat={worldLat:F2} WorldLon={worldLon:F2}");
 
                 // Monotonic Lerp check hint
                 if (sunZenith >= 86.5f && sunZenith <= 97f)
@@ -156,7 +156,7 @@ namespace UBOAT.Mods.RadioNavigation
                 {
                     Camera c = cams[i];
                     if (c == null || c.orthographic) continue;
-                    Debug.Log(LogPrefix + $" cam[{i}] '{c.name}' active={c.isActiveAndEnabled} depth={c.depth} far={c.farClipPlane:F0} ortho={c.orthographic} rt={(c.targetTexture != null ? c.targetTexture.name : "null")}");
+                    Debug.Log(LogPrefix + $" cam[{i.ToString()}] '{c.name}' active={c.isActiveAndEnabled.ToString()} depth={c.depth:F0} far={c.farClipPlane:F0} ortho={c.orthographic.ToString()} rt={(c.targetTexture != null ? c.targetTexture.name : "null")}");
                 }
             }
             catch (Exception e)

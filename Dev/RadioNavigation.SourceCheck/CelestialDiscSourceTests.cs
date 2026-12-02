@@ -265,10 +265,22 @@ namespace RadioNavigation.SourceCheck
 
         private static SyntaxNode Source(string relative)
         {
-            var tree = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(ModCompiler.ModRoot,
-                "Source", relative)), ModCompiler.GameParityParseOptions);
+            string full = Path.Combine(ModCompiler.ModRoot, "Source", relative);
+            var root = ParseUnit(full);
+            string dir = Path.GetDirectoryName(full);
+            string stem = Path.GetFileNameWithoutExtension(full);
+            foreach (string partialPath in Directory.GetFiles(dir, stem + ".*.cs").OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+            {
+                root = root.AddMembers(ParseUnit(partialPath).Members.ToArray());
+            }
+            return root;
+        }
+
+        private static CompilationUnitSyntax ParseUnit(string fullPath)
+        {
+            var tree = CSharpSyntaxTree.ParseText(File.ReadAllText(fullPath), ModCompiler.GameParityParseOptions);
             Assert.DoesNotContain(tree.GetDiagnostics(), d => d.Severity == DiagnosticSeverity.Error);
-            return tree.GetRoot();
+            return (CompilationUnitSyntax)tree.GetRoot();
         }
 
         private static MethodDeclarationSyntax Method(SyntaxNode root, string name)

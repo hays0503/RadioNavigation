@@ -310,8 +310,11 @@ namespace UBOAT.Mods.RadioNavigation
                 SuppressedRenderer entry = hiddenRenderers[i];
                 if (!IsHidden(entry))
                     continue;
-                string name = entry.GameObject != null ? entry.GameObject.name
-                    : (entry.Renderer != null ? entry.Renderer.name : "?");
+                string name = "?";
+                if (entry.GameObject != null)
+                    name = entry.GameObject.name;
+                else if (entry.Renderer != null)
+                    name = entry.Renderer.name;
                 names = names.Length == 0 ? name : names + "," + name;
             }
             return names;

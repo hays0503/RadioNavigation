@@ -91,7 +91,7 @@ namespace UBOAT.Mods.RadioNavigation
         /// </summary>
         public static double BeamIntensityFactor(double absDotCamBeam)
         {
-            double d = absDotCamBeam < -1.0 ? -1.0 : (absDotCamBeam > 1.0 ? 1.0 : absDotCamBeam);
+            double d = Math.Max(-1.0, Math.Min(1.0, absDotCamBeam));
             double angleDeg = Math.Acos(d) * 180.0 / Math.PI;
             double main = Math.Exp(-(angleDeg / MainBeamSigmaDeg) * (angleDeg / MainBeamSigmaDeg));
             double spill = SpillPeak * Math.Exp(-(angleDeg / SpillSigmaDeg) * (angleDeg / SpillSigmaDeg));
@@ -164,7 +164,9 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static double Clamp01(double v)
         {
-            return v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v);
+            if (v < 0.0)
+                return 0.0;
+            return v > 1.0 ? 1.0 : v;
         }
 
         /// <summary>Hermite smoothstep, same semantics as Mathf.SmoothStep.</summary>

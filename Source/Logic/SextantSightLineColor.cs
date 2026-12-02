@@ -20,7 +20,7 @@ namespace UBOAT.Mods.RadioNavigation
         /// <summary>Colour for a night factor in [0,1] (0 = day, 1 = night).</summary>
         public static Color For(float night)
         {
-            float t = night < 0f ? 0f : (night > 1f ? 1f : night);
+            float t = Mathf.Clamp01(night);
             return new Color(
                 Day.r + (Night.r - Day.r) * t,
                 Day.g + (Night.g - Day.g) * t,

@@ -2,11 +2,11 @@ namespace UBOAT.Mods.RadioNavigation
 {
     public enum ChronometerCursorCommand
     {
-        None,
-        ArrowsExpand,
-        ArrowsReduce,
-        Crosshair,
-        GameDefault
+        None = 0,
+        ArrowsExpand = 1,
+        ArrowsReduce = 2,
+        Crosshair = 3,
+        GameDefault = 4
     }
 
     /// <summary>
@@ -27,11 +27,13 @@ namespace UBOAT.Mods.RadioNavigation
         {
             bool effectiveMove = moveHovered && !scaleHovered; // arrows own the center
 
-            ChronometerCursorCommand desired = scaleHovered
-                ? (expanded ? ChronometerCursorCommand.ArrowsReduce : ChronometerCursorCommand.ArrowsExpand)
-                : effectiveMove
-                    ? ChronometerCursorCommand.Crosshair
-                    : ChronometerCursorCommand.GameDefault;
+            ChronometerCursorCommand desired;
+            if (scaleHovered)
+                desired = expanded ? ChronometerCursorCommand.ArrowsReduce : ChronometerCursorCommand.ArrowsExpand;
+            else if (effectiveMove)
+                desired = ChronometerCursorCommand.Crosshair;
+            else
+                desired = ChronometerCursorCommand.GameDefault;
 
             if (!initialized
                 || lastScaleHovered != scaleHovered

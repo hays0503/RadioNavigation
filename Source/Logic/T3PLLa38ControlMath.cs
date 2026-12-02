@@ -49,6 +49,15 @@ namespace UBOAT.Mods.RadioNavigation
         public float MountX, MountY, MountZ, MountScale;
         public bool HasDeskPosition;
         public float DeskX, DeskY, DeskZ, DeskCompassScale;
+
+        internal void SetDeskPosition(float x, float y, float z, float compassScale)
+        {
+            HasDeskPosition = true;
+            DeskX = x;
+            DeskY = y;
+            DeskZ = z;
+            DeskCompassScale = compassScale;
+        }
     }
 
     internal struct T3LightingState

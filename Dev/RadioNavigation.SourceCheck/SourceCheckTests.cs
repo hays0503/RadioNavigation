@@ -2691,7 +2691,7 @@ namespace RadioNavigation.SourceCheck
                     }
                     if (type.Identifier.Text == "LighthousePlacer")
                     {
-                        placerReset = type.Members.OfType<MethodDeclarationSyntax>()
+                        placerReset = placerReset ?? type.Members.OfType<MethodDeclarationSyntax>()
                             .FirstOrDefault(m => m.Identifier.Text == "Reset"
                                 && m.Modifiers.Any(x => x.IsKind(SyntaxKind.StaticKeyword)));
                     }

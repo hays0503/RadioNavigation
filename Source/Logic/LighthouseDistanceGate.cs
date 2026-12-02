@@ -14,9 +14,9 @@ namespace UBOAT.Mods.RadioNavigation
     /// </summary>
     public enum LighthouseGateAction
     {
-        Keep,
-        Spawn,
-        Despawn
+        Keep = 0,
+        Spawn = 1,
+        Despawn = 2
     }
 
     public static class LighthouseDistanceGate

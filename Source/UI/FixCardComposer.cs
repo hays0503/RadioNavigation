@@ -102,9 +102,13 @@ namespace UBOAT.Mods.RadioNavigation
         /// its area. The radius is the visible "how good is this fix" number.</summary>
         public static string ComposeTriangle(double sideANm, double sideBNm, double sideCNm,
             double areaNm2, double radiusNm)        {
-            string grade = radiusNm <= 3.0
-                ? FixCardGradeGood
-                : (radiusNm <= 6.0 ? FixCardGradeFair : FixCardGradeRough);
+            string grade;
+            if (radiusNm <= 3.0)
+                grade = FixCardGradeGood;
+            else if (radiusNm <= 6.0)
+                grade = FixCardGradeFair;
+            else
+                grade = FixCardGradeRough;
 
             var sb = new StringBuilder(96);
             sb.Append(FixCardTriangle).Append(" R ")

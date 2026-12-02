@@ -83,8 +83,18 @@ namespace RadioNavigation.SourceCheck
 
         private static SyntaxNode Source(string file)
         {
-            return CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(ModCompiler.ModRoot,
-                "Source", file)), ModCompiler.GameParityParseOptions).GetRoot();
+            string full = Path.Combine(ModCompiler.ModRoot, "Source", file);
+            var root = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(File.ReadAllText(full),
+                ModCompiler.GameParityParseOptions).GetRoot();
+            string dir = Path.GetDirectoryName(full);
+            string stem = Path.GetFileNameWithoutExtension(full);
+            foreach (string partialPath in Directory.GetFiles(dir, stem + ".*.cs").OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+            {
+                var part = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(File.ReadAllText(partialPath),
+                    ModCompiler.GameParityParseOptions).GetRoot();
+                root = root.AddMembers(part.Members.ToArray());
+            }
+            return root;
         }
 
         private static void Run(string method)

@@ -21,7 +21,7 @@ namespace UBOAT.Game.Scene.Stories
 
     public class RadioStory : GenericStory
     {
-        private RadioStoryStage stage = RadioStoryStage.Unknown;
+        public RadioStoryStage Stage { get; set; } = RadioStoryStage.Unknown;
     }
 
     public enum RadioStoryStage

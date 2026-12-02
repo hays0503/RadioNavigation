@@ -12,7 +12,7 @@ namespace CPlath.AnimationImport
     /// </summary>
     public sealed class CPlathAdaptiveAnimationPlayer : MonoBehaviour
     {
-        public enum Phase { Stowed, Raising, Aiming, EnteringRead, Reading, ExitingRead, Lowering }
+        public enum Phase { Stowed = 0, Raising = 1, Aiming = 2, EnteringRead = 3, Reading = 4, ExitingRead = 5, Lowering = 6 }
         public Phase CurrentPhase { get; private set; }
         public bool IsVisible => CurrentPhase != Phase.Stowed;
         public event Action<bool> VisibilityChanged;

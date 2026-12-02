@@ -70,8 +70,8 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         {
             Color32[] pixels = MarkerArtPixels.RenderBackdropPixels(1);
 
-            Assert.Equal(1, pixels.Length);
-            Assert.True(pixels[0].a > 200);
+            Color32 only = Assert.Single(pixels);
+            Assert.True(only.a > 200);
         }
 
         [Fact]

@@ -37,7 +37,7 @@ namespace UBOAT.Mods.RadioNavigation
                 if (res == null || !string.Equals(res.Name, "Energy", StringComparison.Ordinal))
                     return;
 
-                string lang = RadioLocale.GetCurrentLanguage();
+                string lang = GameLanguageResolver.GetCurrentLanguage();
                 string section = T3PLLa38ElectricsMath.FormatBatteryTooltipSection(
                     RadioPowerBus.HeaterBattery01,
                     RadioPowerBus.AnodeBattery01,

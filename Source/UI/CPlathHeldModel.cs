@@ -28,8 +28,8 @@ namespace UBOAT.Mods.RadioNavigation
         internal bool IsHeld { get; private set; }
         internal bool Aiming { get; private set; }
         internal string LastError { get; private set; }
-        internal int LeftCount { get { return animated != null ? animated.LeftCount : rig != null ? rig.LeftCount : 0; } }
-        internal int RightCount { get { return animated != null ? animated.RightCount : rig != null ? rig.RightCount : 0; } }
+        internal int LeftCount { get { return animated != null ? animated.LeftCount : (rig?.LeftCount ?? 0); } }
+        internal int RightCount { get { return animated != null ? animated.RightCount : (rig?.RightCount ?? 0); } }
         internal bool NeedsUpdate { get { return IsHeld || animated != null && animated.NeedsUpdate; } }
 
         internal bool Take()

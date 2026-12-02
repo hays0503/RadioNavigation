@@ -68,7 +68,7 @@ namespace UBOAT.Mods.RadioNavigation
         {
             if (altDeg < 0.0)
                 altDeg = 0.0;
-            double fog = fogginess < 0.0 ? 0.0 : (fogginess > 1.0 ? 1.0 : fogginess);
+            double fog = Math.Max(0.0, Math.Min(1.0, fogginess));
             return HazeAmplitudeMag * Math.Exp(-altDeg / 8.0)
                  + FogHazeAmplitudeMag * fog * Math.Exp(-altDeg / 12.0);
         }

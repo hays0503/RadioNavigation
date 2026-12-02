@@ -299,7 +299,7 @@ namespace UBOAT.Mods.RadioNavigation
             if (visibleSegments > 0 && Time.time - lastLogTime > 5f)
             {
                 lastLogTime = Time.time;
-                Debug.Log($"[RadioNav][ConstellationMesh] Rendered {visibleSegments} line segments");
+                Debug.Log("[RadioNav][ConstellationMesh] Rendered " + visibleSegments.ToString() + " line segments");
             }
         }
 

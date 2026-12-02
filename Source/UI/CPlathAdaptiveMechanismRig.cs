@@ -31,8 +31,11 @@ namespace CPlath.AnimationImport
         public static float LeftGripWeight(string clipName, float sourceFrame)
         {
             if (clipName != "CPlath_RaiseHoldLower") return 1;
-            float t = sourceFrame <= 16 ? Mathf.Clamp01((sourceFrame-8)/8) :
-                sourceFrame >= 56 ? Mathf.Clamp01((68-sourceFrame)/12) : 1;
+            float t = 1f;
+            if (sourceFrame <= 16)
+                t = Mathf.Clamp01((sourceFrame - 8) / 8);
+            else if (sourceFrame >= 56)
+                t = Mathf.Clamp01((68 - sourceFrame) / 12);
             return t*t*(3-2*t);
         }
 

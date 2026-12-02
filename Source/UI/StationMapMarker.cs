@@ -1,7 +1,5 @@
 using System;
-using DWS.Common.InjectionFramework;
 using DWS.Common.Resources;
-using UBOAT.Game.Core.Data;
 using UBOAT.Game.Sandbox;
 using UnityEngine;
 
@@ -81,25 +79,13 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static string ResolveCurrentLanguage()
         {
-            string language = ResolveGameLanguage();
+            string language = GameLanguageResolver.GetCurrentLanguage();
             if (string.Equals(language, "Russian", StringComparison.OrdinalIgnoreCase)
                 && !TooltipFontSupportsCyrillic())
             {
                 return "English";
             }
             return language;
-        }
-
-        private static string ResolveGameLanguage()
-        {
-            InjectionFramework framework = InjectionFramework.Instance;
-            ILocale loc = framework?.GetInstance<ILocale>();
-            if (loc != null && !string.IsNullOrEmpty(loc.Language))
-                return loc.Language;
-            Locale concrete = framework?.GetInstance<Locale>();
-            if (concrete != null && !string.IsNullOrEmpty(concrete.Language))
-                return concrete.Language;
-            return RadioLocale.GetCurrentLanguage();
         }
 
         protected override bool HasContent(int index) => true;

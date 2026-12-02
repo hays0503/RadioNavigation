@@ -79,8 +79,7 @@ namespace UBOAT.Mods.RadioNavigation
         public bool IsPaused => playbackPaused;
         public float CurrentQsbFactor => currentQsbFactor;
         public float ListeningFactor => currentListeningFactor;
-        public bool IsShipLoudspeakersPlayingMusic =>
-            cachedSpeakers.IsNotNull() && cachedSpeakers.LoudspeakersMode == LoudspeakersMode.Music;
+        public bool IsShipLoudspeakersAudible => IsLoudspeakersAudibleMode(cachedSpeakers);
 
         internal static T3BroadcastAudioBridge CreateFor(SonneController controller)
         {
@@ -225,6 +224,9 @@ namespace UBOAT.Mods.RadioNavigation
 
         private void UpdatePlayback(StationManager manager)
         {
+            float listeningFactor = ResolveListeningFactor();
+            currentListeningFactor = listeningFactor;
+
             T3AudioPowerSnapshot pwr = RadioPowerBus.ReadPowerSnapshot();
             int domIndex = manager.DominantStationIndex;
             if (!IsBroadcastStationEligible(manager, domIndex))
@@ -234,10 +236,8 @@ namespace UBOAT.Mods.RadioNavigation
             }
 
             StationState state = manager.Stations[domIndex];
-            float listeningFactor = ResolveListeningFactor();
             float qsbFactor = WorldWarRadioMatcher.ComputeQsbFactor(
                 Time.unscaledTime, state.PropagationFactor, manager.IsNight);
-            currentListeningFactor = listeningFactor;
             currentQsbFactor = qsbFactor;
 
             float baseVolume = WorldWarRadioMatcher.ComputeBroadcastVolume(
@@ -272,7 +272,17 @@ namespace UBOAT.Mods.RadioNavigation
             bool atChair = RadioDirectionFinderController.IsPlayerAtChair;
             MainCamera cam = MainCamera.Instance;
             bool insideBoat = cam.IsNull() || cam.IsInsideBoat;
-            return WorldWarRadioMatcher.ComputeListeningGainFactor(atChair, insideBoat, IsShipLoudspeakersPlayingMusic);
+            return WorldWarRadioMatcher.ComputeListeningGainFactor(atChair, insideBoat, IsShipLoudspeakersAudible);
+        }
+
+        private static bool IsLoudspeakersAudibleMode(SpeakerSystem speakers)
+        {
+            if (speakers.IsNull())
+                return false;
+            LoudspeakersMode mode = speakers.LoudspeakersMode;
+            return mode == LoudspeakersMode.Music
+                || mode == LoudspeakersMode.SpeechAngry
+                || mode == LoudspeakersMode.SpeechHonor;
         }
 
         private static bool IsBroadcastStationEligible(StationManager manager, int index)

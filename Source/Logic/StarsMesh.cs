@@ -428,13 +428,17 @@ namespace UBOAT.Mods.RadioNavigation
             if (visibleCount > 0 && Time.time - lastLogTime > 5f)
             {
                 lastLogTime = Time.time;
-                Debug.Log($"[RadioNav][StarsMesh] Rendered {visibleCount}/{StarCatalog.Stars.Length} stars "
-                    + $"pxScale={worldPerPixel.ToString("F2", CultureInfo.InvariantCulture)} "
-                    + $"verts={vertices.Count} radius={safeRadius.ToString("F0", CultureInfo.InvariantCulture)} "
-                    + $"fov={cam.fieldOfView.ToString("F1", CultureInfo.InvariantCulture)} "
-                    + $"h={cam.pixelHeight} adapt={adapt.ToString("F2", CultureInfo.InvariantCulture)} "
-                    + $"tint={(material != null ? material.color.a.ToString("F2", CultureInfo.InvariantCulture) : "0")} "
-                    + $"shader={(material != null && material.shader != null ? material.shader.name : "none")}");
+                Debug.Log("[RadioNav][StarsMesh] Rendered "
+                    + visibleCount.ToString(CultureInfo.InvariantCulture) + "/"
+                    + StarCatalog.Stars.Length.ToString(CultureInfo.InvariantCulture) + " stars "
+                    + "pxScale=" + worldPerPixel.ToString("F2", CultureInfo.InvariantCulture) + " "
+                    + "verts=" + vertices.Count.ToString(CultureInfo.InvariantCulture) + " "
+                    + "radius=" + safeRadius.ToString("F0", CultureInfo.InvariantCulture) + " "
+                    + "fov=" + cam.fieldOfView.ToString("F1", CultureInfo.InvariantCulture) + " "
+                    + "h=" + cam.pixelHeight.ToString(CultureInfo.InvariantCulture) + " "
+                    + "adapt=" + adapt.ToString("F2", CultureInfo.InvariantCulture) + " "
+                    + "tint=" + (material != null ? material.color.a.ToString("F2", CultureInfo.InvariantCulture) : "0") + " "
+                    + "shader=" + (material != null && material.shader != null ? material.shader.name : "none"));
             }
         }
 

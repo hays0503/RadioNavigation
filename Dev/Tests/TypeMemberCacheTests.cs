@@ -8,9 +8,9 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         private sealed class Sample
         {
             public int Prop { get; set; }
-            public int Field;
+            public int Field = 1;
             public static int StaticProp { get; set; }
-            public static int StaticField;
+            public static int StaticField = 2;
         }
 
         private sealed class Other

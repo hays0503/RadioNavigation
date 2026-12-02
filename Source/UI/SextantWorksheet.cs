@@ -299,13 +299,23 @@ namespace UBOAT.Mods.RadioNavigation
             }
             bool isThird = runningFix.Observation3 == obs;
             bool isSecond = runningFix.Observation2 == obs;
-            statusLine = isThird ? FixCardRecorded3
-                : (isSecond ? FixCardRecorded2 : FixCardRecorded1);
+            int obsSlot = 1;
+            statusLine = FixCardRecorded1;
+            if (isThird)
+            {
+                obsSlot = 3;
+                statusLine = FixCardRecorded3;
+            }
+            else if (isSecond)
+            {
+                obsSlot = 2;
+                statusLine = FixCardRecorded2;
+            }
             statusTimer = FixStatusSeconds;
             panelTimer = 0f;
             Debug.Log(string.Format(CultureInfo.InvariantCulture,
                 "{0} OBS slot={1} body={2} ho={3:F2} sigma={4:F2}' n={5} rej={6} dr=({7:F4},{8:F4}) hc={9:F2} az={10:F2} a={11:F1}NM disc={12:F3}deg comp={13:F2}'",
-                LogPrefix, isThird ? 3 : (isSecond ? 2 : 1), obs.BodyName, obs.HoDeg,
+                LogPrefix, obsSlot, obs.BodyName, obs.HoDeg,
                 obs.HoSigmaArcMin, obs.HoSampleCount, obs.HoRejectedCount,
                 lat, lon, obs.HcDeg, obs.AzDeg, obs.InterceptNm,
                 obs.ObservedSunAngularDiameterDeg, obs.SunDiscCompensationArcMin));
