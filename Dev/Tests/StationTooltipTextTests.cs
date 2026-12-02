@@ -70,11 +70,13 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         {
             string inRange = StationTooltipText.Pinned(
                 BeaconData.Stations[5], 580f, true, false, new System.DateTime(1939, 9, 3, 12, 0, 0));
-            Assert.Contains("In range · 580 /", inRange);
+            Assert.Contains("In range · broadcast range up to ", inRange);
+            Assert.DoesNotContain("580", inRange);
 
             string outRange = StationTooltipText.Pinned(
                 BeaconData.Stations[15], 2130f, true, true, new System.DateTime(1939, 9, 3, 21, 0, 0));
-            Assert.Contains("Out of range · 2130 /", outRange);
+            Assert.Contains("Out of range · broadcast range up to ", outRange);
+            Assert.DoesNotContain("2130", outRange);
             Assert.Contains("(night)", outRange);
 
             string offSchedule = StationTooltipText.Pinned(
@@ -90,7 +92,8 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.Contains("Norddeich Radio", navalCw);
             Assert.Contains("DAN · 129 kHz · 40 kW", navalCw);
             Assert.Contains("Germany · Naval CW (DF)", navalCw);
-            Assert.Contains("In range · 180 /", navalCw);
+            Assert.Contains("In range · broadcast range up to ", navalCw);
+            Assert.DoesNotContain("180", navalCw);
         }
 
         [Fact]
@@ -99,28 +102,31 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             string bbcRu = StationTooltipText.Pinned(
                 BeaconData.Stations[5], 580f, true, true, new System.DateTime(1941, 6, 1, 22, 0, 0), "Russian");
             Assert.Contains("BBC · 200 кГц · 150 кВт", bbcRu);
-            Assert.Contains("UK · Вещание (пеленг)", bbcRu);
-            Assert.Contains("В зоне приёма · 580 /", bbcRu);
+            Assert.Contains("Великобритания · Вещание (пеленг)", bbcRu);
+            Assert.Contains("В зоне приёма · дальность вещания до ", bbcRu);
+            Assert.DoesNotContain("580", bbcRu);
             Assert.Contains("км (ночь)", bbcRu);
 
             string cwRu = StationTooltipText.Pinned(
                 BeaconData.Stations[23], 180f, true, false, new System.DateTime(1941, 6, 1, 12, 0, 0), "Russian");
-            Assert.Contains("Морской CW (пеленг)", cwRu);
+            Assert.Contains("Германия · Морской CW (пеленг)", cwRu);
 
             string maintRu = StationTooltipText.Pinned(
                 BeaconData.Stations[0], 300f, true, false, new System.DateTime(1941, 6, 5, 16, 5, 0), "Russian");
-            Assert.Contains("Направленный маяк Sonne", maintRu);
+            Assert.Contains("Великобритания · Направленный маяк Sonne", maintRu);
             Assert.EndsWith("\nПрофилактика", maintRu);
 
             string schedRu = StationTooltipText.Pinned(
                 BeaconData.Stations[9], 300f, true, true, new System.DateTime(1941, 6, 1, 2, 0, 0), "Russian");
+            Assert.Contains("Нидерланды · Вещание (пеленг)", schedRu);
             Assert.EndsWith("\nНе в эфире (расписание)", schedRu);
 
             string sevilleRu = StationTooltipText.Pinned(
                 BeaconData.Stations[4], 150f, true, false, new System.DateTime(1941, 6, 1, 12, 0, 0), "Russian");
             Assert.Contains("SL · 315 кГц · 1.5 кВт", sevilleRu);
-            Assert.Contains("Spain · Радиомаяк", sevilleRu);
-            Assert.Contains("В зоне приёма · 150 /", sevilleRu);
+            Assert.Contains("Испания · Радиомаяк", sevilleRu);
+            Assert.Contains("В зоне приёма · дальность вещания до ", sevilleRu);
+            Assert.DoesNotContain("150", sevilleRu);
         }
 
         [Fact]

@@ -34,7 +34,7 @@ namespace UBOAT.Mods.RadioNavigation
         // (OnAudioFilterRead) — volatile.
         private volatile int currentZoneIndex;
         private bool positionProviderFailureLogged;
-        private IPlayerPositionProvider positionProvider = new GamePlayerPositionProvider();
+        private readonly IPlayerPositionProvider positionProvider = new GamePlayerPositionProvider();
         // F178: cached so OnDestroy does not re-query the component graph.
         private AudioSource cachedAudioSource;
         // Fast-forward must not amplify a live radio signal into noise. Pause
@@ -318,7 +318,10 @@ namespace UBOAT.Mods.RadioNavigation
             bool atChair = RadioDirectionFinderController.IsPlayerAtChair;
             MainCamera cam = MainCamera.Instance;
             bool insideBoat = cam.IsNull() || cam.IsInsideBoat;
-            audioEngine.ListeningGain = WorldWarRadioMatcher.ComputeListeningGainFactor(atChair, insideBoat, false);
+            bool speakersPlayingMusic = broadcastBridge.IsNotNull()
+                && broadcastBridge.IsShipLoudspeakersPlayingMusic;
+            audioEngine.ListeningGain = WorldWarRadioMatcher.ComputeListeningGainFactor(
+                atChair, insideBoat, speakersPlayingMusic);
         }
 
         private void SyncNightPropagationState()

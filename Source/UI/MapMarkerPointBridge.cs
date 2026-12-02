@@ -307,6 +307,9 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
             }
 
+            TMP_FontAsset currentFont = NavMapMarkerBase.GetTooltipFont();
+            if (currentFont != null && tooltipText.font != currentFont)
+                tooltipText.font = currentFont;
             tooltipText.text = text;
             tooltipText.ForceMeshUpdate();
             Vector2 preferred = tooltipText.GetPreferredValues();

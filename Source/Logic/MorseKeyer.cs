@@ -6,10 +6,10 @@ namespace UBOAT.Mods.RadioNavigation
     {
         private enum State
         {
-            Idle,
-            ElementOn,
-            ElementSilence,
-            Tone
+            Idle = 0,
+            ElementOn = 1,
+            ElementSilence = 2,
+            Tone = 3
         }
 
         private IKeySequence sequence;

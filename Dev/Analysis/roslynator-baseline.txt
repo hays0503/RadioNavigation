@@ -1,5 +1,4 @@
 Source\Data\MiniJson.cs : warning RCS1221: Use pattern matching instead of combination of 'as' operator and null check
-Source\Data\SignalTypes.cs : warning RCS1161: Enum should declare explicit values
 Source\Logic\CameraResolver.cs : warning RCS1146: Use conditional access
 Source\Logic\CelestialShaderResolver.cs : warning RCS1146: Use conditional access
 Source\Logic\CloudOcclusionBinding.cs : warning RCS1198: Avoid unnecessary boxing of value type
@@ -36,14 +35,12 @@ Source\Logic\Main.cs : warning RCS1169: Make field read-only
 Source\Logic\ModBootstrapper.cs : warning RCS1221: Use pattern matching instead of combination of 'as' operator and null check
 Source\Logic\MoonDiscRenderer.cs : warning RCS1146: Use conditional access
 Source\Logic\MoonDiscRenderer.cs : warning RCS1213: Remove unused method declaration
-Source\Logic\MorseKeyer.cs : warning RCS1161: Enum should declare explicit values
 Source\Logic\PlanetRenderer.cs : warning RCS1213: Remove unused method declaration
 Source\Logic\SextantCelestialRenderScopePatch.cs : warning RCS1128: Use coalesce expression
 Source\Logic\SextantSightLineColor.cs : warning RCS1238: Avoid nested ?: operators
 Source\Logic\SkyBrightness.cs : warning RCS1238: Avoid nested ?: operators
 Source\Logic\SkyMaterialProbe.cs : warning RCS1146: Use conditional access
 Source\Logic\SkyMaterialProbe.cs : warning RCS1213: Remove unused method declaration
-Source\Logic\SonneController.cs : warning RCS1169: Make field read-only
 Source\Logic\SonneController.cs : warning RCS1213: Remove unused method declaration
 Source\Logic\StarSkyPhase0Probe.cs : warning RCS1129: Remove redundant field initialization
 Source\Logic\StarSkyPhase0Probe.cs : warning RCS1146: Use conditional access
@@ -53,12 +50,10 @@ Source\Logic\StarsMesh.cs : warning RCS1128: Use coalesce expression
 Source\Logic\StarsMesh.cs : warning RCS1146: Use conditional access
 Source\Logic\StarsMesh.cs : warning RCS1198: Avoid unnecessary boxing of value type
 Source\Logic\StarsMesh.cs : warning RCS1213: Remove unused method declaration
-Source\Logic\StationScheduler.cs : warning RCS1161: Enum should declare explicit values
 Source\Logic\SternspreizPipRenderScopePatch.cs : warning RCS1146: Use conditional access
 Source\Logic\SunDiscRenderer.cs : warning RCS1146: Use conditional access
 Source\Logic\SunDiscRenderer.cs : warning RCS1213: Remove unused method declaration
 Source\Logic\WindProbeRuntime.cs : warning RCS1213: Remove unused method declaration
-Source\Sound\DspPipeline.cs : warning RCS1169: Make field read-only
 Source\UI\ChronometerCursorPolicy.cs : warning RCS1161: Enum should declare explicit values
 Source\UI\ChronometerCursorPolicy.cs : warning RCS1238: Avoid nested ?: operators
 Source\UI\ChronometerOverlayHandler.cs : warning RCS1146: Use conditional access

@@ -77,6 +77,8 @@ namespace UBOAT.Mods.RadioNavigation
             "points", BindingFlags.Instance | BindingFlags.NonPublic);
 
         private static TMP_FontAsset tooltipFont;
+        private static bool tooltipFontHasCyrillic;
+        private static float lastCyrillicFontProbeTime = -999f;
         private static Sprite backdropSprite;
         private static Sprite fallbackIconSprite;
 
@@ -730,22 +732,110 @@ namespace UBOAT.Mods.RadioNavigation
 
         public static TMP_FontAsset GetTooltipFont()
         {
+            if (tooltipFont != null && tooltipFontHasCyrillic)
+                return tooltipFont;
+
+            float now = Time.realtimeSinceStartup;
+            if (tooltipFont != null && now - lastCyrillicFontProbeTime < 2f)
+                return tooltipFont;
+
+            lastCyrillicFontProbeTime = now;
+            TMP_FontAsset defaults = TMP_Settings.defaultFontAsset;
+            if (HasTooltipCyrillicGlyphs(defaults))
+                return CacheTooltipFont(defaults, true);
+
+            TMP_FontAsset cyrillic = FindLoadedCyrillicFont();
+            if (cyrillic != null)
+                return CacheTooltipFont(cyrillic, true);
+
             if (tooltipFont != null)
                 return tooltipFont;
 
-            TMP_FontAsset defaults = TMP_Settings.defaultFontAsset;
             if (defaults != null)
-            {
-                tooltipFont = defaults;
-                return tooltipFont;
-            }
+                return CacheTooltipFont(defaults, false);
 
+            return CreateFallbackTooltipFont();
+        }
+
+        private static TMP_FontAsset CacheTooltipFont(TMP_FontAsset font, bool hasCyrillic)
+        {
+            tooltipFont = font;
+            tooltipFontHasCyrillic = hasCyrillic;
+            return tooltipFont;
+        }
+
+        private static TMP_FontAsset CreateFallbackTooltipFont()
+        {
             Font arial = Font.CreateDynamicFontFromOSFont("Arial", TooltipFontSizeUnits)
                 ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             if (arial == null)
                 return null;
-            tooltipFont = TMP_FontAsset.CreateFontAsset(arial);
-            return tooltipFont;
+            arial.hideFlags = HideFlags.DontSave;
+            TMP_FontAsset created = TMP_FontAsset.CreateFontAsset(arial);
+            if (created != null)
+                created.hideFlags = HideFlags.DontSave;
+            return CacheTooltipFont(created, HasTooltipCyrillicGlyphs(created));
+        }
+
+        public static bool TooltipFontSupportsCyrillic()
+        {
+            return HasTooltipCyrillicGlyphs(GetTooltipFont());
+        }
+
+        private static TMP_FontAsset FindLoadedCyrillicFont()
+        {
+            TMP_FontAsset[] loaded = Resources.FindObjectsOfTypeAll<TMP_FontAsset>();
+            TMP_FontAsset best = null;
+            int bestScore = int.MinValue;
+            for (int i = 0; i < loaded.Length; i++)
+            {
+                TMP_FontAsset cand = loaded[i];
+                if (!HasTooltipCyrillicGlyphs(cand))
+                    continue;
+                int score = ScoreTooltipFontCandidate(cand.name);
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = cand;
+                }
+            }
+            return best;
+        }
+
+        private static int ScoreTooltipFontCandidate(string fontName)
+        {
+            if (string.IsNullOrEmpty(fontName))
+                return 0;
+            int score = 10;
+            if (fontName.IndexOf("Regular", StringComparison.OrdinalIgnoreCase) >= 0)
+                score += 6;
+            if (fontName.IndexOf("Sans", StringComparison.OrdinalIgnoreCase) >= 0
+                || fontName.IndexOf("Noto", StringComparison.OrdinalIgnoreCase) >= 0
+                || fontName.IndexOf("Roboto", StringComparison.OrdinalIgnoreCase) >= 0
+                || fontName.IndexOf("Arial", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                score += 4;
+            }
+            if (fontName.IndexOf("Italic", StringComparison.OrdinalIgnoreCase) >= 0)
+                score -= 4;
+            if (fontName.IndexOf("Outline", StringComparison.OrdinalIgnoreCase) >= 0
+                || fontName.IndexOf("Shadow", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                score -= 2;
+            }
+            return score;
+        }
+
+        private static bool HasTooltipCyrillicGlyphs(TMP_FontAsset font)
+        {
+            if (font == null)
+                return false;
+            return font.HasCharacter('A', true)
+                && font.HasCharacter('0', true)
+                && font.HasCharacter('\u0412', true) // В
+                && font.HasCharacter('\u043A', true) // к
+                && font.HasCharacter('\u0433', true) // г
+                && font.HasCharacter('\u043C', true); // м
         }
 
         /// <summary>Procedural fallback icon (core + ring) for markers whose

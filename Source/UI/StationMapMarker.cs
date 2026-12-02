@@ -31,6 +31,8 @@ namespace UBOAT.Mods.RadioNavigation
         private static readonly Color NavalCwBackdropColor = new Color(0.80f, 0.86f, 0.91f, 0.82f);
         private static readonly Color OutOfRangeNavalCwIconColor = new Color(0.14f, 0.28f, 0.44f, 0.42f);
         private static readonly Color OutOfRangeNavalCwBackdropColor = new Color(0.76f, 0.81f, 0.86f, 0.34f);
+        private static readonly Color SonneMaintenanceIconColor = new Color(1f, 1f, 1f, 0.42f);
+        private static readonly Color SonneMaintenanceBackdropColor = new Color(0.10f, 0.12f, 0.14f, 0.34f);
         private Texture2D broadcastIconTexture;
         private Sprite broadcastIconSprite;
         private Texture2D navalCwIconTexture;
@@ -79,6 +81,17 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static string ResolveCurrentLanguage()
         {
+            string language = ResolveGameLanguage();
+            if (string.Equals(language, "Russian", StringComparison.OrdinalIgnoreCase)
+                && !TooltipFontSupportsCyrillic())
+            {
+                return "English";
+            }
+            return language;
+        }
+
+        private static string ResolveGameLanguage()
+        {
             InjectionFramework framework = InjectionFramework.Instance;
             ILocale loc = framework?.GetInstance<ILocale>();
             if (loc != null && !string.IsNullOrEmpty(loc.Language))
@@ -113,7 +126,7 @@ namespace UBOAT.Mods.RadioNavigation
                 return IsStationCurrentlyReachable(index) ? BroadcastIconColor : OutOfRangeBroadcastIconColor;
             if (role == BeaconStationRole.NavalCwBeacon || role == BeaconStationRole.RadioBeaconOnly)
                 return IsStationCurrentlyReachable(index) ? NavalCwIconColor : OutOfRangeNavalCwIconColor;
-            return Color.white;
+            return IsSonneInMaintenance(index) ? SonneMaintenanceIconColor : Color.white;
         }
 
         protected override Color BackdropColor(int index)
@@ -123,7 +136,15 @@ namespace UBOAT.Mods.RadioNavigation
                 return IsStationCurrentlyReachable(index) ? BroadcastBackdropColor : OutOfRangeBroadcastBackdropColor;
             if (role == BeaconStationRole.NavalCwBeacon || role == BeaconStationRole.RadioBeaconOnly)
                 return IsStationCurrentlyReachable(index) ? NavalCwBackdropColor : OutOfRangeNavalCwBackdropColor;
-            return MapMarkerPointBridge.DefaultBackdropColor;
+            return IsSonneInMaintenance(index) ? SonneMaintenanceBackdropColor : MapMarkerPointBridge.DefaultBackdropColor;
+        }
+
+        private static bool IsSonneInMaintenance(int index)
+        {
+            StationManager manager = SonneController.Instance?.StationManager;
+            if (manager == null || index < 0 || index >= BeaconData.Stations.Length)
+                return false;
+            return RadioPropagationModel.IsInMaintenanceWindow(BeaconData.Stations[index].Schedule, manager.CampaignUtc);
         }
 
         private static bool IsStationCurrentlyReachable(int index)

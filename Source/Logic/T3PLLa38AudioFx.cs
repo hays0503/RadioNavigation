@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UBOAT.Game.Scene;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -18,6 +19,9 @@ namespace UBOAT.Mods.RadioNavigation
         private int pitchIndex;
         private bool disposed;
 
+        internal bool HasAudioMixerGroup =>
+            audioSource.IsNotNull() && audioSource.outputAudioMixerGroup.IsNotNull();
+
         internal T3PLLa38AudioFx(Transform parent)
         {
             if (parent == null)
@@ -33,6 +37,7 @@ namespace UBOAT.Mods.RadioNavigation
             audioSource.spatialBlend = 0f;
             audioSource.ignoreListenerPause = true;
             audioSource.volume = 1f;
+            TryBindAudioMixer();
 
             int sr = T3PLLa38AudioFxMath.ClampSampleRate(AudioSettings.outputSampleRate);
             CreateAndCacheClip(T3MechanicalSoundKind.Toggle, sr);
@@ -53,6 +58,8 @@ namespace UBOAT.Mods.RadioNavigation
             if (disposed || !audioSource.IsNotNull() || kind == T3MechanicalSoundKind.None)
                 return;
 
+            TryBindAudioMixer();
+
             AudioClip clip;
             if (!clips.TryGetValue(kind, out clip) || !clip.IsNotNull())
                 return;
@@ -69,7 +76,11 @@ namespace UBOAT.Mods.RadioNavigation
             disposed = true;
 
             if (audioSource.IsNotNull())
+            {
                 audioSource.Stop();
+                if (audioSource.gameObject.IsNotNull())
+                    Object.Destroy(audioSource.gameObject);
+            }
 
             foreach (AudioClip clip in clips.Values)
             {
@@ -77,6 +88,15 @@ namespace UBOAT.Mods.RadioNavigation
                     Object.Destroy(clip);
             }
             clips.Clear();
+        }
+
+        private void TryBindAudioMixer()
+        {
+            if (audioSource.IsNull() || audioSource.outputAudioMixerGroup.IsNotNull())
+                return;
+            Globals globals = Globals.Instance;
+            if (globals.IsNotNull() && globals.InteriorAudioMixerGroup.IsNotNull())
+                audioSource.outputAudioMixerGroup = globals.InteriorAudioMixerGroup;
         }
 
         private void CreateAndCacheClip(T3MechanicalSoundKind kind, int sampleRate)

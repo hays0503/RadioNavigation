@@ -2,11 +2,11 @@ namespace UBOAT.Mods.RadioNavigation
 {
     public enum SignalCharType : byte
     {
-        Callsign,
-        Dot,
-        Dash,
-        Equisignal,
-        Separator
+        Callsign = 0,
+        Dot = 1,
+        Dash = 2,
+        Equisignal = 3,
+        Separator = 4
     }
 
     public struct SignalEntry

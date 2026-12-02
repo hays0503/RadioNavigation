@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 
 namespace UBOAT.Mods.RadioNavigation
@@ -13,6 +14,28 @@ namespace UBOAT.Mods.RadioNavigation
     /// </summary>
     public static class StationTooltipText
     {
+        private static readonly Dictionary<string, string> RussianCountries =
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "UK", "Великобритания" },
+                { "Germany", "Германия" },
+                { "France", "Франция" },
+                { "Norway", "Норвегия" },
+                { "Spain", "Испания" },
+                { "USSR", "СССР" },
+                { "Netherlands", "Нидерланды" },
+                { "Sweden", "Швеция" },
+                { "Poland", "Польша" },
+                { "Denmark", "Дания" },
+                { "Ireland", "Ирландия" },
+                { "Greece", "Греция" },
+                { "Portugal", "Португалия" },
+                { "Italy", "Италия" },
+                { "USA", "США" },
+                { "Finland", "Финляндия" },
+                { "Cuba", "Куба" },
+                { "Japan", "Япония" }
+            };
         public static string Hover(BeaconStation station)
         {
             return station.Name ?? string.Empty;
@@ -65,7 +88,7 @@ namespace UBOAT.Mods.RadioNavigation
                 powerText);
 
             string originLine = JoinNonEmpty(" · ",
-                station.Country,
+                FormatCountry(station.Country, ru),
                 RoleLabel(station.Role, ru));
 
             string statusLine = FormatStatusLine(
@@ -132,13 +155,12 @@ namespace UBOAT.Mods.RadioNavigation
             if (maxRangeKm <= 0f)
                 return null;
 
-            int distInt = (int)Math.Round(distanceKm);
             int maxInt = (int)Math.Round(maxRangeKm);
             string status = FormatRangeLabel(distanceKm < maxRangeKm, ru);
+            string rangePrefix = ru ? " · дальность вещания до " : " · broadcast range up to ";
             string unit = ru ? " км" : " km";
             string suffix = FormatNightSuffix(isNight, ru);
-            return status + " · "
-                + distInt.ToString(CultureInfo.InvariantCulture) + " / "
+            return status + rangePrefix
                 + maxInt.ToString(CultureInfo.InvariantCulture) + unit + suffix;
         }
 
@@ -177,6 +199,14 @@ namespace UBOAT.Mods.RadioNavigation
             for (int i = 1; i < count; i++)
                 result += separator + parts[i];
             return result;
+        }
+
+        private static string FormatCountry(string country, bool ru)
+        {
+            if (!ru || string.IsNullOrWhiteSpace(country))
+                return country;
+            string translated;
+            return RussianCountries.TryGetValue(country.Trim(), out translated) ? translated : country;
         }
 
         private static string RoleLabel(BeaconStationRole role, bool ru)

@@ -79,6 +79,8 @@ namespace UBOAT.Mods.RadioNavigation
         public bool IsPaused => playbackPaused;
         public float CurrentQsbFactor => currentQsbFactor;
         public float ListeningFactor => currentListeningFactor;
+        public bool IsShipLoudspeakersPlayingMusic =>
+            cachedSpeakers.IsNotNull() && cachedSpeakers.LoudspeakersMode == LoudspeakersMode.Music;
 
         internal static T3BroadcastAudioBridge CreateFor(SonneController controller)
         {
@@ -270,9 +272,7 @@ namespace UBOAT.Mods.RadioNavigation
             bool atChair = RadioDirectionFinderController.IsPlayerAtChair;
             MainCamera cam = MainCamera.Instance;
             bool insideBoat = cam.IsNull() || cam.IsInsideBoat;
-            bool speakersPlayingMusic = cachedSpeakers.IsNotNull()
-                && cachedSpeakers.LoudspeakersMode == LoudspeakersMode.Music;
-            return WorldWarRadioMatcher.ComputeListeningGainFactor(atChair, insideBoat, speakersPlayingMusic);
+            return WorldWarRadioMatcher.ComputeListeningGainFactor(atChair, insideBoat, IsShipLoudspeakersPlayingMusic);
         }
 
         private static bool IsBroadcastStationEligible(StationManager manager, int index)

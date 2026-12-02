@@ -11,7 +11,7 @@ namespace UBOAT.Mods.RadioNavigation
         private double phase;
         private volatile float targetFrequency;
         private float smoothedFrequency;
-        private float sampleRate;
+        private readonly float sampleRate;
 
         public float Frequency
         {

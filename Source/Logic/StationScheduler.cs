@@ -4,11 +4,11 @@
     {
         public enum Phase
         {
-            Pause,
-            Callsign,
-            PreNavPause,
-            Navigation,
-            PostNavSilence
+            Pause = 0,
+            Callsign = 1,
+            PreNavPause = 2,
+            Navigation = 3,
+            PostNavSilence = 4
         }
 
         public CallsignPattern Callsign { get; private set; }
