@@ -35,6 +35,14 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         }
 
         [Fact]
+        public void Format_BbcDroitwich200kHz_MatchesBbc()
+        {
+            string line = StationMatchFormatter.Format(200f, 1);
+            Assert.Contains("BBC", line);
+            Assert.Contains("200", line);
+        }
+
+        [Fact]
         public void Format_FarFromAnyStation_ReturnsEmpty()
         {
             // 100 kHz is >20 kHz from every station.

@@ -151,7 +151,7 @@ namespace UBOAT.Mods.RadioNavigation
 
             chronometerDragContainer.localScale = attachedScale;
             expanded = false;
-            if (owner.IsNotNull())
+            if (owner != null)
             {
                 owner.SetScaleHover(false);
                 owner.SetMoveHover(false);

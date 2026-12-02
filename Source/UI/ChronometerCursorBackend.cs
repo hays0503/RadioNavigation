@@ -8,8 +8,8 @@ namespace UBOAT.Mods.RadioNavigation
     /// <summary>
     /// Cursor application backend for the chronometer zones (P5.3 CH-1):
     /// translates the pure ChronometerCursorPolicy command into the
-    /// available backend — the game's CursorManager (etalon native path),
-    /// the PanelDragHandler override, or the raw Unity Cursor — and owns
+    /// available backend — the game's CursorManager (etalon native path)
+    /// or the raw Unity Cursor — and owns
     /// the procedural expand/reduce arrow textures. Extracted from
     /// ChronometerOverlayHandler (SRP: cursor plumbing is not the overlay
     /// orchestrator's logic). GameDefault always syncs the manager's mode
@@ -24,6 +24,7 @@ namespace UBOAT.Mods.RadioNavigation
         private readonly ChronometerCursorPolicy policy = new ChronometerCursorPolicy();
         private Texture2D expandCursor;
         private Texture2D reduceCursor;
+        private Texture2D moveCursor;
 
         /// <summary>
         /// Evaluates the hover/expanded state and applies the resulting
@@ -31,7 +32,7 @@ namespace UBOAT.Mods.RadioNavigation
         /// decides, this translates to the available backend.
         /// </summary>
         public void Apply(bool scaleHover, bool moveHover, bool expanded,
-            CursorManager cursorManager, PanelDragHandler panelDragHandler)
+            CursorManager cursorManager)
         {
             var cmd = policy.Evaluate(scaleHover, moveHover, expanded);
             switch (cmd)
@@ -42,40 +43,29 @@ namespace UBOAT.Mods.RadioNavigation
                     Texture2D arrows = cmd == ChronometerCursorCommand.ArrowsReduce
                         ? reduceCursor
                         : expandCursor;
-                    if (cursorManager.IsNotNull())
-                        cursorManager.SetCustomCursor(arrows, ScaleCursorHotspot);
-                    else if (panelDragHandler.IsNotNull())
-                        panelDragHandler.SetCursorOverride(arrows, ScaleCursorHotspot);
-                    else
-                        Cursor.SetCursor(arrows, ScaleCursorHotspot, CursorMode.Auto);
+                    ApplyCustomCursor(cursorManager, arrows);
                     break;
 
                 case ChronometerCursorCommand.Crosshair:
-                    Texture2D moveTexture = panelDragHandler.IsNotNull()
-                        ? panelDragHandler.MoveCursorTexture
-                        : null;
-                    Vector2 moveHotspot = panelDragHandler.IsNotNull()
-                        ? panelDragHandler.MoveCursorHotspot
-                        : new Vector2(16f, 16f);
-                    if (moveTexture.IsNull())
-                        break; // no crosshair source - keep current cursor
-                    if (cursorManager.IsNotNull())
-                        cursorManager.SetCustomCursor(moveTexture, moveHotspot);
-                    else if (panelDragHandler.IsNotNull())
-                        panelDragHandler.SetCursorOverride(moveTexture, moveHotspot);
-                    else
-                        Cursor.SetCursor(moveTexture, moveHotspot, CursorMode.Auto);
+                    EnsureMoveCursor();
+                    ApplyCustomCursor(cursorManager, moveCursor);
                     break;
 
                 case ChronometerCursorCommand.GameDefault:
                     if (cursorManager.IsNotNull())
                         ApplyGameDefaultCursor(cursorManager);
-                    else if (panelDragHandler.IsNotNull())
-                        panelDragHandler.ClearCursorOverride();
                     else
                         Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);
                     break;
             }
+        }
+
+        private static void ApplyCustomCursor(CursorManager cursorManager, Texture2D cursor)
+        {
+            if (cursorManager.IsNotNull())
+                cursorManager.SetCustomCursor(cursor, ScaleCursorHotspot);
+            else
+                Cursor.SetCursor(cursor, ScaleCursorHotspot, CursorMode.Auto);
         }
 
         /// <summary>Destroys the procedural arrow textures (teardown).</summary>
@@ -85,8 +75,11 @@ namespace UBOAT.Mods.RadioNavigation
                 Object.Destroy(expandCursor);
             if (reduceCursor.IsNotNull())
                 Object.Destroy(reduceCursor);
+            if (moveCursor.IsNotNull())
+                Object.Destroy(moveCursor);
             expandCursor = null;
             reduceCursor = null;
+            moveCursor = null;
         }
 
         // Sync the manager's mode to Default AND force the texture.
@@ -105,6 +98,14 @@ namespace UBOAT.Mods.RadioNavigation
 
             expandCursor = ChronometerCursorArt.CreateScaleCursor(false);
             reduceCursor = ChronometerCursorArt.CreateScaleCursor(true);
+        }
+
+        private void EnsureMoveCursor()
+        {
+            if (moveCursor.IsNotNull())
+                return;
+
+            moveCursor = ChronometerCursorArt.CreateMoveCursor();
         }
     }
 }

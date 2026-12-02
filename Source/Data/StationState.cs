@@ -3,6 +3,7 @@
     public struct StationState
     {
         public bool InBeam;
+        public bool IsBroadcastRdf;
         public bool IsDashSector;
         public int SectorNumber;
         public int TransitionIndex;

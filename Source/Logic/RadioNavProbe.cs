@@ -1,94 +1,33 @@
 using System;
 using System.Reflection;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace UBOAT.Mods.RadioNavigation
 {
     /// <summary>
-    /// Read-write test probe for external agents (MCP bridge): panel tuning
-    /// state, decoded text and per-station diagnostics as JSON, plus cursor
-    /// angle setter (same path as the UI spinner). Pull model, main thread.
+    /// Read-write test probe for external agents (MCP bridge): 3D T3PLLa38
+    /// tuning state, decoded text and per-station diagnostics as JSON, plus
+    /// cursor angle / band / power setters. Pull model, main thread.
     /// </summary>
     public static class RadioNavProbe
     {
-        private static bool subscribed;
-        private static float lastFrequencyKHz = -1f;
-        private static int lastZoneIndex = -1;
-
         public static string Snapshot()
         {
             try
             {
-                EnsureSubscribed();
-                RadioHandler panel = RadioHandler.Instance;
-                if (panel == null)
-                {
-                    // Null instance while the subsystem visibly runs: report
-                    // how many RadioHandler components exist anywhere (even
-                    // inactive) and how many copies of this assembly are
-                    // loaded — distinguishes "no panel" from "bundle bound
-                    // to a different assembly copy".
-                    int handlers = 0;
-                    try { handlers = UnityEngine.Resources.FindObjectsOfTypeAll<RadioHandler>().Length; }
-                    catch (Exception ex)
-                    {
-                        if (WarnOnce.ShouldLog("RadioNavProbe.HandlerComponentScan"))
-                            UnityEngine.Debug.LogWarning("[RadioNav][Probe] handler component scan failed: " + ex.GetType().Name);
-                    }
-                    int copies = 0;
-                    string selfName = typeof(RadioNavProbe).Assembly.GetName().Name;
-                    foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
-                    {
-                        if (string.Equals(a.GetName().Name, selfName, StringComparison.OrdinalIgnoreCase))
-                            copies++;
-                    }
-                    return "{\"loaded\":false,\"handlerComponents\":" + handlers + ",\"asmCopies\":" + copies + "}";
-                }
-                SonneController controller = panel.GetComponent<SonneController>();
+                T3PLLa38Rig rig = T3PLLa38Rig.Instance;
+                SonneController controller = SonneController.Instance;
+                if (rig == null && controller == null)
+                    return BuildUnloadedSnapshot();
+
+                float cursorAngle = rig != null ? rig.CurrentCursorPanelAngle : 0f;
+                float lastFreq = ResolveFrequency(controller, rig);
+                int lastZone = ResolveZone(controller, rig);
+
                 if (controller == null || controller.StationManager == null)
-                {
-                    return RadioNavProbeJson.Build(
-                        panel.IsVisible, panel.CursorAngle,
-                        lastFrequencyKHz, lastZoneIndex,
-                        false, 0f, 0f, -1, null, null,
-                        RadioPowerBus.IsRadioOn, 0, -1, false,
-                        false, -1, MorseKeyer.CallsignFlaggedElements,
-                        SignalDecoder.CallsignSeenTotal, SignalDecoder.CallsignSeenProcessed,
-                    SignalDecoder.ClearCount, SignalDecoder.FirstClearStack,
-                    SignalTranscript.DecodeAttempts, SignalTranscript.DecodeSuccess,
-                    SignalTranscript.LastBufferLen, SignalTranscript.LastExpectedLen);
-                }
-                StationManager manager = controller.StationManager;
-                bool hasPos = manager.HasPosition;
-                StationDiagnostics[] diags = CollectDiagnostics(manager);
-                int csElemCount = -1;
-                bool keyerActive = false;
-                bool keyerHasSequence = false;
-                int keyerElementIndex = -1;
-                if (manager.DominantStationIndex >= 0 && manager.DominantStationIndex < manager.StationCount)
-                {
-                    csElemCount = manager.Schedulers[manager.DominantStationIndex].CallsignElementCount;
-                    MorseKeyer dominantKeyer = manager.Keyers[manager.DominantStationIndex];
-                    keyerActive = dominantKeyer.IsActive;
-                    keyerHasSequence = dominantKeyer.HasSequence;
-                    keyerElementIndex = dominantKeyer.ElementIndex;
-                }
-                return RadioNavProbeJson.Build(
-                    panel.IsVisible, panel.CursorAngle,
-                    lastFrequencyKHz, lastZoneIndex,
-                    hasPos, hasPos ? manager.PlayerLatitude : 0f,
-                    hasPos ? manager.PlayerLongitude : 0f,
-                    manager.DominantStationIndex, diags,
-                    controller.GetDecodedText(),
-                    RadioPowerBus.IsRadioOn,
-                    controller.DecoderCallsignChars(),
-                    csElemCount, keyerActive, keyerHasSequence, keyerElementIndex,
-                    MorseKeyer.CallsignFlaggedElements,
-                    SignalDecoder.CallsignSeenTotal, SignalDecoder.CallsignSeenProcessed,
-                    SignalDecoder.ClearCount, SignalDecoder.FirstClearStack,
-                    SignalTranscript.DecodeAttempts, SignalTranscript.DecodeSuccess,
-                    SignalTranscript.LastBufferLen, SignalTranscript.LastExpectedLen);
+                    return BuildNoManagerSnapshot(cursorAngle, lastFreq, lastZone);
+
+                return BuildActiveSnapshot(rig, controller, cursorAngle, lastFreq, lastZone);
             }
             catch (Exception ex)
             {
@@ -96,16 +35,125 @@ namespace UBOAT.Mods.RadioNavigation
             }
         }
 
+        private static string BuildUnloadedSnapshot()
+        {
+            int rigs = 0;
+            try { rigs = Resources.FindObjectsOfTypeAll<T3PLLa38Rig>().Length; }
+            catch (Exception ex)
+            {
+                if (WarnOnce.ShouldLog("RadioNavProbe.HandlerComponentScan"))
+                    Debug.LogWarning("[RadioNav][Probe] rig component scan failed: " + ex.GetType().Name);
+            }
+            int copies = 0;
+            string selfName = typeof(RadioNavProbe).Assembly.GetName().Name;
+            foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                if (string.Equals(a.GetName().Name, selfName, StringComparison.OrdinalIgnoreCase))
+                    copies++;
+            }
+            return "{\"loaded\":false,\"handlerComponents\":" + rigs + ",\"asmCopies\":" + copies + "}";
+        }
+
+        private static float ResolveFrequency(SonneController controller, T3PLLa38Rig rig)
+        {
+            if (controller != null)
+                return controller.CurrentFrequencyKHz;
+            return rig != null ? rig.CurrentFrequencyKHz : -1f;
+        }
+
+        private static int ResolveZone(SonneController controller, T3PLLa38Rig rig)
+        {
+            if (controller != null)
+                return controller.CurrentZoneIndex;
+            return rig != null ? rig.BandIndex : -1;
+        }
+
+        private static string BuildNoManagerSnapshot(float cursorAngle, float lastFreq, int lastZone)
+        {
+            return RadioNavProbeJson.Build(
+                false, cursorAngle,
+                lastFreq, lastZone,
+                false, 0f, 0f, -1, null, null,
+                RadioPowerBus.IsRadioOn, 0, -1, false,
+                false, -1, MorseKeyer.CallsignFlaggedElements,
+                SignalDecoder.CallsignSeenTotal, SignalDecoder.CallsignSeenProcessed,
+                SignalDecoder.ClearCount, SignalDecoder.FirstClearStack,
+                SignalTranscript.DecodeAttempts, SignalTranscript.DecodeSuccess,
+                SignalTranscript.LastBufferLen, SignalTranscript.LastExpectedLen);
+        }
+
+        private static string BuildActiveSnapshot(
+            T3PLLa38Rig rig,
+            SonneController controller,
+            float cursorAngle,
+            float lastFreq,
+            int lastZone)
+        {
+            StationManager manager = controller.StationManager;
+            bool hasPos = manager.HasPosition;
+            StationDiagnostics[] diags = CollectDiagnostics(manager);
+            int csElemCount;
+            bool keyerActive;
+            bool keyerHasSequence;
+            int keyerElementIndex;
+            ReadDominantKeyerState(
+                manager,
+                out csElemCount,
+                out keyerActive,
+                out keyerHasSequence,
+                out keyerElementIndex);
+            bool powerOn = false;
+            if (rig != null)
+                powerOn = rig.PowerOn;
+
+            return RadioNavProbeJson.Build(
+                powerOn, cursorAngle,
+                lastFreq, lastZone,
+                hasPos, hasPos ? manager.PlayerLatitude : 0f,
+                hasPos ? manager.PlayerLongitude : 0f,
+                manager.DominantStationIndex, diags,
+                controller.GetDecodedText(),
+                RadioPowerBus.IsRadioOn,
+                controller.DecoderCallsignChars(),
+                csElemCount, keyerActive, keyerHasSequence, keyerElementIndex,
+                MorseKeyer.CallsignFlaggedElements,
+                SignalDecoder.CallsignSeenTotal, SignalDecoder.CallsignSeenProcessed,
+                SignalDecoder.ClearCount, SignalDecoder.FirstClearStack,
+                SignalTranscript.DecodeAttempts, SignalTranscript.DecodeSuccess,
+                SignalTranscript.LastBufferLen, SignalTranscript.LastExpectedLen);
+        }
+
+        private static void ReadDominantKeyerState(
+            StationManager manager,
+            out int csElemCount,
+            out bool keyerActive,
+            out bool keyerHasSequence,
+            out int keyerElementIndex)
+        {
+            csElemCount = -1;
+            keyerActive = false;
+            keyerHasSequence = false;
+            keyerElementIndex = -1;
+            if (manager.DominantStationIndex < 0 || manager.DominantStationIndex >= manager.StationCount)
+                return;
+
+            csElemCount = manager.Schedulers[manager.DominantStationIndex].CallsignElementCount;
+            MorseKeyer dominantKeyer = manager.Keyers[manager.DominantStationIndex];
+            keyerActive = dominantKeyer.IsActive;
+            keyerHasSequence = dominantKeyer.HasSequence;
+            keyerElementIndex = dominantKeyer.ElementIndex;
+        }
+
         public static string SetAngle(float angleDeg)
         {
             try
             {
-                RadioHandler panel = RadioHandler.Instance;
-                if (panel == null)
-                    return "{\"ok\":false,\"error\":\"no-panel\"}";
                 if (float.IsNaN(angleDeg) || float.IsInfinity(angleDeg))
                     return "{\"ok\":false,\"error\":\"bad-angle\"}";
-                panel.CursorAngle = angleDeg;
+                T3PLLa38Rig rig = T3PLLa38Rig.Instance;
+                if (rig == null)
+                    return "{\"ok\":false,\"error\":\"no-rig\"}";
+                rig.SetCursorPanelAngleForProbe(angleDeg);
                 return "{\"ok\":true,\"angleDeg\":" + RadioNavProbeJson.Float(angleDeg) + "}";
             }
             catch (Exception ex)
@@ -114,22 +162,14 @@ namespace UBOAT.Mods.RadioNavigation
             }
         }
 
-        // Test-API setters for the MCP bridge (POST /radionav/set). All three
-        // drive the same paths the UI/story use: ZoneHandler.SetZone is the
-        // public restore entry (bypasses the interactable gate), the power
-        // Toggle flip fires ToggleHandler.OnToggleChanged -> RadioPowerBus,
-        // and IsVisible is the story-decision property.
         public static string SetZone(int zoneIndex)
         {
             try
             {
-                RadioHandler panel = RadioHandler.Instance;
-                if (panel == null)
-                    return "{\"ok\":false,\"error\":\"no-panel\"}";
-                ZoneHandler zone = panel.GetComponentInChildren<ZoneHandler>(true);
-                if (zone == null)
-                    return "{\"ok\":false,\"error\":\"no-zone-handler\"}";
-                zone.SetZone(zoneIndex);
+                T3PLLa38Rig rig = T3PLLa38Rig.Instance;
+                if (rig == null)
+                    return "{\"ok\":false,\"error\":\"no-rig\"}";
+                rig.SetBandForProbe(zoneIndex);
                 return "{\"ok\":true,\"zone\":" + zoneIndex.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}";
             }
             catch (Exception ex)
@@ -142,14 +182,10 @@ namespace UBOAT.Mods.RadioNavigation
         {
             try
             {
-                RadioHandler panel = RadioHandler.Instance;
-                if (panel == null)
-                    return "{\"ok\":false,\"error\":\"no-panel\"}";
-                Toggle toggle = FindPowerToggle(panel);
-                if (toggle == null)
-                    return "{\"ok\":false,\"error\":\"no-toggle\"}";
-                if (toggle.isOn != on)
-                    toggle.isOn = on;
+                T3PLLa38Rig rig = T3PLLa38Rig.Instance;
+                if (rig == null)
+                    return "{\"ok\":false,\"error\":\"no-rig\"}";
+                rig.SetPowerForProbe(on);
                 return "{\"ok\":true,\"radio\":" + (on ? "true" : "false") + "}";
             }
             catch (Exception ex)
@@ -160,37 +196,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         public static string SetVisible(bool visible)
         {
-            try
-            {
-                RadioHandler panel = RadioHandler.Instance;
-                if (panel == null)
-                    return "{\"ok\":false,\"error\":\"no-panel\"}";
-                panel.IsVisible = visible;
-                return "{\"ok\":true,\"visible\":" + (visible ? "true" : "false") + "}";
-            }
-            catch (Exception ex)
-            {
-                return "{\"ok\":false,\"error\":\"" + RadioNavProbeJson.Escape(ex.GetType().Name) + "\"}";
-            }
-        }
-
-        private static Toggle FindPowerToggle(RadioHandler panel)
-        {
-            Transform named = panel.transform.Find(PrefabNames.Toggle);
-            if (named != null)
-            {
-                Toggle byName = named.GetComponent<Toggle>();
-                if (byName != null)
-                    return byName;
-            }
-            ToggleHandler[] handlers = panel.GetComponentsInChildren<ToggleHandler>(true);
-            for (int i = 0; i < handlers.Length; i++)
-            {
-                Toggle candidate = handlers[i].GetComponent<Toggle>();
-                if (candidate != null)
-                    return candidate;
-            }
-            return null;
+            return "{\"ok\":false,\"requested\":" + (visible ? "true" : "false") + ",\"error\":\"2d-panel-removed\"}";
         }
 
         private static StationDiagnostics[] CollectDiagnostics(StationManager manager)
@@ -209,18 +215,6 @@ namespace UBOAT.Mods.RadioNavigation
                 }
             }
             return diags;
-        }
-
-        private static void EnsureSubscribed()
-        {
-            if (subscribed)
-                return;
-            subscribed = true;
-            RadioHandler.OnFrequencyChanged += delegate(float freq, int zone)
-            {
-                lastFrequencyKHz = freq;
-                lastZoneIndex = zone;
-            };
         }
     }
 }

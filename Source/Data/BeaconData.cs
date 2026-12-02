@@ -4,8 +4,9 @@ namespace UBOAT.Mods.RadioNavigation
 {
     public enum BeaconStationRole : byte
     {
-        DirectionalSonne,
-        RadioBeaconOnly
+        DirectionalSonne = 0,
+        RadioBeaconOnly = 1,
+        BroadcastRdf = 2
     }
 
     public struct BeaconOperatingSchedule
@@ -225,6 +226,41 @@ namespace UBOAT.Mods.RadioNavigation
                         From = new DateTime(1940, 1, 1),
                         Callsign = "SL",
                         FrequencyKHz = 315.0f
+                    }
+                }
+            },
+            new BeaconStation
+            {
+                Name = "BBC Droitwich",
+                Country = "UK",
+                Latitude = 52.295833,
+                Longitude = -2.106111,
+                Commissioned = new DateTime(1934, 9, 6),
+                Decommissioned = null,
+                PowerW = 150000,
+                Role = BeaconStationRole.BroadcastRdf,
+                BeamHeadingDegTrue = 0f,
+                NormalBearingForwardDegTrue = 0f,
+                NormalBearingBackwardDegTrue = 180f,
+                BeamHalfWidthDeg = 90f,
+                CycleDurationSeconds = 60,
+                BaseAngle = 0f,
+                Schedule = new BeaconOperatingSchedule
+                {
+                    DailyStartMinutesUtc = 0,
+                    DailyEndMinutesUtc = 1440,
+                    DailyMaintenanceStartMinutesUtc = -1,
+                    DailyMaintenanceEndMinutesUtc = -1,
+                    WednesdayMaintenanceStartMinutesUtc = -1,
+                    WednesdayMaintenanceEndMinutesUtc = -1
+                },
+                History = new[]
+                {
+                    new BeaconHistoryEntry
+                    {
+                        From = new DateTime(1934, 9, 6),
+                        Callsign = "BBC",
+                        FrequencyKHz = 200.0f
                     }
                 }
             }

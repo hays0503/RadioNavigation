@@ -424,6 +424,13 @@ namespace RadioNavigation.SourceCheck
                 "GameStrings",
                 // SAD/11, rejected under F47
                 "AudioPipelineTests",
+                // Retired in Stage 0 (2D radio panel MVP removed in favor of 3D T3PLLa38Rig)
+                "RadioHandler", "ToggleHandler", "ZoneHandler", "GroundHandler",
+                "CursorHandler", "InformationPanelHandler", "SpinnerHandlerBase",
+                "VolumeSpinnerHandler", "FeedbackSpinnerHandler", "PanelDragHandler",
+                "ExpanderHandler", "DebugAngleHandler", "PrefabNames",
+                "RadioInstaller", "RadioStoryIntegration", "StoryDecisionGateway",
+                "StoryDecisionGatewayTests", "PanelStateStoreTests",
             };
 
             var unexpected = broken

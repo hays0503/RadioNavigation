@@ -51,6 +51,7 @@ namespace UBOAT.Mods.RadioNavigation
                 States[i] = new StationState
                 {
                     InBeam = false,
+                    IsBroadcastRdf = beaconStations[i].Role == BeaconStationRole.BroadcastRdf,
                     TransitionIndex = config.MaxNavigationCount,
                     Gain = 0f,
                     BeatFrequency = Constants.BfoBaseHz,

@@ -29,7 +29,8 @@ namespace UBOAT.Mods.RadioNavigation
 
         // F176: single source of truth for the game UI container lookup.
         private const string MainSceneViewportPath = "/GUI/Viewport";
-        private const string RadioRootName = "RadioNavigationPanel";
+        private const string RadioRootName = "RadioNavigationRoot";
+        private const string LegacyRadioPanelName = "RadioNavigationPanel";
 
         private ResourceManager resourceManager;
         private Harmony harmony;
@@ -60,7 +61,7 @@ namespace UBOAT.Mods.RadioNavigation
             Harmony owner = new Harmony("UBOAT.Mods.RadioNavigation");
             GameStarLayerSuppressor.ResetForReload();
             owner.UnpatchAll(owner.Id);
-            RadioStoryIntegration.ResetRuntimeState();
+            T3BatteryTooltipPatch.ResetCache();
             LighthousePlacer.Reset();
             LighthouseBeamGlow.ResetStatics(); // ADR-017: GPU + hook утечка маяка
             GameTimeResolver.Reset();
@@ -167,9 +168,7 @@ namespace UBOAT.Mods.RadioNavigation
             {
                 Debug.LogWarning("[RadioNav][DIAG] game version drift: running " + Application.version +
                     ", verified against " + VerifiedGameVersion +
-                    ". Re-verify the 5 Harmony targets (RadioStory.ContinueStory," +
-                    " Locale.RetrieveString x2, RadioStory.OnDecisionSelected," +
-                    " RadioStory.OnStopped) and the reflected map/save APIs —" +
+                    ". Re-verify ResourceGUI.GetTooltipContents and the reflected map/save APIs —" +
                     " a target rename fails SILENTLY.");
             }
         }
@@ -324,15 +323,12 @@ namespace UBOAT.Mods.RadioNavigation
                     return;
 
                 if (!EnsureResourceManager())
-                {
-                    Debug.LogError("[RadioNav][Main] ResourceManager not injected \u2014 DI failed");
-                    return;
-                }
+                    Debug.LogWarning("[RadioNav][Main] ResourceManager not injected yet \u2014 continuing with programmatic scene host");
 
-                if (HasExistingPanel(viewport))
+                if (HasExistingRoot(viewport))
                     return;
 
-                GameObject radio = InstantiateRadio(viewport);
+                GameObject radio = CreateSceneHostRoot(viewport);
                 if (radio == null)
                     return;
 
@@ -341,8 +337,7 @@ namespace UBOAT.Mods.RadioNavigation
 
                 int hCount = radio.GetComponents<MonoBehaviour>().Length;
                 Debug.Log("[RadioNav][DIAG] scene=" + scene.name +
-                    " radio=created handlers=" + hCount +
-                    " visible=" + (RadioHandler.Instance.IsNotNull() ? RadioHandler.Instance.IsVisible.ToString() : "no-instance"));
+                    " root=created handlers=" + hCount);
             }
             catch (Exception e)
             {
@@ -371,143 +366,80 @@ namespace UBOAT.Mods.RadioNavigation
             return viewport;
         }
 
-        private bool HasExistingPanel(Transform viewport)
+        private static bool HasExistingRoot(Transform viewport)
         {
-            if (RadioHandler.Instance.IsNotNull() && RadioHandler.Instance.gameObject.IsNotNull())
+            bool foundCurrent = false;
+            for (int i = viewport.childCount - 1; i >= 0; i--)
             {
-                Debug.Log("[RadioNav][Main] Reusing existing Radio panel");
-                return true;
+                Transform child = viewport.GetChild(i);
+                if (child.IsNull())
+                    continue;
+                if (child.name == LegacyRadioPanelName)
+                {
+                    RetireStaleHost(child, LegacyRadioPanelName + "_Stale");
+                    continue;
+                }
+                if (child.name != RadioRootName)
+                    continue;
+                if (!foundCurrent && child.GetComponent<SonneController>().IsNotNull())
+                {
+                    Debug.Log("[RadioNav][Main] Existing stable RadioNavigationRoot found");
+                    foundCurrent = true;
+                }
+                else
+                {
+                    RetireStaleHost(child, RadioRootName + "_Stale");
+                }
             }
+            return foundCurrent;
+        }
 
-            if (viewport.Find(RadioRootName).IsNotNull())
-            {
-                Debug.Log("[RadioNav][Main] Existing stable RadioNavigation panel found");
-                return true;
-            }
-            return false;
+        private static void RetireStaleHost(Transform host, string staleName)
+        {
+            host.gameObject.name = staleName;
+            host.gameObject.SetActive(false);
+            UnityEngine.Object.Destroy(host.gameObject);
         }
 
         private const string BundleFileName = "testui";
-        private const string RadioPrefabName = "Radio";
-        private const string RadioPrefabPath = "Assets/Packages/testui/Radio.prefab";
         // Reflection handle: AssetBundle lives in UnityEngine.AssetBundleModule,
         // which the mod's compile reference set (and possibly the game's mod
         // compiler) does not include, so the type must not be named directly.
         private static object fallbackBundle;
 
-        private GameObject InstantiateRadio(Transform viewport)
+        private GameObject CreateSceneHostRoot(Transform viewport)
         {
-            Debug.Log("[RadioNav][Main] InstantiatePrefab(\"Radio\") from resourceManager \u2014 AssetBundle Bundles/testui expected to be loaded by game mod loader");
-            GameObject radio = resourceManager.IsNotNull() ? resourceManager.InstantiatePrefab("Radio") : null;
-            if (radio.IsNull())
-            {
-                // F229: on 2026.1-patch21 the game does not register the mod's
-                // AssetBundle in the ResourceManager (assetToBundleMap stays
-                // empty), so InstantiatePrefab falls back to a SimpleResource
-                // and fails. Self-heal by loading the bundle directly; the
-                // fallback is skipped whenever the game path works.
-                radio = InstantiateFromBundleFallback();
-            }
-            if (radio == null)
-            {
-                Debug.LogError("[RadioNav][Main] Prefab 'Radio' not found in AssetBundle or InstantiatePrefab returned null. Check Bundles/testui");
-                return null;
-            }
-
-            radio.name = RadioRootName;
-
-            // ADR-019: централизовано через PrefabNames (best practice, не строковые литералы) + degraded open
-            var missing = PrefabValidator.FindMissing(path => radio.transform.Find(path).IsNotNull());
-            if (missing.Count.IsPositive())
-            {
-                string msg = "[RadioNav][Main] Prefab structure validation FAILED. Missing: " + string.Join(", ", missing);
-                // PlayerPrefs RadioNav.SkipValidation=1 → degraded open (ловим бандл-расхождение без краша)
-                if (PlayerPrefs.GetInt(PrefabValidator.SkipValidationKey, 0) == 1)
-                    Debug.LogWarning(msg + " — SkipValidation=1, continuing degraded");
-                else
-                {
-                    Debug.LogError(msg);
-                    Object.Destroy(radio);
-                    return null;
-                }
-            }
-
-            RadioInstaller.Instantiate(radio, viewport);
-            return radio;
+            GameObject root = new GameObject(RadioRootName);
+            root.transform.SetParent(viewport, false);
+            root.AddComponent<AudioSource>();
+            root.AddComponent<SonneController>();
+            root.AddComponent<ChronometerOverlayHandler>();
+            return root;
         }
 
-        /// <summary>
-        /// F229 fallback: load Bundles/testui directly and instantiate the Radio
-        /// prefab. Used only when the game's ResourceManager lookup failed.
-        /// Reuses an already-loaded bundle (hot reload / double load) instead of
-        /// throwing from AssetBundle.LoadFromFile.
-        /// </summary>
-        private static GameObject InstantiateFromBundleFallback()
+        private static void EnsureFallbackBundleLoaded(Type bundleType)
         {
-            try
+            if (bundleType == null)
+                return;
+
+            if (fallbackBundle == null)
+                fallbackBundle = FindLoadedBundle(bundleType);
+
+            if (fallbackBundle != null)
+                return;
+
+            string path = System.IO.Path.Combine(
+                Application.persistentDataPath, "Mods", "RadioNavigation", "Bundles", BundleFileName);
+            if (!System.IO.File.Exists(path))
             {
-                Type bundleType = GameTypeCache.Resolve("UnityEngine.AssetBundle", "UnityEngine.AssetBundleModule");
-                if (bundleType == null)
-                {
-                    Debug.LogError("[RadioNav][Main] fallback: UnityEngine.AssetBundle type not found");
-                    return null;
-                }
-
-                if (fallbackBundle == null)
-                    fallbackBundle = FindLoadedBundle(bundleType);
-
-                if (fallbackBundle == null)
-                {
-                    string path = System.IO.Path.Combine(
-                        Application.persistentDataPath, "Mods", "RadioNavigation", "Bundles", BundleFileName);
-                    if (!System.IO.File.Exists(path))
-                    {
-                        Debug.LogError("[RadioNav][Main] fallback bundle missing: " + path);
-                        return null;
-                    }
-
-                    MethodInfo loadFromFile = FindMethod(bundleType, "LoadFromFile", isStatic: true, parameterCount: 1);
-                    if (loadFromFile == null)
-                    {
-                        Debug.LogError("[RadioNav][Main] fallback: AssetBundle.LoadFromFile not found");
-                        return null;
-                    }
-                    fallbackBundle = loadFromFile.Invoke(null, new object[] { path });
-                }
-
-                if (fallbackBundle == null)
-                {
-                    Debug.LogError("[RadioNav][Main] fallback AssetBundle.LoadFromFile returned null");
-                    return null;
-                }
-
-                // Non-generic LoadAsset(string): the generic LoadAsset<T>(string)
-                // shares the name+signature and makes Type.GetMethod ambiguous.
-                MethodInfo loadAsset = FindMethod(bundleType, "LoadAsset", isStatic: false, parameterCount: 1);
-                if (loadAsset == null)
-                {
-                    Debug.LogError("[RadioNav][Main] fallback: AssetBundle.LoadAsset not found");
-                    return null;
-                }
-
-                UnityEngine.Object prefab = loadAsset.Invoke(fallbackBundle, new object[] { RadioPrefabName }) as UnityEngine.Object
-                    ?? loadAsset.Invoke(fallbackBundle, new object[] { RadioPrefabPath }) as UnityEngine.Object;
-                if (prefab == null)
-                {
-                    Debug.LogError("[RadioNav][Main] fallback bundle has no 'Radio' prefab");
-                    return null;
-                }
-
-                GameObject instance = Object.Instantiate(prefab) as GameObject;
-                Debug.LogWarning("[RadioNav][Main] Instantiated 'Radio' via direct AssetBundle fallback (game ResourceManager did not register the mod bundle)");
-                return instance;
+                if (WarnOnce.ShouldLog("ModBootstrapper.FallbackBundleMissing"))
+                    Debug.LogWarning("[RadioNav][Main] bundle missing: " + path);
+                return;
             }
-            catch (Exception e)
-            {
-                Debug.LogError("[RadioNav][Main] direct bundle fallback failed: " + e.Message);
-                Debug.LogException(e);
-                return null;
-            }
+
+            MethodInfo loadFromFile = FindMethod(bundleType, "LoadFromFile", isStatic: true, parameterCount: 1);
+            if (loadFromFile != null)
+                fallbackBundle = loadFromFile.Invoke(null, new object[] { path });
         }
 
         private static object FindLoadedBundle(Type bundleType)
@@ -548,8 +480,7 @@ namespace UBOAT.Mods.RadioNavigation
                 if (bundleType == null)
                     return null;
 
-                if (fallbackBundle == null)
-                    fallbackBundle = FindLoadedBundle(bundleType);
+                EnsureFallbackBundleLoaded(bundleType);
                 if (fallbackBundle == null)
                     return null;
 

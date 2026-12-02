@@ -58,6 +58,7 @@ Production/test/Tools в том проходе не менялись; его г�
 | Архитектура (почему так, а не иначе) | `docs/SAD/` — 11 глав |
 | Решения с фиксацией (ADR) | `docs/adr/` — 21 файл, ID 014–034 |
 | Планируемая работа | `docs/refactoring-plan/` + `docs/plans/` |
+| План 3D T3PLLä38 (Этапы 0–5) | `docs/plans/T3PLLA38_PLAN.md` — Этапы 0–1 (удаление 2D MVP, электрика/батареи H+A, тултип HUD, шум/Erde); Этап 2+ в плане |
 | Sternspreizglas: ранние эксперименты | `docs/sternspreiz-phase0.md`, `docs/sternspreiz-phase1-psf.md`, `docs/sternspreiz-phase1a-source-suppression.md`, `docs/sternspreiz-phase1b-redraw-design.md` — исторические probes/candidates, не действующий production-путь |
 | Sternspreizglas: Линза v1 | `docs/sternspreiz-lens-v1.md` — PIP-эффект (алидадная половина), сужение/мягкий ромб; 2026-09-30: фиксированная угловая толщина 0.189°, baseline длины 1.5° и авторский roll ±0.25°/8 s |
 | Визуальная ревизия окуляра/звёзд/линзы | `docs/sextant-optical-visuals.md` — активные shader paths, procedural bezel, sharp-core/soft-halo PSF, настоящий pass0 линзы, параметры и live/gate-проверки |
@@ -125,6 +126,7 @@ F225 и F230 не использованы (пропуски после ревь
 | `PLAN_Phase4_GodObjects.md` | Исторический: 4.1 выполнен, слайсы 4.2+ вытеснены Phase5, не все live-критерии закрыты |
 | `PLAN_InfoPanel_ZoneDebug.md` | Live-валидация перенесена в `LIVE_VALIDATION_CHECKLIST.md`, аудит — в `docs/archive/` |
 | `docs/plans/KEY_EDGE_PLAN.md` | `HeldKeyEdge` реализован; live Z 6/6 PASS; source-дефекты ownership/`OnDisable` открыты |
+| `docs/plans/T3PLLA38_PLAN.md` | Этап 0 (удаление 2D-панели MVP) и Этап 1 (батареи H+A, тултип `ResourceGUI`, прогрев/шумы, `Post_Erde`, offline-тесты) выполнены; Этап 2 (`Funkpeil-Tochterkompaß`) ожидает обсуждения |
 | `docs/plans/manual-mod-plan.md` | Рабочая программа руководства по солнечной навигации; не production-код |
 | `docs/plans/OCEAN_CURRENTS_PLAN.md` | План и журнал течений и ветрового сноса: [результаты §13.37](docs/plans/OCEAN_CURRENTS_PLAN.md#1337-результаты-выполнения-1336-2026-11-23), [оставшиеся работы §13.36](docs/plans/OCEAN_CURRENTS_PLAN.md#1336-план-оставшихся-работ), F8 отдельно (`NOT RUN`) |
 | `docs/plans/OCEAN_CURRENTS_RISKS.md` | Отдельный реестр OC-001…OC-052: основания, последствия и проверки потенциальных проблем; не список доказанных дефектов готового мода |

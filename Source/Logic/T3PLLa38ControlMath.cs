@@ -20,7 +20,22 @@ namespace UBOAT.Mods.RadioNavigation
         LidFront = 13,
         DoorTubes = 14,
         CapBattery = 15,
-        CoverTopAntenna = 16
+        CoverTopAntenna = 16,
+        GroundPost = 17,
+        LoopAzimuth = 18,
+        TubeI = 19,
+        TubeII = 20,
+        TubeIII = 21,
+        TubeIV = 22,
+        TubeV = 23,
+        TubeVI = 24
+    }
+
+    internal enum T3TubeCondition
+    {
+        Working = 0,
+        BurnedOut = 1,
+        Broken = 2
     }
 
     internal struct T3StubCutoutBoxes
@@ -30,7 +45,10 @@ namespace UBOAT.Mods.RadioNavigation
         public float WireMinX, WireMinY, WireMinZ;
         public float WireMaxX, WireMaxY, WireMaxZ;
         public float SpeakerColCenterY, SpeakerColSizeY;
+        public float OrigCenterX, OrigCenterY, OrigCenterZ;
         public float MountX, MountY, MountZ, MountScale;
+        public bool HasDeskPosition;
+        public float DeskX, DeskY, DeskZ, DeskCompassScale;
     }
 
     internal struct T3LightingState
@@ -42,6 +60,9 @@ namespace UBOAT.Mods.RadioNavigation
         public float FilamentEmission;
         public float PointLightIntensity;
         public float TubeLightIntensity;
+        public float DialColorR, DialColorG, DialColorB;
+        public float VoltmeterColorR, VoltmeterColorG, VoltmeterColorB;
+        public float PointLightColorR, PointLightColorG, PointLightColorB;
     }
 
     /// <summary>
@@ -60,11 +81,14 @@ namespace UBOAT.Mods.RadioNavigation
         internal const float PowerSwitchAngleDeg = 42f;
         internal const float RundSwitchAngleDeg = 44f;
         internal const float CrankHandleOpenDeg = -90f;
+        internal const float CrankHandleClosedDeg = 0f;
+        internal const float CrankHandleIdleFoldDelaySec = 1.6f;
+        internal const float CrankHandleSpeedDegPerSec = 360f;
         internal const float VolumeMaxDeg = 95f;
         internal const float FeedbackMaxDeg = 90f;
         internal const float HTrimmerMinDeg = -135f;
         internal const float HTrimmerMaxDeg = 55f;
-        internal const float ReglerPeilenMaxDeg = 95f;
+        internal const float ReglerPeilenMaxDeg = 60f;
         internal const float ReglerSeiteMaxDeg = 265f;
 
         // Blender rotation_euler[1] band detents -> Unity localRotation.y = -BlenderY
@@ -121,6 +145,10 @@ namespace UBOAT.Mods.RadioNavigation
 
                 SpeakerColCenterY = speakerCenterY,
                 SpeakerColSizeY = speakerSizeY,
+
+                OrigCenterX = colCenterX,
+                OrigCenterY = colCenterY,
+                OrigCenterZ = colCenterZ,
 
                 MountX = colCenterX,
                 MountY = colMinY + 0.020f,
@@ -212,40 +240,144 @@ namespace UBOAT.Mods.RadioNavigation
 
         internal static float ComputeVoltmeterNeedleBlenderDeg(bool powerOn, int battTestIndex, float hTrimmerDeg)
         {
-            const float restDeg = -50.5f;
-            if (!powerOn)
-                return restDeg;
+            return T3PLLa38ElectricsMath.ComputeVoltmeterNeedleBlenderDeg(
+                powerOn, battTestIndex, hTrimmerDeg, 1f, 1f, 1f, 1f, 1f);
+        }
 
-            int idx = ClampInt(battTestIndex, 0, BattTestAnglesBlenderDeg.Length - 1);
-            float heaterUnit = ComputeHTrimmerUnit(hTrimmerDeg);
-            // Position 0 ('H'): directly reflects heater rheostat 2.6..4.6V (center-high deflection).
-            // S (1) = screen grid, A (2) = anode, 1..6 = emission check.
-            float targetOffset;
-            if (idx == 0)
-                targetOffset = 22f + heaterUnit * 52f;
-            else if (idx == 1)
-                targetOffset = 58f + heaterUnit * 12f;
-            else if (idx == 2)
-                targetOffset = 78f + heaterUnit * 12f;
-            else
-                targetOffset = 46f + heaterUnit * 20f - (idx - 3) * 1.8f;
+        internal static void StepCrankHandle(
+            float dtSec,
+            bool isSeated,
+            bool hasCrankMotion,
+            ref float idleTimerSec,
+            ref float currentBlenderDeg)
+        {
+            float dt = dtSec > 0f ? dtSec : 0f;
+            if (!isSeated)
+                idleTimerSec = 0f;
+            else if (hasCrankMotion)
+                idleTimerSec = CrankHandleIdleFoldDelaySec;
+            else if (idleTimerSec > 0f)
+                idleTimerSec = Math.Max(0f, idleTimerSec - dt);
 
-            return Clamp(restDeg + targetOffset, -50.5f, 50.5f);
+            float target = isSeated && idleTimerSec > 0f ? CrankHandleOpenDeg : CrankHandleClosedDeg;
+            currentBlenderDeg = MoveTowards(currentBlenderDeg, target, CrankHandleSpeedDegPerSec * dt);
+        }
+
+        internal static bool AdvanceDialWithMotion(float currentDialDeg, float deltaDeg, out float nextDialDeg)
+        {
+            float safeCurrent = float.IsNaN(currentDialDeg) || float.IsInfinity(currentDialDeg)
+                ? 0f
+                : Clamp(currentDialDeg, -DialHalfSpanDeg, DialHalfSpanDeg);
+            if (float.IsNaN(deltaDeg) || float.IsInfinity(deltaDeg))
+            {
+                nextDialDeg = safeCurrent;
+                return false;
+            }
+
+            nextDialDeg = Clamp(safeCurrent + deltaDeg, -DialHalfSpanDeg, DialHalfSpanDeg);
+            return Math.Abs(nextDialDeg - safeCurrent) > 0.0001f;
+        }
+
+        internal static bool IsControlColliderEnabled(
+            bool collidersActive,
+            bool lidAttached,
+            bool lidOpen,
+            bool isLidFrontCollider,
+            T3ControlKind kind)
+        {
+            if (!collidersActive)
+                return false;
+            if (lidAttached && !lidOpen)
+                return isLidFrontCollider || kind == T3ControlKind.LoopAzimuth;
+            if (!lidAttached && isLidFrontCollider)
+                return false;
+            return true;
+        }
+
+        internal static int GetTubeIndex(T3ControlKind kind)
+        {
+            int index = kind - T3ControlKind.TubeI;
+            return index >= 0 && index < 6 ? index : -1;
+        }
+
+        internal static T3TubeCondition GetTubeCondition(int conditions, int index)
+        {
+            return (T3TubeCondition)((conditions >> (index * 2)) & 3);
+        }
+
+        internal static int SetTubeCondition(int conditions, int index, T3TubeCondition value)
+        {
+            if (index < 0 || index >= 6)
+                return conditions;
+            int shift = index * 2;
+            int mask = ~(3 << shift);
+            return (conditions & mask) | (((int)value & 3) << shift);
+        }
+
+        internal static string FormatTubeCondition(int index, T3TubeCondition condition, string language)
+        {
+            bool ru = string.Equals(language, "Russian", StringComparison.OrdinalIgnoreCase);
+            string name = (ru ? "Лампа " : "Tube ") + BattTestNames[index + 3].Substring(2);
+            switch (condition)
+            {
+                case T3TubeCondition.BurnedOut: return name + (ru ? ": перегорела" : ": burned out");
+                case T3TubeCondition.Broken: return name + (ru ? ": разбита" : ": broken");
+                default: return name + (ru ? ": исправна" : ": working");
+            }
+        }
+
+        internal static float ComputeTubeDoorLightFactor(float doorCurrentDeg)
+        {
+            return Clamp(doorCurrentDeg / 35f, 0f, 1f);
+        }
+
+        internal static float ComputeFrontLidLightFactor(bool lidAttached, float lidCurrentDeg)
+        {
+            return lidAttached ? Clamp(lidCurrentDeg / 35f, 0f, 1f) : 1f;
         }
 
         internal static T3LightingState ComputeLighting(bool powerOn, float warmup01, float hTrimmerDeg)
         {
+            return ComputeLighting(powerOn, warmup01, hTrimmerDeg, 0f, 0f);
+        }
+
+        internal static T3LightingState ComputeLighting(
+            bool powerOn,
+            float warmup01,
+            float hTrimmerDeg,
+            float redLight01,
+            float blueLight01)
+        {
             float p = powerOn ? Clamp(warmup01, 0f, 1f) : 0f;
             float h = 0.28f + 0.72f * ComputeHTrimmerUnit(hTrimmerDeg);
+            float red = Clamp(redLight01, 0f, 1f);
+            float blue = Clamp(blueLight01, 0f, 1f);
+            float nightDim = Clamp(red + 0.55f * blue, 0f, 1f);
+            float warmShift = Clamp(red + 0.25f * blue, 0f, 1f);
+
+            float dialScale = 1f - 0.62f * nightDim;
+            float voltScale = 1f - 0.48f * nightDim;
+            float pointScale = 1f - 0.68f * nightDim;
+            float tubeScale = 1f - 0.20f * nightDim;
+
             return new T3LightingState
             {
                 PowerFactor = p,
                 FilamentWarmth = p * h,
-                DialEmission = 0.55f * p * h,
-                VoltmeterEmission = 0.95f * p * h,
+                DialEmission = 0.55f * p * h * dialScale,
+                VoltmeterEmission = 0.95f * p * h * voltScale,
                 FilamentEmission = 3.2f * p * h,
-                PointLightIntensity = 0.42f * p * h,
-                TubeLightIntensity = 1.45f * p * h
+                PointLightIntensity = 0.42f * p * h * pointScale,
+                TubeLightIntensity = 1.45f * p * h * tubeScale,
+                DialColorR = 1.00f,
+                DialColorG = Lerp(0.85f, 0.46f, warmShift),
+                DialColorB = Lerp(0.55f, 0.22f, warmShift),
+                VoltmeterColorR = 1.00f,
+                VoltmeterColorG = Lerp(0.78f, 0.46f, warmShift),
+                VoltmeterColorB = Lerp(0.42f, 0.20f, warmShift),
+                PointLightColorR = 1.00f,
+                PointLightColorG = Lerp(0.72f, 0.40f, warmShift),
+                PointLightColorB = Lerp(0.34f, 0.16f, warmShift)
             };
         }
 
@@ -269,7 +401,12 @@ namespace UBOAT.Mods.RadioNavigation
             { "Handle_Side_Left", T3ControlKind.LidFront },
             { "Door_Tubes", T3ControlKind.DoorTubes },
             { "Cap_Battery", T3ControlKind.CapBattery },
-            { "Cover_Top_Antenna", T3ControlKind.CoverTopAntenna }
+            { "Cover_Top_Antenna", T3ControlKind.CoverTopAntenna },
+            { "Post_Erde_Base", T3ControlKind.GroundPost },
+            { "Post_Erde_Collar", T3ControlKind.GroundPost },
+            { "Post_Erde_Nut", T3ControlKind.GroundPost },
+            { "T3_Post_Erde_Interactive", T3ControlKind.GroundPost },
+            { "RadioNav_Funkpeil_WheelCollider", T3ControlKind.LoopAzimuth }
         };
 
         private static readonly System.Collections.Generic.Dictionary<T3ControlKind, string> RussianLabels =
@@ -290,7 +427,15 @@ namespace UBOAT.Mods.RadioNavigation
             { T3ControlKind.LidFront, "Передняя крышка" },
             { T3ControlKind.DoorTubes, "Дверца лампового отсека" },
             { T3ControlKind.CapBattery, "Заглушка батареи" },
-            { T3ControlKind.CoverTopAntenna, "Крышка антенного ввода" }
+            { T3ControlKind.CoverTopAntenna, "Крышка антенного ввода" },
+            { T3ControlKind.GroundPost, "Заземление (Erde)" },
+            { T3ControlKind.LoopAzimuth, "Пеленгатор" },
+            { T3ControlKind.TubeI, "Лампа I" },
+            { T3ControlKind.TubeII, "Лампа II" },
+            { T3ControlKind.TubeIII, "Лампа III" },
+            { T3ControlKind.TubeIV, "Лампа IV" },
+            { T3ControlKind.TubeV, "Лампа V" },
+            { T3ControlKind.TubeVI, "Лампа VI" }
         };
 
         private static readonly System.Collections.Generic.Dictionary<T3ControlKind, string> EnglishLabels =
@@ -311,7 +456,15 @@ namespace UBOAT.Mods.RadioNavigation
             { T3ControlKind.LidFront, "Front Cover" },
             { T3ControlKind.DoorTubes, "Tube Bay Door" },
             { T3ControlKind.CapBattery, "Battery Cap" },
-            { T3ControlKind.CoverTopAntenna, "Antenna Hatch" }
+            { T3ControlKind.CoverTopAntenna, "Antenna Hatch" },
+            { T3ControlKind.GroundPost, "Ground (Erde)" },
+            { T3ControlKind.LoopAzimuth, "DF Loop" },
+            { T3ControlKind.TubeI, "Tube I" },
+            { T3ControlKind.TubeII, "Tube II" },
+            { T3ControlKind.TubeIII, "Tube III" },
+            { T3ControlKind.TubeIV, "Tube IV" },
+            { T3ControlKind.TubeV, "Tube V" },
+            { T3ControlKind.TubeVI, "Tube VI" }
         };
 
         internal static T3ControlKind ClassifyControlNode(string nodeName)
@@ -330,7 +483,8 @@ namespace UBOAT.Mods.RadioNavigation
                 || kind == T3ControlKind.Feedback
                 || kind == T3ControlKind.ReglerPeilen
                 || kind == T3ControlKind.ReglerSeite
-                || kind == T3ControlKind.HTrimmer;
+                || kind == T3ControlKind.HTrimmer
+                || kind == T3ControlKind.LoopAzimuth;
         }
 
         internal static void PadControlColliderSize(
@@ -361,7 +515,7 @@ namespace UBOAT.Mods.RadioNavigation
                 minY = 0.018f;
                 minZ = 0.056f;
             }
-            else if (kind == T3ControlKind.LidFront || kind == T3ControlKind.DoorTubes || kind == T3ControlKind.CapBattery || kind == T3ControlKind.CoverTopAntenna)
+            else if (kind == T3ControlKind.LidFront || kind == T3ControlKind.DoorTubes || kind == T3ControlKind.CapBattery || kind == T3ControlKind.CoverTopAntenna || kind == T3ControlKind.GroundPost)
             {
                 minX = 0.030f;
                 minY = 0.024f;
@@ -394,6 +548,13 @@ namespace UBOAT.Mods.RadioNavigation
             return FormatOpenState(isOpen, language);
         }
 
+        internal static string FormatGroundState(bool connected, string language)
+        {
+            if (IsRussian(language))
+                return connected ? "Подключено" : "Ослабло — подтянуть";
+            return connected ? "Connected" : "Loose — tighten";
+        }
+
         internal static int ComputeReglerSeiteScale(float reglerSeiteDeg)
         {
             float unit = Clamp(reglerSeiteDeg / ReglerSeiteMaxDeg, 0f, 1f);
@@ -417,6 +578,18 @@ namespace UBOAT.Mods.RadioNavigation
             if (value < min) return min;
             if (value > max) return max;
             return value;
+        }
+
+        private static float Lerp(float a, float b, float t)
+        {
+            return a + (b - a) * Clamp(t, 0f, 1f);
+        }
+
+        private static float MoveTowards(float current, float target, float maxDelta)
+        {
+            if (Math.Abs(target - current) <= maxDelta)
+                return target;
+            return current + Math.Sign(target - current) * maxDelta;
         }
     }
 }

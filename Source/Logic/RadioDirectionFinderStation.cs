@@ -104,15 +104,34 @@ namespace UBOAT.Mods.RadioNavigation
             if (character.Action is SitAtDirectionFinderAction)
                 return ActionState.Hidden;
 
-            Interactable interactable = activator.GetComponent<Interactable>();
-            if (interactable.IsNull() || interactable.Slots == null || interactable.Slots.Length == 0)
-                return ActionState.Hidden;
-
-            InteractableSlot slot = interactable.Slots[0];
-            if (slot.IsNull() || (slot.Character.IsNotNull() && slot.Character != character))
+            if (!HasUsableSeatController(activator) || !HasFreeInteractableSlot(activator, character))
                 return ActionState.Hidden;
 
             return ActionState.Enabled;
+        }
+
+        private static bool IsControllerReady(RadioDirectionFinderController controller)
+        {
+            if (controller == null)
+                return false;
+            return controller.IsSeatReady;
+        }
+
+        private static bool HasUsableSeatController(Activator activator)
+        {
+            if (activator == null)
+                return false;
+            return IsControllerReady(activator.GetComponent<RadioDirectionFinderController>());
+        }
+
+        private static bool HasFreeInteractableSlot(Activator activator, PlayableCharacter character)
+        {
+            Interactable interactable = activator.GetComponent<Interactable>();
+            if (interactable.IsNull() || interactable.Slots == null || interactable.Slots.Length == 0)
+                return false;
+
+            InteractableSlot slot = interactable.Slots[0];
+            return !slot.IsNull() && !(slot.Character.IsNotNull() && slot.Character != character);
         }
 
         public override LocalizedString GetLocalizedName(
@@ -155,6 +174,18 @@ namespace UBOAT.Mods.RadioNavigation
 
         protected override void StartMainCharacter(PlayableCharacter character)
         {
+            if (character == null)
+                return;
+
+            RadioDirectionFinderController controller = Activator.IsNotNull()
+                ? Activator.GetComponent<RadioDirectionFinderController>()
+                : null;
+            if (!IsControllerReady(controller))
+            {
+                character.StopCurrentAction();
+                return;
+            }
+
             character.CancelOrders();
             Interactable interactable = Activator.IsNotNull() ? Activator.GetComponent<Interactable>() : null;
             if (interactable.IsNotNull())
@@ -169,9 +200,6 @@ namespace UBOAT.Mods.RadioNavigation
             if (character.Ai.IsNotNull())
                 character.Ai.UpdateAI();
 
-            RadioDirectionFinderController controller = Activator.IsNotNull()
-                ? Activator.GetComponent<RadioDirectionFinderController>()
-                : null;
             ActivateCamera(controller, character);
         }
 
@@ -215,7 +243,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static void ActivateCamera(RadioDirectionFinderController controller, PlayableCharacter character)
         {
-            if (controller == null)
+            if (!IsControllerReady(controller))
                 return;
 
             MainCamera mainCamera = GetMainCamera();

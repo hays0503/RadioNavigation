@@ -385,5 +385,169 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             engine.UpdateStations(0.05f, 1f, stations, schedulers, keyers, carriers, true);
             Assert.Equal(StationScheduler.Phase.PreNavPause, scheduler.CurrentPhase);
         }
+
+        [Fact]
+        public void ProcessAudio_PowerPathGainAndMainsNoise_AffectOutputWithoutBreakingDefault()
+        {
+            var engine = CreateEngine();
+            var stations = CreateStation(0f);
+            var keyers = new[] { new MorseKeyer() };
+            var carriers = new[] { new CarrierGenerator(AudioSynthesisEngine.SampleRate) };
+
+            engine.SetPowerPathState(1f, 0f, 0f, 0f, 0f);
+            float[] cleanData = new float[1024];
+            engine.ProcessAudio(cleanData, 1, stations, keyers, carriers, true, 1, 1);
+            double cleanRms = ComputeRms(cleanData);
+
+            engine.SetPowerPathState(1f, 0.25f, 0f, 0f, 0f);
+            float[] humData = new float[1024];
+            engine.ProcessAudio(humData, 1, stations, keyers, carriers, true, 1, 1);
+            double humRms = ComputeRms(humData);
+            Assert.True(humRms > 0.10 && humRms > cleanRms * 5.0);
+
+            engine.SetPowerPathState(0f, 0.25f, 0.15f, 0.15f, 0.15f);
+            float[] mutedData = new float[256];
+            engine.ProcessAudio(mutedData, 1, stations, keyers, carriers, true, 1, 1);
+            Assert.All(mutedData, s => Assert.Equal(0f, s));
+
+            // Non-Sonne bands must still carry power/Erde/overheat receiver noise when powered on.
+            engine.SetPowerPathState(1f, 0f, 0.15f, 0f, 0.15f);
+            float[] nonSonneNoise = new float[512];
+            engine.ProcessAudio(nonSonneNoise, 1, stations, keyers, carriers, true, 2, 1);
+            double nonSonneRms = ComputeRms(nonSonneNoise);
+            Assert.True(nonSonneRms > 0.08);
+        }
+
+        [Fact]
+        public void ProcessAudio_BandAtmosphere_ProducesDistinctEtherAcrossBandsOneToFive()
+        {
+            var engine = CreateEngine();
+            var stations = CreateStation(0f);
+            var keyers = new[] { new MorseKeyer() };
+            var carriers = new[] { new CarrierGenerator(AudioSynthesisEngine.SampleRate) };
+            engine.SetPowerPathState(1f, 0f, 0f, 0f, 0f);
+
+            engine.SetBandAtmosphere(0, true);
+            float[] band1 = new float[2048];
+            engine.ProcessAudio(band1, 1, stations, keyers, carriers, true, 0, 1);
+            double band1Rms = ComputeRms(band1);
+            double band1HighDelta = ComputeMeanAbsDelta(band1);
+
+            engine.SetBandAtmosphere(4, true);
+            float[] band5 = new float[2048];
+            engine.ProcessAudio(band5, 1, stations, keyers, carriers, true, 4, 1);
+            double band5Rms = ComputeRms(band5);
+            double band5HighDelta = ComputeMeanAbsDelta(band5);
+
+            Assert.True(band1Rms > 0.002, "Band I should have audible LW ether");
+            Assert.True(band5Rms > 0.003, "Band V should have audible SW ether");
+            Assert.True(band5HighDelta / band5Rms > band1HighDelta / band1Rms,
+                "Band V SW ether must have relatively brighter high-frequency hiss than Band I VLF");
+
+            engine.SetBandAtmosphere(4, false);
+            float[] disabled = new float[512];
+            engine.ProcessAudio(disabled, 1, stations, keyers, carriers, true, 4, 1);
+            Assert.All(disabled, s => Assert.Equal(0f, s));
+        }
+
+        [Fact]
+        public void ProcessAudio_CoherentPowerOnTransition_StaysSilentWhileColdThenRises()
+        {
+            var engine = CreateEngine();
+            var stations = CreateStation(1f);
+            var keyers = new[] { new MorseKeyer() };
+            keyers[0].LoadConsol(new[] { NavigationElementType.Dash });
+            keyers[0].Advance();
+            var carriers = new[] { new CarrierGenerator(AudioSynthesisEngine.DeviceSampleRate) };
+            carriers[0].Frequency = 750f;
+
+            RadioPowerBus.Reset();
+            var owner = new object();
+            RadioPowerBus.ClaimOwnership(owner);
+
+            // Cold EIN: coherent snapshot guarantees zero burst even on the first callback frame.
+            RadioPowerBus.TryPublishOwnerState(owner, true, true, 0f, 0f, 0f, 0f, 0f, 1f, 1f);
+            T3AudioPowerSnapshot cold = RadioPowerBus.ReadPowerSnapshot();
+            float[] coldBuf = new float[512];
+            engine.ProcessAudio(coldBuf, 1, stations, keyers, carriers, cold, cold.RadioOn, 1, 1);
+            Assert.All(coldBuf, s => Assert.Equal(0f, s));
+
+            // Warmed up: signal rises immediately through the same coherent snapshot API.
+            RadioPowerBus.TryPublishOwnerState(owner, true, true, 1f, 0f, 0f, 0f, 0f, 1f, 1f);
+            T3AudioPowerSnapshot warm = RadioPowerBus.ReadPowerSnapshot();
+            float[] warmBuf = new float[512];
+            engine.ProcessAudio(warmBuf, 1, stations, keyers, carriers, warm, warm.RadioOn, 1, 1);
+            Assert.True(ComputeRms(warmBuf) > 0.01);
+
+            RadioPowerBus.ReleaseOwnershipAndReset(owner);
+        }
+
+        [Fact]
+        public void ProcessAudio_PowerNoiseSpectra_SeparateShoreMainsAndSeaUmformer()
+        {
+            var engine = CreateEngine();
+            var stations = CreateStation(0f);
+            var keyers = new[] { new MorseKeyer() };
+            var carriers = new[] { new CarrierGenerator(AudioSynthesisEngine.DeviceSampleRate) };
+            int sr = AudioSynthesisEngine.DeviceSampleRate;
+
+            var portMains = new T3AudioPowerSnapshot
+            {
+                RadioOn = true,
+                TubeAudioGain = 1f,
+                Hum50HzLevel = 0.25f
+            };
+            float[] portBuf = new float[4096];
+            engine.ProcessAudio(portBuf, 1, stations, keyers, carriers, portMains, true, 1, 1);
+            double port50 = MeasureToneMagnitude(portBuf, sr, 50.0);
+            double port100 = MeasureToneMagnitude(portBuf, sr, 100.0);
+            double port460 = MeasureToneMagnitude(portBuf, sr, 460.0);
+            Assert.True(port100 > port50 * 1.5, "Port mains should carry strong 100 Hz harmonic over 50 Hz");
+            Assert.True(port100 > port460 * 5.0, "Port mains should not inject sea 460 Hz umformer tone");
+
+            var seaUmformer = new T3AudioPowerSnapshot
+            {
+                RadioOn = true,
+                TubeAudioGain = 1f,
+                UmformerLevel = 0.25f
+            };
+            float[] seaBuf = new float[4096];
+            engine.ProcessAudio(seaBuf, 1, stations, keyers, carriers, seaUmformer, true, 1, 1);
+            double sea50 = MeasureToneMagnitude(seaBuf, sr, 50.0);
+            double sea100 = MeasureToneMagnitude(seaBuf, sr, 100.0);
+            double sea460 = MeasureToneMagnitude(seaBuf, sr, 460.0);
+            Assert.True(sea460 > sea50 * 5.0 && sea460 > sea100 * 5.0,
+                "Sea diesel/umformer noise must peak at 460 Hz with zero shore 50/100 Hz hum");
+        }
+
+        private static double MeasureToneMagnitude(float[] samples, int sampleRate, double toneHz)
+        {
+            double re = 0.0;
+            double im = 0.0;
+            double step = 2.0 * System.Math.PI * toneHz / sampleRate;
+            for (int i = 0; i < samples.Length; i++)
+            {
+                double ang = step * i;
+                re += samples[i] * System.Math.Cos(ang);
+                im += samples[i] * System.Math.Sin(ang);
+            }
+            return System.Math.Sqrt(re * re + im * im) / samples.Length;
+        }
+
+        private static double ComputeRms(float[] samples)
+        {
+            double sum = 0.0;
+            for (int i = 0; i < samples.Length; i++)
+                sum += samples[i] * samples[i];
+            return System.Math.Sqrt(sum / samples.Length);
+        }
+
+        private static double ComputeMeanAbsDelta(float[] samples)
+        {
+            double sum = 0.0;
+            for (int i = 1; i < samples.Length; i++)
+                sum += System.Math.Abs(samples[i] - samples[i - 1]);
+            return sum / (samples.Length - 1);
+        }
     }
 }

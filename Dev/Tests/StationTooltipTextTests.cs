@@ -59,6 +59,13 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         }
 
         [Fact]
+        public void Pinned_BbcDroitwich_ShowsCallsignFrequencyAndBroadcastRole()
+        {
+            string text = StationTooltipText.Pinned(BeaconData.Stations[5]);
+            Assert.Equal("BBC Droitwich\nBBC · 200 kHz\nUK · Broadcast (DF)", text);
+        }
+
+        [Fact]
         public void Pinned_FractionalFrequency_OneDecimal()
         {
             string text = StationTooltipText.Pinned(Station(frequencyKHz: 257.5f));

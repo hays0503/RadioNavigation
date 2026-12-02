@@ -16,14 +16,60 @@ namespace UBOAT.Mods.RadioNavigation
 
         public static Texture2D CreateScaleCursor(bool inward)
         {
-            Color32[] pixels = RenderScaleCursorPixels(inward);
+            return CreateCursorTexture(RenderScaleCursorPixels(inward));
+        }
 
+        public static Texture2D CreateMoveCursor()
+        {
+            return CreateCursorTexture(RenderMoveCursorPixels());
+        }
+
+        private static Texture2D CreateCursorTexture(Color32[] pixels)
+        {
             var texture = new Texture2D(CursorSize, CursorSize, TextureFormat.RGBA32, false);
             texture.SetPixels32(pixels);
             texture.Apply();
             texture.filterMode = FilterMode.Point;
             texture.wrapMode = TextureWrapMode.Clamp;
             return texture;
+        }
+
+        /// <summary>Renders the 32x32 4-way move crosshair glyph into a transparent buffer.</summary>
+        public static Color32[] RenderMoveCursorPixels()
+        {
+            var pixels = new Color32[CursorSize * CursorSize];
+            Color32 white = new Color32(255, 255, 255, 255);
+            DrawLine(pixels, 15, 4, 15, 27, white);
+            DrawLine(pixels, 4, 15, 27, 15, white);
+            DrawMoveArrowhead(pixels, 15, 2, 0, 1, white);
+            DrawMoveArrowhead(pixels, 15, 29, 0, -1, white);
+            DrawMoveArrowhead(pixels, 2, 15, 1, 0, white);
+            DrawMoveArrowhead(pixels, 29, 15, -1, 0, white);
+            return pixels;
+        }
+
+        private static void DrawMoveArrowhead(
+            Color32[] pixels,
+            int tipX,
+            int tipY,
+            int inwardDx,
+            int inwardDy,
+            Color32 color)
+        {
+            int perpX = inwardDy != 0 ? 1 : 0;
+            int perpY = inwardDx != 0 ? 1 : 0;
+            for (int depth = 0; depth <= 2; depth++)
+            {
+                int cx = tipX + depth * inwardDx;
+                int cy = tipY + depth * inwardDy;
+                for (int spread = -depth; spread <= depth; spread++)
+                {
+                    int px = cx + spread * perpX;
+                    int py = cy + spread * perpY;
+                    if (px >= 0 && px < CursorSize && py >= 0 && py < CursorSize)
+                        pixels[py * CursorSize + px] = color;
+                }
+            }
         }
 
         /// <summary>Renders the 32x32 arrow glyph into a transparent buffer.</summary>

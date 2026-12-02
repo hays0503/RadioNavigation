@@ -16,11 +16,9 @@ namespace UBOAT.Mods.RadioNavigation
         // Etalon (native radio-room UX): hovering an interactive element
         // shows the game-wide hand cursor via CursorManager.
         [Inject] private static CursorManager cursorManager;
-        private RadioHandler radioHandler;
         private GameInput gameInput;
         private RectTransform chronometerDragContainer;
         private Toggle chronometerButton;
-        private PanelDragHandler panelDragHandler;
         // Cursor application backend lives in ChronometerCursorBackend
         // (extracted); the request flags stay here (sensor inputs).
         private readonly ChronometerCursorBackend cursorBackend = new ChronometerCursorBackend();
@@ -28,8 +26,6 @@ namespace UBOAT.Mods.RadioNavigation
         // (extracted).
         private readonly ChronometerRaiseState raiseState = new ChronometerRaiseState();
         private Canvas parentCanvas;
-        private Vector2 originalDefaultPosition;
-        private bool defaultPositionCaptured;
         private bool resolveWarningLogged;
         private bool previousOpenState;
         private bool hasPreviousOpenState;
@@ -52,8 +48,8 @@ namespace UBOAT.Mods.RadioNavigation
             dragProtocol = new ChronometerDragProtocol(
                 () => raiseState.Raised,
                 () => scaleSubsystem.Expanded,
-                () => IsRadioVisible,
-                UpdateDefaultPositionForRadioParent);
+                () => false,
+                NoOp);
         }
 
         private void OnEnable()
@@ -89,7 +85,9 @@ namespace UBOAT.Mods.RadioNavigation
                 Debug.Log("[RadioNav][Chronometer] F7 fallback toggled native chronometer");
             }
 
-            SyncChronometerLayer(IsRadioVisible && isOpen);
+            if (raiseState.Raised)
+                RestoreChronometerLayer();
+
             // Hover is re-asserted by the sensor every frame; the restore
             // path (ResetChronometerScale) clears it when the chronometer
             // context actually goes away. No per-frame reset here - on the
@@ -98,24 +96,8 @@ namespace UBOAT.Mods.RadioNavigation
             hasPreviousOpenState = true;
         }
 
-        private void SyncChronometerLayer(bool isOpen)
-        {
-            if (isOpen == raiseState.Raised)
-                return;
-
-            if (isOpen)
-                RaiseChronometer();
-            else
-                RestoreChronometerLayer();
-        }
-
         private bool TryResolveChronometer()
         {
-            if (radioHandler.IsNull())
-                radioHandler = GetComponent<RadioHandler>();
-            if (panelDragHandler.IsNull())
-                panelDragHandler = GetComponent<PanelDragHandler>();
-
             if (shipControlUI.IsNull())
             {
                 if (InjectionFramework.Instance.IsNotNull())
@@ -163,44 +145,10 @@ namespace UBOAT.Mods.RadioNavigation
             return true;
         }
 
-        private bool IsRadioVisible => radioHandler.IsNull() || radioHandler.IsVisible;
-
         private void ResolveChronometerButton()
         {
             chronometerButton = ShipControlUIBridge.EnsureButton(
                 shipControlUI, chronometerButton, LogResolveWarning);
-        }
-
-        // Raise/restore snapshot lives in ChronometerRaiseState (extracted);
-        // these orchestrators add the scale snapshot and the leak fixes.
-
-        private void RaiseChronometer()
-        {
-            bool wasReparented = raiseState.Reparented;
-            bool raised = raiseState.Raise(chronometerDragContainer, transform, parentCanvas, this,
-                () => {
-                    CaptureDefaultPosition();
-                    scaleSubsystem.Reset(chronometerDragContainer, this);
-                    scaleSubsystem.Capture(chronometerDragContainer);
-                },
-                () => {
-                    scaleSubsystem.CaptureAttached(chronometerDragContainer);
-                    UpdateDefaultPositionForRadioParent();
-                });
-            if (!raised)
-                return;
-
-            // Original else-branch: the container was already reparented
-            // (e.g. a raise without a restore in between) but the scale
-            // snapshot is still missing.
-            if (wasReparented && !scaleSubsystem.ScaleCaptured)
-            {
-                scaleSubsystem.Capture(chronometerDragContainer);
-                scaleSubsystem.CaptureAttached(chronometerDragContainer);
-            }
-
-            scaleSubsystem.EnsureControl(chronometerDragContainer, this);
-            Debug.Log("[RadioNav][Chronometer] native F7 chronometer attached to radio and raised");
         }
 
         private void RestoreChronometerLayer()
@@ -209,7 +157,7 @@ namespace UBOAT.Mods.RadioNavigation
             scaleSubsystem.Reset(chronometerDragContainer, this);
 
             raiseState.Restore(chronometerDragContainer, transform,
-                scaleSubsystem.OriginalScale, RestoreDefaultPosition);
+                scaleSubsystem.OriginalScale, NoOp);
 
             scaleSubsystem.ClearSnapshot();
 
@@ -219,6 +167,10 @@ namespace UBOAT.Mods.RadioNavigation
             scaleSubsystem.ReleaseControl();
         }
 
+        private static void NoOp()
+        {
+        }
+
 
         internal void SetScaleHover(bool value)
         {
@@ -226,7 +178,6 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
             hoverState.SetScaleHover(value);
             RefreshCursor();
-            ForwardChronometerPointerInside();
         }
 
         internal void SetMoveHover(bool moveHovered)
@@ -235,26 +186,14 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
             hoverState.SetMoveHover(moveHovered);
             RefreshCursor();
-            ForwardChronometerPointerInside();
-        }
-
-        private void ForwardChronometerPointerInside()
-        {
-            // PanelDragHandler must not paint its own move cursor while the
-            // pointer is over any chronometer zone - the zone cursors win.
-            bool inside;
-            if (!hoverState.TryConsumeForward(out inside))
-                return;
-            if (panelDragHandler.IsNotNull())
-                panelDragHandler.SetChronometerPointerInside(inside);
         }
 
         // Cursor application lives in ChronometerCursorBackend (extracted);
-        // the request flags and the pointer-forward stay here.
+        // the request flags stay here.
         private void RefreshCursor()
         {
             cursorBackend.Apply(hoverState.ScaleHover, hoverState.MoveHover, scaleSubsystem.Expanded,
-                cursorManager, panelDragHandler);
+                cursorManager);
         }
 
 
@@ -316,38 +255,6 @@ namespace UBOAT.Mods.RadioNavigation
             ToggleChronometerScale();
         }
 
-
-        private void CaptureDefaultPosition()
-        {
-            if (defaultPositionCaptured || !ShipControlUIBridge.HasDefaultPosition)
-                return;
-
-            Vector2? value = ShipControlUIBridge.GetDefaultPosition(shipControlUI);
-            if (value == null)
-                return;
-            originalDefaultPosition = value.Value;
-            defaultPositionCaptured = true;
-        }
-
-        private void UpdateDefaultPositionForRadioParent()
-        {
-            if (!defaultPositionCaptured || !ShipControlUIBridge.HasDefaultPosition)
-                return;
-
-            Vector3 offset = chronometerDragContainer.position - transform.position;
-            ShipControlUIBridge.SetDefaultPosition(shipControlUI, new Vector2(offset.x, offset.y));
-        }
-
-        private void RestoreDefaultPosition()
-        {
-            if (!defaultPositionCaptured || !ShipControlUIBridge.HasDefaultPosition)
-                return;
-
-            ShipControlUIBridge.SetDefaultPosition(shipControlUI, originalDefaultPosition);
-            originalDefaultPosition = Vector2.zero;
-            defaultPositionCaptured = false;
-        }
-
         public bool IsChronometerElement(Transform target)
         {
             return chronometerDragContainer.IsNotNull()
@@ -402,7 +309,14 @@ namespace UBOAT.Mods.RadioNavigation
             dragProtocol.ReleaseBlockade();
 
             if (raiseState.Raised)
+            {
                 RestoreChronometerLayer();
+            }
+            else
+            {
+                scaleSubsystem.Reset(chronometerDragContainer, null);
+                scaleSubsystem.ClearSnapshot();
+            }
 
             raiseState.DestroyCreated();
 

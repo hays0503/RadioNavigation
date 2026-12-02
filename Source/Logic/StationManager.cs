@@ -66,6 +66,16 @@ namespace UBOAT.Mods.RadioNavigation
 
         public void UpdateGains(bool inZone, float frequencyKHz, float qualityFactor, Action dominantChanged)
         {
+            UpdateGains(inZone, frequencyKHz, qualityFactor, T3PLLa38DfSnapshot.DefaultOmni, dominantChanged);
+        }
+
+        public void UpdateGains(
+            bool inZone,
+            float frequencyKHz,
+            float qualityFactor,
+            T3PLLa38DfSnapshot dfState,
+            Action dominantChanged)
+        {
             if (!inZone)
             {
                 for (int i = 0; i < Stations.Length; i++)
@@ -86,34 +96,23 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
             }
 
+            UpdateStationGainsLoop(frequencyKHz, qualityFactor, dfState, dominantChanged);
+        }
+
+        private void UpdateStationGainsLoop(
+            float frequencyKHz,
+            float qualityFactor,
+            T3PLLa38DfSnapshot dfState,
+            Action dominantChanged)
+        {
             var beaconStations = BeaconData.Stations;
             float maxGain = 0f;
             int maxIndex = -1;
 
             for (int i = 0; i < beaconStations.Length; i++)
             {
-                if (beaconStations[i].Role != BeaconStationRole.DirectionalSonne)
-                {
-                    Stations[i].Gain = 0f;
-                    continue;
-                }
-
-                BeaconHistoryEntry[] history = beaconStations[i].History;
-                if (history.IsNull() || history.Length == 0 || !history[0].FrequencyKHz.HasValue)
-                {
-                    Stations[i].Gain = 0f;
-                    continue;
-                }
-
-                float stationFreqKHz = history[0].FrequencyKHz.Value;
-                float gain = StationGainModel.ComputeGain(frequencyKHz, stationFreqKHz, qualityFactor);
-
+                float gain = EvaluateStationGain(beaconStations[i], i, frequencyKHz, qualityFactor, dfState);
                 Stations[i].Gain = gain;
-
-                float offset = frequencyKHz - stationFreqKHz;
-                Stations[i].BeatFrequency = StationGainModel.ComputeBeatFrequency(offset);
-                AudioSynthesisEngine.ApplyCarrierPitch(Carriers[i], Stations[i], Keyers[i]);
-
                 if (gain > maxGain)
                 {
                     maxGain = gain;
@@ -131,6 +130,39 @@ namespace UBOAT.Mods.RadioNavigation
             {
                 ClearDominantStation(dominantChanged);
             }
+        }
+
+        private float EvaluateStationGain(
+            BeaconStation station,
+            int index,
+            float frequencyKHz,
+            float qualityFactor,
+            T3PLLa38DfSnapshot dfState)
+        {
+            if (station.Role != BeaconStationRole.DirectionalSonne
+                && station.Role != BeaconStationRole.BroadcastRdf)
+                return 0f;
+
+            BeaconHistoryEntry[] history = station.History;
+            if (history.IsNull() || history.Length == 0 || !history[0].FrequencyKHz.HasValue)
+                return 0f;
+
+            float stationFreqKHz = history[0].FrequencyKHz.Value;
+            float carrierGain = StationGainModel.ComputeGain(frequencyKHz, stationFreqKHz, qualityFactor);
+            float dfGain = ResolveDfGain(index, dfState);
+
+            float offset = frequencyKHz - stationFreqKHz;
+            Stations[index].BeatFrequency = StationGainModel.ComputeBeatFrequency(offset);
+            AudioSynthesisEngine.ApplyCarrierPitch(Carriers[index], Stations[index], Keyers[index]);
+            return carrierGain * dfGain;
+        }
+
+        private float ResolveDfGain(int index, T3PLLa38DfSnapshot dfState)
+        {
+            if (positionAvailable)
+                return T3PLLa38DfMath.ComputeDfGain(dfState, Stations[index].CurrentBearing);
+            float aerialGain = T3PLLa38DfMath.ComputeSnapshotAerialGainFactor(dfState);
+            return (dfState.RundEmpfangOn ? 1f : 0.5f) * aerialGain;
         }
 
         private void ClearDominantStation(Action dominantChanged)

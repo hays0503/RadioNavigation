@@ -1,14 +1,13 @@
 using HarmonyLib;
 using System;
 using System.Reflection;
-using UBOAT.Game.Core.Data;
-using UBOAT.Game.Scene.Stories;
+using UBOAT.Game.UI.Resources;
 using UnityEngine;
 
 namespace UBOAT.Mods.RadioNavigation
 {
     /// <summary>
-    /// Applies the mod's five Harmony patches with pre-flight target checks
+    /// Applies the mod's Harmony patches with pre-flight target checks
     /// (extracted from Main.cs P5.5). Game assemblies are obfuscated, so every
     /// target is resolved by string name and validated before patching; a
     /// partial failure rolls back all RadioNavigation patches.
@@ -61,40 +60,24 @@ namespace UBOAT.Mods.RadioNavigation
             // visible one. Non-fatal, and fail-safe (only zeroes the global
             // once StarsMesh confirms it draws with the bundled shader).
             GameStarLayerSuppressor.Apply(harmony);
+
+            // Scoped strictly to DF external controller instances: isolates
+            // GameUI.ModeChanged throws when closing Full HUD during
+            // GenericCameraController.StopController so native cleanup completes. Non-fatal.
+            RadioDFStopControllerPatch.Apply(harmony);
+            ExteriorLoopVisual.ApplyStowPatch(harmony);
         }
 
         private static PatchTarget[] ResolveTargets()
         {
-            var patchType = typeof(RadioStoryIntegration);
             var anyStatic = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static;
-
-            var continueStory = typeof(RadioStory).GetMethod("ContinueStory", BindingFlags.Public | BindingFlags.Instance);
-            var retrieveString1 = typeof(Locale).GetMethod("RetrieveString", new[] { typeof(string) });
-            var retrieveString2 = typeof(Locale).GetMethod("RetrieveString", new[] { typeof(string), typeof(string) });
-            var onDecision = typeof(RadioStory).GetMethod("OnDecisionSelected", BindingFlags.NonPublic | BindingFlags.Instance);
-            var onStopped = typeof(RadioStory).GetMethod("OnStopped", BindingFlags.NonPublic | BindingFlags.Instance);
-
-            var injectT3PLL38 = patchType.GetMethod("InjectT3PLL38Decision", anyStatic);
-            var overrideLocale = patchType.GetMethod("OverrideLocaleKey", anyStatic);
-            var handleDecisions = patchType.GetMethod("HandleCustomDecisions", anyStatic);
-            var hideOnStop = patchType.GetMethod("HideRadioOnStop", anyStatic);
+            var getTooltip = typeof(ResourceGUI).GetMethod(
+                "GetTooltipContents", BindingFlags.NonPublic | BindingFlags.Instance, null, Type.EmptyTypes, null);
+            var appendT3Battery = typeof(T3BatteryTooltipPatch).GetMethod("AppendT3BatteryInfo", anyStatic);
 
             return new[]
             {
-                // InjectT3PLL38Decision MUST stay a postfix: it reads the
-                // RadioStory.stage field, which the original computes from
-                // tags at the START of its own body (RadioStory.cs:264-284).
-                // As a prefix it always saw the stale stage (0 on a fresh
-                // story) so the MainChoices gate never fired (live 2026-09-03:
-                // radio menu missing). Postfix injection also runs AFTER
-                // base.ContinueStory's ClearDecisions (GenericStory.cs:577),
-                // so the decision survives the same call. Pinned by
-                // SourceCheck HarmonyPatchWiring_MatchesDesignContract.
-                new PatchTarget(continueStory, null, injectT3PLL38.IsNotNull() ? new HarmonyMethod(injectT3PLL38) : null, "RadioStory.ContinueStory"),
-                new PatchTarget(retrieveString1, overrideLocale.IsNotNull() ? new HarmonyMethod(overrideLocale) : null, null, "Locale.RetrieveString"),
-                new PatchTarget(retrieveString2, overrideLocale.IsNotNull() ? new HarmonyMethod(overrideLocale) : null, null, "Locale.RetrieveString(string,string)"),
-                new PatchTarget(onDecision, handleDecisions.IsNotNull() ? new HarmonyMethod(handleDecisions) : null, null, "RadioStory.OnDecisionSelected"),
-                new PatchTarget(onStopped, null, hideOnStop.IsNotNull() ? new HarmonyMethod(hideOnStop) : null, "RadioStory.OnStopped"),
+                new PatchTarget(getTooltip, null, appendT3Battery.IsNotNull() ? new HarmonyMethod(appendT3Battery) : null, "ResourceGUI.GetTooltipContents"),
             };
         }
 

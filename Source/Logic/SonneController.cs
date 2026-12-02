@@ -9,6 +9,7 @@ namespace UBOAT.Mods.RadioNavigation
     {
         private const int SonneZoneIndex = 1;
         private const float TimeCompressionThreshold = 1.01f;
+        private const int AudioDrainTimeoutMs = 50;
 
         private static AudioClip silentClip;
 
@@ -20,24 +21,23 @@ namespace UBOAT.Mods.RadioNavigation
         private StationManager stationManager;
         private AudioSynthesisEngine audioEngine;
 
+        public static SonneController Instance { get; private set; }
+
         private float currentFrequencyKHz;
         // Main-thread writes (UpdateTuning), audio-thread read
         // (OnAudioFilterRead) — volatile.
         private volatile int currentZoneIndex;
         private bool positionProviderFailureLogged;
         private IPlayerPositionProvider positionProvider = new GamePlayerPositionProvider();
-        private VolumeSpinnerHandler volumeSpinner;
-        private FeedbackSpinnerHandler feedbackSpinner;
         // F178: cached so OnDestroy does not re-query the component graph.
         private AudioSource cachedAudioSource;
         // Fast-forward must not amplify a live radio signal into noise. Pause
         // intentionally leaves this false: the current tone keeps sounding
         // while scheduler ticks stop with Time.timeScale == 0.
         private volatile bool suppressAudioForTimeCompression;
-        // F89/F115 race guard: set before OnDestroy tears the fleet down so a
-        // concurrently running OnAudioFilterRead bails out instead of
-        // touching half-destroyed arrays.
-        private volatile bool tearingDown;
+        // F89/F115 race guard: tracks active OnAudioFilterRead calls and
+        // defers DSP Reset if a slow callback overruns the bounded teardown wait.
+        private readonly AudioCallbackTeardownGate teardownGate = new AudioCallbackTeardownGate();
 
         // Dominant-station decoding lives in SignalDecoder (extracted,
         // P5.6 slice SC-1); the controller keeps the gate inputs.
@@ -45,6 +45,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         private float navUpdateTimer;
         private float tuningUpdateTimer;
+        private T3PLLa38DfSnapshot dfState = T3PLLa38DfSnapshot.DefaultOmni;
         private const float NavUpdateInterval = 0.2f;
         private const float TuningUpdateInterval = 0.016f;
         private const float PositionLogInterval = 10f;
@@ -64,10 +65,9 @@ namespace UBOAT.Mods.RadioNavigation
 
         private void Awake()
         {
+            Instance = this;
             suppressAudioForTimeCompression = IsTimeCompressed(Time.timeScale);
             audioEngine = new AudioSynthesisEngine();
-
-            RadioHandler.OnFrequencyChanged += OnFrequencyChanged;
 
             string tableDirectory = Path.Combine(
                 Application.persistentDataPath,
@@ -87,42 +87,41 @@ namespace UBOAT.Mods.RadioNavigation
             audio.loop = true;
             audio.Play();
 
-            volumeSpinner = GetComponentInChildren<VolumeSpinnerHandler>(true);
-            feedbackSpinner = GetComponentInChildren<FeedbackSpinnerHandler>(true);
-
-            if (volumeSpinner.IsNotNull())
-            {
-                audioEngine.OutputVolume = SpinnerScale.ToUnit(volumeSpinner.Angle);
-                volumeSpinner.OnValueChanged += OnVolumeChanged;
-            }
-
-            if (feedbackSpinner.IsNotNull())
-                feedbackSpinner.OnValueChanged += OnFeedbackChanged;
+            audioEngine.OutputVolume = 1f;
         }
 
         private void OnDestroy()
         {
+            if (ReferenceEquals(Instance, this))
+                Instance = null;
+
             // Flag first: the audio thread may be inside OnAudioFilterRead
             // right now (F89/F115).
-            tearingDown = true;
+            teardownGate.BeginTeardown();
 
             // F89: stop the audio source so OnAudioFilterRead cannot run on a
             // partially-destroyed object during teardown.
             if (cachedAudioSource.IsNotNull())
                 cachedAudioSource.Stop();
 
-            // F115: clear accumulated DSP/Atmosphere state so a recreated
-            // controller does not inherit QSB phase / AGC gain / filter state.
-            if (audioEngine.IsNotNull())
-                audioEngine.Reset();
-
-            RadioHandler.OnFrequencyChanged -= OnFrequencyChanged;
-            if (volumeSpinner.IsNotNull())
-                volumeSpinner.OnValueChanged -= OnVolumeChanged;
-            if (feedbackSpinner.IsNotNull())
-                feedbackSpinner.OnValueChanged -= OnFeedbackChanged;
             if (fleet.IsNotNull())
                 fleet.Unwire();
+
+            if (teardownGate.WaitForDrain(AudioDrainTimeoutMs) && teardownGate.TryClaimCleanup())
+            {
+                ResetAudioEngineSafe();
+                return;
+            }
+
+            Debug.LogWarning("[RadioNav][SONNE] Audio callback still active after drain timeout; deferring DSP reset.");
+            teardownGate.ArmDeferredCleanup(ResetAudioEngineSafe);
+        }
+
+        private void ResetAudioEngineSafe()
+        {
+            // F115: clear accumulated DSP/Atmosphere state so a recreated
+            // controller does not inherit QSB phase / AGC gain / filter state.
+            audioEngine?.Reset();
         }
 
         private void OnStationElementCompleted(int stationIndex, NavigationElementType elemType, bool isCallsign)
@@ -178,20 +177,26 @@ namespace UBOAT.Mods.RadioNavigation
             return decoder.CountDashes();
         }
 
-        private void OnFrequencyChanged(float frequencyKHz, int zoneIndex)
+        public float CurrentFrequencyKHz => currentFrequencyKHz;
+        public int CurrentZoneIndex => currentZoneIndex;
+
+        public void OnFrequencyChanged(float frequencyKHz, int zoneIndex)
         {
             ClearSignalBuffer();
             UpdateTuning(frequencyKHz, zoneIndex);
         }
 
-        private void OnVolumeChanged(float angle)
+        public void SetVolumeSpinnerAngle(float spinnerAngle)
         {
-            audioEngine.OutputVolume = SpinnerScale.ToUnit(angle);
+            if (audioEngine != null)
+                audioEngine.OutputVolume = SpinnerScale.ToUnit(spinnerAngle);
         }
 
-        private void OnFeedbackChanged(float angle)
+        public void SetFeedbackSpinnerAngle(float spinnerAngle)
         {
-            audioEngine.ApplyFeedback(angle);
+            if (audioEngine == null)
+                return;
+            audioEngine.ApplyFeedback(spinnerAngle);
             UpdateStationGains();
         }
 
@@ -199,6 +204,13 @@ namespace UBOAT.Mods.RadioNavigation
         {
             currentFrequencyKHz = frequencyKHz;
             currentZoneIndex = zoneIndex;
+            audioEngine?.SetBandAtmosphere(zoneIndex, T3PLLa38Rig.Instance != null);
+            UpdateStationGains();
+        }
+
+        public void SetDfState(T3PLLa38DfSnapshot state)
+        {
+            dfState = state;
             UpdateStationGains();
         }
 
@@ -258,28 +270,44 @@ namespace UBOAT.Mods.RadioNavigation
 
             // F01/F29: the scheduler/keyer state machine runs on the main
             // thread; the audio thread only samples the volatile KeyOn flag.
+            T3AudioPowerSnapshot pwr = RadioPowerBus.ReadPowerSnapshot();
+            audioEngine.SetPowerPathState(
+                pwr.TubeAudioGain,
+                pwr.Hum50HzLevel,
+                pwr.UmformerLevel,
+                pwr.BrushNoiseLevel,
+                pwr.OverheatNoiseLevel);
+            audioEngine.SetBandAtmosphere(currentZoneIndex, T3PLLa38Rig.Instance != null);
             audioEngine.UpdateStations(Time.deltaTime, Time.time, stationManager.Stations,
                 stationManager.Schedulers, stationManager.Keyers, stationManager.Carriers,
-                RadioPowerBus.IsRadioOn);
+                pwr.RadioOn);
         }
 
         private void UpdateStationGains()
         {
             stationManager.UpdateGains(IsInSonneZone, currentFrequencyKHz,
-                audioEngine.QualityFactor, decoder.Clear);
+                audioEngine.QualityFactor, dfState, decoder.Clear);
         }
 
         private void OnAudioFilterRead(float[] data, int channels)
         {
             // Audio-thread entry guards: any throw here kills the whole
-            // audio graph. During teardown the fleet arrays may already be
-            // gone (tearingDown) — bail out before touching them.
-            if (tearingDown || data.IsNull() || channels.IsNonPositive())
+            // audio graph. During teardown bail out before touching DSP/fleet.
+            if (data.IsNull() || channels.IsNonPositive() || !teardownGate.TryEnterCallback())
                 return;
 
-            bool audioEnabled = RadioPowerBus.IsRadioOn && !suppressAudioForTimeCompression;
-            audioEngine.ProcessAudio(data, channels, stationManager.Stations, stationManager.Keyers,
-                stationManager.Carriers, audioEnabled, currentZoneIndex, SonneZoneIndex);
+            try
+            {
+                T3AudioPowerSnapshot pwr = RadioPowerBus.ReadPowerSnapshot();
+                bool audioEnabled = pwr.RadioOn && !suppressAudioForTimeCompression;
+                audioEngine.ProcessAudio(
+                    data, channels, stationManager.Stations, stationManager.Keyers,
+                    stationManager.Carriers, pwr, audioEnabled, currentZoneIndex, SonneZoneIndex);
+            }
+            finally
+            {
+                teardownGate.ExitCallback();
+            }
         }
 
         public bool IsInSonneZone => currentZoneIndex == SonneZoneIndex;

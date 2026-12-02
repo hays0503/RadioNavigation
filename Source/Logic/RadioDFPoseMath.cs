@@ -32,6 +32,21 @@ namespace UBOAT.Mods.RadioNavigation
         public float SizeZ;
     }
 
+    internal enum RadioDFRetryAction
+    {
+        None = 0,
+        RetryFullBuild = 1,
+        ReinstallRigFromSavedBoxes = 2,
+        RetryCompassOnly = 3
+    }
+
+    internal enum RadioDFSeatInstallMode
+    {
+        FullBuildFromCollider = 0,
+        ReuseExistingRigAndSavedBoxes = 1,
+        RebuildRigFromSavedBoxes = 2
+    }
+
     /// <summary>
     /// Pure framing, mouse-look clamping, collider fitting, and localization helpers
     /// for the seated radio direction finder position.
@@ -48,6 +63,10 @@ namespace UBOAT.Mods.RadioNavigation
         internal const float MinZoomFovDeg = 5f;
         internal const float MaxZoomFovDeg = 65f;
         internal const float DefaultZoomNotchFactor = 0.85f;
+        internal const float CrewHideRadiusM = 0.78f;
+        internal const float CrewRestoreRadiusM = 0.90f;
+        internal const float CrewMinVerticalOffsetM = -0.35f;
+        internal const float CrewMaxVerticalOffsetM = 2.05f;
 
         internal static RadioDFPosedAnchor ComputeStationAnchor(
             float stoolX,
@@ -234,6 +253,131 @@ namespace UBOAT.Mods.RadioNavigation
                     + "(\u043e\u0441\u043c\u043e\u0442\u0440 \u043c\u044b\u0448\u043a\u043e\u0439, Esc \u2014 \u0432\u0441\u0442\u0430\u0442\u044c)";
             }
             return "Sit facing the radio direction finder (mouse to look around, Esc to stand up)";
+        }
+
+        internal static bool ShouldHideObstructingCrew(
+            float camX,
+            float camY,
+            float camZ,
+            float charX,
+            float charY,
+            float charZ,
+            bool occupiesRadioSlot,
+            bool currentlyHidden)
+        {
+            if (occupiesRadioSlot)
+                return true;
+
+            float dy = camY - charY;
+            if (dy < CrewMinVerticalOffsetM || dy > CrewMaxVerticalOffsetM)
+                return false;
+
+            float radius = currentlyHidden ? CrewRestoreRadiusM : CrewHideRadiusM;
+            float dx = camX - charX;
+            float dz = camZ - charZ;
+            return (dx * dx + dz * dz) <= (radius * radius);
+        }
+
+        internal static RadioDFRetryAction DecideInstallRetry(
+            bool hasReceiverRig,
+            bool hasCompassRig,
+            bool hasSavedBoxes)
+        {
+            if (!hasReceiverRig)
+                return hasSavedBoxes ? RadioDFRetryAction.ReinstallRigFromSavedBoxes : RadioDFRetryAction.RetryFullBuild;
+            if (!hasCompassRig && hasSavedBoxes)
+                return RadioDFRetryAction.RetryCompassOnly;
+            return RadioDFRetryAction.None;
+        }
+
+        internal static RadioDFSeatInstallMode DecideSeatInstallMode(
+            bool sameRadioRoom,
+            bool hasSavedBoxes,
+            bool hasAliveReceiverRig)
+        {
+            if (!sameRadioRoom || !hasSavedBoxes)
+                return RadioDFSeatInstallMode.FullBuildFromCollider;
+            return hasAliveReceiverRig
+                ? RadioDFSeatInstallMode.ReuseExistingRigAndSavedBoxes
+                : RadioDFSeatInstallMode.RebuildRigFromSavedBoxes;
+        }
+
+        internal static bool IsCameraAnchorUsable(bool anchorAlive, bool anchorActiveInHierarchy)
+        {
+            return anchorAlive && anchorActiveInHierarchy;
+        }
+
+        internal static bool IsSeatUsable(bool hasSeatController, bool hasCameraAnchor)
+        {
+            return hasSeatController && hasCameraAnchor;
+        }
+
+        internal static bool IsSeatUsable(
+            bool hasSeatController,
+            bool seatActiveAndEnabled,
+            bool anchorAlive,
+            bool anchorActiveInHierarchy)
+        {
+            return hasSeatController
+                && seatActiveAndEnabled
+                && IsCameraAnchorUsable(anchorAlive, anchorActiveInHierarchy);
+        }
+
+        internal static bool IsFiniteValue(float value)
+        {
+            return !float.IsNaN(value) && !float.IsInfinity(value);
+        }
+
+        internal static bool IsFinitePose(
+            float posX,
+            float posY,
+            float posZ,
+            float rotX,
+            float rotY,
+            float rotZ,
+            float rotW)
+        {
+            if (!IsFiniteValue(posX) || !IsFiniteValue(posY) || !IsFiniteValue(posZ))
+                return false;
+            if (!IsFiniteValue(rotX) || !IsFiniteValue(rotY) || !IsFiniteValue(rotZ) || !IsFiniteValue(rotW))
+                return false;
+            float rotLenSq = rotX * rotX + rotY * rotY + rotZ * rotZ + rotW * rotW;
+            return rotLenSq > 1e-6f;
+        }
+
+        internal static bool ResolveT3PoseCenter(
+            bool useSavedBoxes,
+            float savedOrigX,
+            float savedOrigY,
+            float savedOrigZ,
+            bool hasCollider,
+            float colX,
+            float colY,
+            float colZ,
+            out float outX,
+            out float outY,
+            out float outZ)
+        {
+            if (useSavedBoxes)
+            {
+                outX = savedOrigX;
+                outY = savedOrigY;
+                outZ = savedOrigZ;
+                return true;
+            }
+
+            if (hasCollider)
+            {
+                outX = colX;
+                outY = colY;
+                outZ = colZ;
+                return true;
+            }
+
+            outX = 0f;
+            outY = 0f;
+            outZ = 0f;
+            return false;
         }
 
         private static bool IsRussian(string language)

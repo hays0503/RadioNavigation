@@ -5,7 +5,8 @@
 | Цепочка | Ответственность |
 |---|---|
 | Main → ModBootstrapper / SceneContentBuilder | patching, DI, bundle fallback, scene wiring и double-load guards |
-| SonneController → StationManager / SignalDecoder / audio | координаты/выбор станции, морзе, audio-thread без Unity/аллокаций; радиопанель читает фасад |
+| SonneController → StationManager / SignalDecoder / audio | координаты/выбор станции, морзе, audio-thread без Unity/аллокаций; 3D-стойка `T3PLLa38Rig` управляет контроллером напрямую (2D MVP удалён 2026-11-28) |
+| T3PLLa38Rig / T3PLLa38ElectricsMath / T3BatteryTooltipPatch | 3D-органы управления, автономные батареи H+A, прогрев/шум питания, `Post_Erde` и тултип `ResourceGUI` |
 | SextantController → PIP factory / pose / interior mirror | input/lifecycle, один attached либо standalone route, root writer внутри, parent-frame оба луча |
 | SextantStarId → worksheet / running fix / card | hold/selection, отсчёт барабана по I, три слота, snapshot-pure расчётная секция |
 | CelestialEphemeris / AstroMath → sky / ID / reduction | эпоха 1926.0 → дата, UT/TT, топоцентрическая Луна, единые направления тел |

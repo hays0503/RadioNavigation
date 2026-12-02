@@ -60,9 +60,11 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static string RoleLabel(BeaconStationRole role)
         {
-            return role == BeaconStationRole.DirectionalSonne
-                ? "Directional Sonne"
-                : "Radio beacon";
+            if (role == BeaconStationRole.DirectionalSonne)
+                return "Directional Sonne";
+            if (role == BeaconStationRole.BroadcastRdf)
+                return "Broadcast (DF)";
+            return "Radio beacon";
         }
 
         private static string FormatFrequencyKhz(float khz)

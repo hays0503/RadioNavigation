@@ -2,6 +2,10 @@ using System;
 using System.Reflection;
 using DWS.Common.InjectionFramework;
 using UBOAT.Game.Core.AI.Behaviours;
+using UBOAT.Game.Core.Serialization;
+using UBOAT.Game.Scene;
+using UBOAT.Game.Scene.Camera;
+using UBOAT.Game.Scene.Characters;
 using UBOAT.Game.Scene.Characters.Activators;
 using UBOAT.Game.Scene.Effects;
 using UBOAT.Game.Scene.Entities;
@@ -11,6 +15,7 @@ using UBOAT.Game.Scene.Selectables;
 using UBOAT.Game.Scene.Spaces;
 using UnityEngine;
 using Activator = UBOAT.Game.Scene.Characters.Activators.Activator;
+using GameMainCamera = UBOAT.Game.Scene.Camera.MainCamera;
 using Object = UnityEngine.Object;
 
 namespace UBOAT.Mods.RadioNavigation
@@ -28,6 +33,8 @@ namespace UBOAT.Mods.RadioNavigation
         private const string DofAnchorName = "RadioDFDofTarget";
         private const string AnimOriginName = "RadioDFAnimOrigin";
         private const float PollIntervalSeconds = 0.5f;
+        private const float DeferredExitRetryIntervalSeconds = 0.25f;
+        private const float MaxTransitionPauseSeconds = 1.5f;
         private const int InteriorLayer = 23;
 
         private static bool reflectionInitialized;
@@ -54,9 +61,32 @@ namespace UBOAT.Mods.RadioNavigation
         private static FieldInfo activatorBannerPointField;
         private static FieldInfo activatorSectionBannerPointField;
 
+        private static readonly RadioDFPendingCameraExit<object, GenericCameraController, PlayableCharacter> pendingCameraExit =
+            new RadioDFPendingCameraExit<object, GenericCameraController, PlayableCharacter>();
+
         private PlayerShip lastInstalledShip;
         private Transform lastInstalledStool;
+        private Transform lastBoxesRadioRoom;
+        private T3PLLa38Rig lastReceiverRig;
+        private T3StubCutoutBoxes lastBoxes;
+        private bool hasLastBoxes;
+        private float nextCompassRetryTime;
         private float nextPollTime;
+        private readonly T3PLLa38SavePersistence persistence = new T3PLLa38SavePersistence();
+
+        internal static void ScheduleDeferredCameraExit(
+            object proxy,
+            GenericCameraController controller,
+            PlayableCharacter character,
+            Action onAbortedHandoffRestore = null)
+        {
+            pendingCameraExit.Arm(proxy, controller, character, onAbortedHandoffRestore);
+        }
+
+        internal static void ClearDeferredCameraExit()
+        {
+            pendingCameraExit.Clear();
+        }
 
         internal static void EnsureRunning()
         {
@@ -71,21 +101,88 @@ namespace UBOAT.Mods.RadioNavigation
             }
 
             GameObject go = new GameObject(RunnerName);
+            go.hideFlags |= HideFlags.DontSaveInBuild;
             go.AddComponent<RadioDirectionFinderInstaller>();
         }
 
         public void Start()
         {
+            persistence.Install();
             nextPollTime = 0f;
             TryInstallOnCurrentShip();
         }
 
         public void Update()
         {
+            StepDeferredCameraExit();
             if (Time.unscaledTime < nextPollTime)
                 return;
             nextPollTime = Time.unscaledTime + PollIntervalSeconds;
             TryInstallOnCurrentShip();
+        }
+
+        public void OnDestroy()
+        {
+            persistence.Uninstall();
+            ClearDeferredCameraExit();
+        }
+
+        private static void StepDeferredCameraExit()
+        {
+            if (!pendingCameraExit.IsArmed)
+                return;
+
+            GameMainCamera mainCam = GameMainCamera.Instance;
+            SavesManager saves = GetService<SavesManager>();
+            pendingCameraExit.Step(
+                proxy => IsProxyStillActiveInGeneric(mainCam, proxy),
+                ctrl => IsGenericControllerEnabled(mainCam, ctrl),
+                () => IsSaveLoading(saves),
+                () => RadioDirectionFinderController.IsHealthyTransitionAwayFromProxy(mainCam, pendingCameraExit.ActiveProxy),
+                (ctrl, ch) => RetryExitFromGameCamera(mainCam, pendingCameraExit.ActiveProxy, ctrl, ch),
+                Time.unscaledTime,
+                DeferredExitRetryIntervalSeconds,
+                MaxTransitionPauseSeconds);
+        }
+
+        private static bool IsGenericControllerEnabled(GameMainCamera mainCam, GenericCameraController storedController)
+        {
+            GenericCameraController activeCtrl = storedController;
+            if (activeCtrl == null)
+            {
+                if (mainCam != null)
+                    activeCtrl = mainCam.GenericController;
+            }
+            if (activeCtrl == null)
+                return false;
+            return activeCtrl.Enabled;
+        }
+
+        private static bool IsSaveLoading(SavesManager saves)
+        {
+            if (saves == null)
+                return false;
+            return saves.IsLoading;
+        }
+
+        private static bool IsProxyStillActiveInGeneric(GameMainCamera mainCam, object proxy)
+        {
+            if (!mainCam.IsNotNull())
+                return false;
+            return RadioDirectionFinderController.IsProxyOwningGenericCamera(mainCam, proxy);
+        }
+
+        private static bool RetryExitFromGameCamera(
+            GameMainCamera mainCam,
+            object proxy,
+            GenericCameraController storedController,
+            PlayableCharacter character)
+        {
+            GenericCameraController activeCtrl = storedController ?? (mainCam.IsNotNull() ? mainCam.GenericController : null);
+            bool exited = RadioDirectionFinderController.TryForceExitGameCamera(proxy, activeCtrl, character, false, false);
+            if (exited)
+                Debug.Log("[RadioNav][DF] Completed deferred camera exit.");
+            return exited;
         }
 
         private static T GetService<T>() where T : class
@@ -96,6 +193,9 @@ namespace UBOAT.Mods.RadioNavigation
 
         private void TryInstallOnCurrentShip()
         {
+            if (persistence.IsLoading)
+                return;
+
             IPlayerShipProxy proxy = GetService<IPlayerShipProxy>();
             PlayerShip ship = proxy != null ? proxy.CurrentShip : GetService<PlayerShip>();
             if (ship == null)
@@ -107,7 +207,12 @@ namespace UBOAT.Mods.RadioNavigation
             if (radio == null)
                 return;
 
-            Transform stool = radio.transform.Find("Stool");
+            Transform radioRoom = radio.transform;
+            Transform stool = radioRoom.Find("Stool");
+            if (stool == null)
+                TryFindTypeIIStation(radio.transform, ref radioRoom, out stool);
+
+            ResetSavedBoxesIfRoomChanged(radioRoom);
             if (stool == null)
             {
                 lastInstalledShip = ship;
@@ -115,37 +220,256 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
             }
 
-            if (ship == lastInstalledShip && stool == lastInstalledStool && HasCurrentSeat(stool))
+            if (!stool.gameObject.activeInHierarchy)
                 return;
 
-            InstallOnStool(radio.transform, stool);
+            RemoveLegacySaveObjects(radioRoom, stool);
+            InstallOrRefreshStation(ship, radioRoom, stool);
+            persistence.RestorePending(lastReceiverRig);
+        }
+
+        private static void TryFindTypeIIStation(Transform radio, ref Transform room, out Transform stool)
+        {
+            stool = null;
+            Transform controlRoom = radio.parent;
+            if (radio.name != "Radio Room" || controlRoom == null || controlRoom.name != "Control Room")
+                return;
+
+            Transform listeningRoom = controlRoom.Find("Control Room IIA/Listening Room.");
+            if (listeningRoom == null)
+                return;
+
+            Transform receiver = listeningRoom.Find("Radio.");
+            Transform radioStool = listeningRoom.Find("Stool");
+            if (receiver == null || radioStool == null)
+                return;
+
+            room = receiver;
+            stool = radioStool;
+        }
+
+        private void InstallOrRefreshStation(PlayerShip ship, Transform radioRoom, Transform stool)
+        {
+            if (ship == lastInstalledShip && stool == lastInstalledStool && HasCurrentSeat(stool))
+            {
+                TryRetryMissingRigOrCompass(radioRoom, stool);
+                return;
+            }
+
+            RadioDFSeatInstallMode installMode = ResolveSeatInstallMode(radioRoom);
+            InstallOnStool(radioRoom, stool, installMode, ref lastReceiverRig, ref lastBoxes, ref hasLastBoxes);
+            if (hasLastBoxes)
+                lastBoxesRadioRoom = radioRoom;
+            nextCompassRetryTime = Time.unscaledTime + 5f;
             lastInstalledShip = ship;
             lastInstalledStool = stool;
+        }
+
+        private void ResetSavedBoxesIfRoomChanged(Transform radioRoom)
+        {
+            if (ReferenceEquals(radioRoom, lastBoxesRadioRoom))
+                return;
+
+            lastBoxesRadioRoom = null;
+            hasLastBoxes = false;
+            lastBoxes = default(T3StubCutoutBoxes);
+            lastReceiverRig = null;
+        }
+
+        private RadioDFSeatInstallMode ResolveSeatInstallMode(Transform radioRoom)
+        {
+            bool sameRadioRoom = hasLastBoxes && ReferenceEquals(radioRoom, lastBoxesRadioRoom);
+            if (sameRadioRoom && lastReceiverRig == null)
+                lastReceiverRig = radioRoom.GetComponentInChildren<T3PLLa38Rig>(true);
+
+            return RadioDFPoseMath.DecideSeatInstallMode(
+                sameRadioRoom,
+                hasLastBoxes,
+                lastReceiverRig != null);
+        }
+
+        private void TryRetryMissingRigOrCompass(Transform radioRoom, Transform stool)
+        {
+            RadioDFRetryAction action = RadioDFPoseMath.DecideInstallRetry(
+                lastReceiverRig.IsNotNull(),
+                lastReceiverRig.IsNotNull() && lastReceiverRig.HasCompassRig,
+                hasLastBoxes);
+            if (action == RadioDFRetryAction.None)
+                return;
+            if (Time.unscaledTime < nextCompassRetryTime)
+                return;
+            nextCompassRetryTime = Time.unscaledTime + 5f;
+
+            if (action == RadioDFRetryAction.RetryCompassOnly)
+            {
+                RetryInstallCompassOnly(radioRoom, lastReceiverRig, lastBoxes);
+                return;
+            }
+
+            if (action == RadioDFRetryAction.ReinstallRigFromSavedBoxes)
+            {
+                lastReceiverRig = InstallRigAndCompassFromBoxes(radioRoom, lastBoxes);
+            }
+            else
+            {
+                TryBuildReceiverAndCompass(radioRoom, out lastReceiverRig, out lastBoxes, out hasLastBoxes);
+                if (hasLastBoxes)
+                    lastBoxesRadioRoom = radioRoom;
+            }
+
+            AttachRecoveredRigToSeat(stool, lastReceiverRig);
+        }
+
+        private static void AttachRecoveredRigToSeat(Transform stool, T3PLLa38Rig rig)
+        {
+            if (rig == null)
+            {
+                if (WarnOnce.ShouldLog("RadioDirectionFinderInstaller.RigRetryFailed"))
+                    Debug.LogWarning("[RadioNav][DF] T3PLLa38 rig unavailable; will keep retrying.");
+                return;
+            }
+
+            Transform existingSeat = stool.Find(SeatObjectName);
+            RadioDirectionFinderController ctrl = existingSeat.IsNotNull()
+                ? existingSeat.GetComponent<RadioDirectionFinderController>()
+                : null;
+            if (ctrl.IsNotNull())
+                ctrl.AttachReceiverRig(rig);
+            Debug.Log("[RadioNav][DF] Recovered missing T3PLLa38 rig on retry.");
+        }
+
+        private static void RetryInstallCompassOnly(
+            Transform radioRoom,
+            T3PLLa38Rig rig,
+            T3StubCutoutBoxes boxes)
+        {
+            FunkpeilCompassRig compassRig = FunkpeilCompassRig.Install(radioRoom, boxes, rig.FrontSignZ);
+            if (compassRig != null)
+            {
+                rig.AttachCompassRig(compassRig);
+                Debug.Log("[RadioNav][Funkpeil] Recovered missing desk compass rig on retry.");
+            }
+            else if (WarnOnce.ShouldLog("RadioDirectionFinderInstaller.CompassRetryFailed"))
+            {
+                Debug.LogWarning("[RadioNav][Funkpeil] Desk compass rig unavailable; will keep retrying.");
+            }
         }
 
         private static bool HasCurrentSeat(Transform stool)
         {
             Transform existingSeat = stool.Find(SeatObjectName);
-            return existingSeat.IsNotNull() && existingSeat.GetComponent<RadioDirectionFinderController>().IsNotNull();
+            if (existingSeat == null)
+                return false;
+            if (!existingSeat.gameObject.activeInHierarchy)
+                return false;
+            RadioDirectionFinderController ctrl = existingSeat.GetComponent<RadioDirectionFinderController>();
+            if (ctrl == null)
+                return false;
+            return ctrl.IsSeatReady;
         }
 
-        private static void InstallOnStool(Transform radioRoom, Transform stool)
+        private static void TryBuildReceiverAndCompass(
+            Transform radioRoom,
+            out T3PLLa38Rig receiverRig,
+            out T3StubCutoutBoxes boxes,
+            out bool boxesResolved)
+        {
+            if (radioRoom.name == "Radio.")
+            {
+                boxesResolved = TryComputeTypeIIPlacement(radioRoom, out boxes);
+                receiverRig = boxesResolved ? InstallRigAndCompassFromBoxes(radioRoom, boxes) : null;
+                return;
+            }
+
+            BoxCollider t3Collider = FindT3PllCollider(radioRoom);
+            boxes = default(T3StubCutoutBoxes);
+            boxesResolved = false;
+            receiverRig = null;
+
+            GameObject prefab;
+            Shader stubShader;
+            if (!t3Collider.IsNotNull() || !T3PLLa38AssetLoader.TryLoadAssets(out prefab, out stubShader))
+                return;
+
+            if (!RadioDFStubRemover.Apply(radioRoom, t3Collider, stubShader, out boxes))
+                return;
+
+            ConfigureTypeIXCompassPlacement(radioRoom, ref boxes);
+            boxesResolved = true;
+            receiverRig = InstallRigAndCompassFromBoxes(radioRoom, boxes);
+        }
+
+        private static void ConfigureTypeIXCompassPlacement(Transform radioRoom, ref T3StubCutoutBoxes boxes)
+        {
+            Transform visualRoom = RadioDFStubRemover.FindTypeIXVisualRoom(radioRoom);
+            Transform repeater = radioRoom.Find("Gyrocompass Repeater Radio Room");
+            if (visualRoom == null || repeater == null)
+                return;
+
+            Vector3 seat = radioRoom.InverseTransformPoint(repeater.position);
+            // The tabletop lip is 32 mm above the original repeater pivot.
+            boxes.HasDeskPosition = true;
+            boxes.DeskX = seat.x;
+            boxes.DeskY = seat.y + 0.032f;
+            boxes.DeskZ = seat.z;
+            boxes.DeskCompassScale = 0.70f;
+        }
+
+        private static bool TryComputeTypeIIPlacement(Transform mount, out T3StubCutoutBoxes boxes)
+        {
+            boxes = default(T3StubCutoutBoxes);
+            Transform radioMesh = mount.Find("Radio");
+            MeshFilter filter = radioMesh != null ? radioMesh.GetComponent<MeshFilter>() : null;
+            if (filter == null || filter.sharedMesh == null)
+                return false;
+
+            Bounds bounds = filter.sharedMesh.bounds;
+            Vector3 center = mount.InverseTransformPoint(radioMesh.TransformPoint(bounds.center));
+            // Shared IIA/IID table. Use the open span of the long wing,
+            // next to the radio stool and clear of the corner cupboard.
+            Vector3 desk = mount.InverseTransformPoint(mount.parent.TransformPoint(
+                new Vector3(-1.620f, -1.442f, -1.95f)));
+            boxes.OrigCenterX = boxes.MountX = center.x;
+            boxes.OrigCenterY = center.y;
+            boxes.OrigCenterZ = boxes.MountZ = center.z;
+            boxes.MountY = desk.y + 0.002f;
+            boxes.MountScale = 0.92f;
+            boxes.HasDeskPosition = true;
+            boxes.DeskX = desk.x;
+            boxes.DeskY = desk.y + 0.010f;
+            boxes.DeskZ = desk.z;
+            boxes.DeskCompassScale = 0.66f;
+            return true;
+        }
+
+        private static T3PLLa38Rig InstallRigAndCompassFromBoxes(Transform radioRoom, T3StubCutoutBoxes boxes)
+        {
+            T3PLLa38Rig receiverRig = T3PLLa38Rig.Install(radioRoom, boxes);
+            if (receiverRig != null)
+            {
+                FunkpeilCompassRig compassRig = FunkpeilCompassRig.Install(radioRoom, boxes, receiverRig.FrontSignZ);
+                receiverRig.AttachCompassRig(compassRig);
+            }
+            return receiverRig;
+        }
+
+        private static void InstallOnStool(
+            Transform radioRoom,
+            Transform stool,
+            RadioDFSeatInstallMode installMode,
+            ref T3PLLa38Rig receiverRig,
+            ref T3StubCutoutBoxes boxes,
+            ref bool boxesResolved)
         {
             EnsureReflectionFields();
             DestroyStaleChildren(radioRoom, stool);
 
-            BoxCollider t3Collider = FindT3PllCollider(radioRoom);
-            RadioDFPosedAnchor pose = ComputePoseForRadioRoom(radioRoom, stool);
-
-            T3StubCutoutBoxes boxes = default(T3StubCutoutBoxes);
-            GameObject prefab;
-            Shader stubShader;
-            T3PLLa38Rig receiverRig = null;
-            if (t3Collider != null && T3PLLa38AssetLoader.TryLoadAssets(out prefab, out stubShader))
-            {
-                if (RadioDFStubRemover.Apply(radioRoom, t3Collider, stubShader, out boxes))
-                    receiverRig = T3PLLa38Rig.Install(radioRoom, boxes);
-            }
+            RadioDFPosedAnchor pose = ComputePoseForRadioRoom(
+                radioRoom,
+                stool,
+                boxes,
+                installMode != RadioDFSeatInstallMode.FullBuildFromCollider);
+            EnsureReceiverAndCompassForSeat(radioRoom, installMode, ref receiverRig, ref boxes, ref boxesResolved);
 
             Transform camAnchor = CreateChildTransform(radioRoom, CamAnchorName,
                 new Vector3(pose.EyeX, pose.EyeY, pose.EyeZ), Quaternion.identity);
@@ -160,6 +484,7 @@ namespace UBOAT.Mods.RadioNavigation
             Transform animOrigin = CreateAnimOrigin(radioRoom, stool, pose);
 
             GameObject seatGo = new GameObject(SeatObjectName);
+            seatGo.hideFlags |= HideFlags.DontSaveInBuild;
             seatGo.layer = InteriorLayer;
             seatGo.transform.SetParent(stool, false);
             seatGo.transform.localPosition = Vector3.zero;
@@ -178,6 +503,32 @@ namespace UBOAT.Mods.RadioNavigation
             Debug.Log("[RadioNav][DF] Installed seated direction finder station on Radio Room/Stool" + (receiverRig != null ? " with T3PLLa38 rig" : ""));
         }
 
+        private static void EnsureReceiverAndCompassForSeat(
+            Transform radioRoom,
+            RadioDFSeatInstallMode installMode,
+            ref T3PLLa38Rig receiverRig,
+            ref T3StubCutoutBoxes boxes,
+            ref bool boxesResolved)
+        {
+            switch (installMode)
+            {
+                case RadioDFSeatInstallMode.ReuseExistingRigAndSavedBoxes:
+                    boxesResolved = true;
+                    if (receiverRig == null)
+                        return;
+                    if (!receiverRig.HasCompassRig)
+                        RetryInstallCompassOnly(radioRoom, receiverRig, boxes);
+                    return;
+                case RadioDFSeatInstallMode.RebuildRigFromSavedBoxes:
+                    boxesResolved = true;
+                    receiverRig = InstallRigAndCompassFromBoxes(radioRoom, boxes);
+                    return;
+                default:
+                    TryBuildReceiverAndCompass(radioRoom, out receiverRig, out boxes, out boxesResolved);
+                    return;
+            }
+        }
+
         private static void DestroyStaleChildren(Transform radioRoom, Transform stool)
         {
             DestroyChildIfExists(stool, SeatObjectName);
@@ -186,19 +537,40 @@ namespace UBOAT.Mods.RadioNavigation
             DestroyChildIfExists(radioRoom, DofAnchorName);
         }
 
-        private static void DestroyChildIfExists(Transform parent, string name)
+        private static void RemoveLegacySaveObjects(Transform radioRoom, Transform stool)
         {
-            Transform child = parent.Find(name);
-            if (child.IsNull())
+            DestroyChildIfExists(stool, SeatObjectName, true);
+            DestroyChildIfExists(stool, AnimOriginName, true);
+            DestroyChildIfExists(radioRoom, CamAnchorName, true);
+            DestroyChildIfExists(radioRoom, DofAnchorName, true);
+            DestroyChildIfExists(radioRoom, T3PLLa38Rig.RigObjectName, true);
+            DestroyChildIfExists(radioRoom, FunkpeilCompassRig.RigObjectName, true);
+        }
+
+        private static void DestroyChildIfExists(Transform parent, string name, bool legacyOnly = false)
+        {
+            if (parent == null)
                 return;
 
-            child.gameObject.SetActive(false);
-            Object.Destroy(child.gameObject);
+            for (int i = parent.childCount - 1; i >= 0; i--)
+            {
+                Transform child = parent.GetChild(i);
+                if (child == null)
+                    continue;
+                if (child.name != name)
+                    continue;
+                if (legacyOnly && (child.gameObject.hideFlags & HideFlags.DontSaveInBuild) != 0)
+                    continue;
+                child.gameObject.SetActive(false);
+                child.name = name + "_Stale";
+                Object.Destroy(child.gameObject);
+            }
         }
 
         private static Transform CreateChildTransform(Transform parent, string name, Vector3 localPos, Quaternion localRot)
         {
             GameObject go = new GameObject(name);
+            go.hideFlags |= HideFlags.DontSaveInBuild;
             go.layer = InteriorLayer;
             go.transform.SetParent(parent, false);
             go.transform.localPosition = localPos;
@@ -208,12 +580,14 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static Transform CreateAnimOrigin(Transform radioRoom, Transform stool, RadioDFPosedAnchor pose)
         {
-            Vector3 lookFlat = new Vector3(pose.TargetX - stool.localPosition.x, 0f, pose.TargetZ - stool.localPosition.z);
+            Vector3 stoolLocal = radioRoom.InverseTransformPoint(stool.position);
+            Vector3 lookFlat = new Vector3(pose.TargetX - stoolLocal.x, 0f, pose.TargetZ - stoolLocal.z);
             Quaternion worldDir = lookFlat.sqrMagnitude > 1e-6f
                 ? radioRoom.rotation * Quaternion.LookRotation(lookFlat.normalized, Vector3.up)
                 : stool.rotation;
 
             GameObject originGo = new GameObject(AnimOriginName);
+            originGo.hideFlags |= HideFlags.DontSaveInBuild;
             originGo.layer = InteriorLayer;
             originGo.transform.SetParent(stool, false);
             originGo.transform.rotation = worldDir;
@@ -299,11 +673,32 @@ namespace UBOAT.Mods.RadioNavigation
             SetFieldValue(selectableAcceptInputField, selectable, true);
         }
 
-        private static RadioDFPosedAnchor ComputePoseForRadioRoom(Transform radioRoom, Transform stool)
+        private static RadioDFPosedAnchor ComputePoseForRadioRoom(
+            Transform radioRoom,
+            Transform stool,
+            T3StubCutoutBoxes savedBoxes,
+            bool useSavedBoxes)
         {
-            BoxCollider t3Collider = FindT3PllCollider(radioRoom);
-            bool hasT3 = t3Collider != null;
-            Vector3 t3Center = hasT3 ? t3Collider.center : Vector3.zero;
+            if (!useSavedBoxes && radioRoom.name == "Radio.")
+                useSavedBoxes = TryComputeTypeIIPlacement(radioRoom, out savedBoxes);
+
+            BoxCollider t3Collider = useSavedBoxes ? null : FindT3PllCollider(radioRoom);
+            Vector3 colCenter = t3Collider != null ? t3Collider.center : Vector3.zero;
+            float t3X;
+            float t3Y;
+            float t3Z;
+            bool hasT3 = RadioDFPoseMath.ResolveT3PoseCenter(
+                useSavedBoxes,
+                savedBoxes.OrigCenterX,
+                savedBoxes.OrigCenterY,
+                savedBoxes.OrigCenterZ,
+                t3Collider != null,
+                colCenter.x,
+                colCenter.y,
+                colCenter.z,
+                out t3X,
+                out t3Y,
+                out t3Z);
 
             Transform clockTr = FindClockTransform(radioRoom);
             bool hasClock = clockTr != null;
@@ -313,10 +708,10 @@ namespace UBOAT.Mods.RadioNavigation
             bool hasRep = repeater != null;
             Vector3 repPos = repeater != null ? radioRoom.InverseTransformPoint(repeater.transform.position) : Vector3.zero;
 
-            Vector3 stoolLocal = stool.localPosition;
+            Vector3 stoolLocal = radioRoom.InverseTransformPoint(stool.position);
             return RadioDFPoseMath.ComputeStationAnchor(
                 stoolLocal.x, stoolLocal.y, stoolLocal.z,
-                hasT3, t3Center.x, t3Center.y, t3Center.z,
+                hasT3, t3X, t3Y, t3Z,
                 hasClock, clockPos.x, clockPos.y, clockPos.z,
                 hasRep, repPos.x, repPos.y, repPos.z);
         }

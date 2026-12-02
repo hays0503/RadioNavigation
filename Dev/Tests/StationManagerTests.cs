@@ -137,5 +137,193 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.Equal(-1, manager.DominantStationIndex);
             Assert.Equal(2, changed);
         }
+
+        [Fact]
+        public void UpdateGains_StowingLoopClearsCarrierAndRaisingItRestoresReception()
+        {
+            var manager = Create();
+            float freq = TwoDistinctSonneFreqs()[0];
+            var state = T3PLLa38DfSnapshot.DefaultOmni;
+
+            manager.UpdateGains(true, freq, 20f, state, null);
+            int stationIndex = manager.DominantStationIndex;
+            Assert.True(stationIndex >= 0);
+            float surfaceGain = manager.Stations[stationIndex].Gain;
+
+            state.LoopSubmergenceLoss01 = 0.75f;
+            manager.UpdateGains(true, freq, 20f, state, null);
+            Assert.Equal(surfaceGain * 0.25f, manager.Stations[stationIndex].Gain, 5);
+
+            state.LoopSubmergenceLoss01 = 1f;
+            manager.UpdateGains(true, freq, 20f, state, null);
+            Assert.Equal(0f, manager.Stations[stationIndex].Gain);
+            Assert.Equal(-1, manager.DominantStationIndex);
+
+            state.LoopSubmergenceLoss01 = 0f;
+            manager.UpdateGains(true, freq, 20f, state, null);
+            Assert.Equal(surfaceGain, manager.Stations[stationIndex].Gain, 5);
+        }
+
+        [Fact]
+        public void UpdateGains_DfPeilen_NullsGainAlongStationBearing()
+        {
+            StationManager manager = Create();
+            manager.UpdatePosition(48.0f, -6.0f);
+            float freq = TwoDistinctSonneFreqs()[0];
+
+            manager.UpdateGains(true, freq, 20f, T3PLLa38DfSnapshot.DefaultOmni, null);
+            int dom = manager.DominantStationIndex;
+            Assert.True(dom >= 0);
+            float omniGain = manager.Stations[dom].Gain;
+            Assert.True(omniGain > 0f);
+
+            float brg = manager.Stations[dom].CurrentBearing;
+            float compDeg = (T3PLLa38DfMath.ComputeTargetTrubung(brg, 1) / 0.35f) * T3PLLa38ControlMath.ReglerPeilenMaxDeg;
+            var alignedPeilen = new T3PLLa38DfSnapshot
+            {
+                RundEmpfangOn = false,
+                SeiteMode = false,
+                ReglerPeilenDeg = compDeg,
+                ReglerSeiteDeg = 60f,
+                CoverAntennaOpen = true,
+                BandIndex = 1,
+                LoopRelativeDeg = brg,
+                ShipCourseDeg = 0f
+            };
+
+            manager.UpdateGains(true, freq, 20f, alignedPeilen, null);
+            Assert.True(manager.Stations[dom].Gain < omniGain * 0.05f, "Aligned Peilen should null station gain");
+        }
+
+        [Fact]
+        public void RdfToAudioPipeline_ProducesAudiblePeilenNullAndSeiteFrontBackContrast()
+        {
+            StationManager manager = Create();
+            manager.UpdatePosition(48.0f, -6.0f);
+            float freq = TwoDistinctSonneFreqs()[0];
+
+            manager.UpdateGains(true, freq, 20f, T3PLLa38DfSnapshot.DefaultOmni, null);
+            int dom = manager.DominantStationIndex;
+            Assert.True(dom >= 0);
+
+            float brg = manager.Stations[dom].CurrentBearing;
+            float compDeg = (T3PLLa38DfMath.ComputeTargetTrubung(brg, 1) / 0.35f) * T3PLLa38ControlMath.ReglerPeilenMaxDeg;
+
+            var engine = new AudioSynthesisEngine(42);
+            engine.SetPowerPathState(1f, 0f, 0f, 0f, 0f);
+            engine.SetBandAtmosphere(1, false);
+            manager.Keyers[dom].LoadConsol(new[] { NavigationElementType.Dash });
+            manager.Keyers[dom].Advance();
+
+            var peilenNull = new T3PLLa38DfSnapshot
+            {
+                RundEmpfangOn = false,
+                SeiteMode = false,
+                ReglerPeilenDeg = compDeg,
+                ReglerSeiteDeg = 60f,
+                CoverAntennaOpen = true,
+                BandIndex = 1,
+                LoopRelativeDeg = brg,
+                ShipCourseDeg = 0f
+            };
+            manager.UpdateGains(true, freq, 20f, peilenNull, null);
+            float[] nullBuf = new float[1024];
+            engine.ProcessAudio(nullBuf, 1, manager.Stations, manager.Keyers, manager.Carriers, true, 1, 1);
+
+            var peilenBroad = peilenNull;
+            peilenBroad.LoopRelativeDeg = T3PLLa38DfMath.Normalize360(brg + 90f);
+            manager.UpdateGains(true, freq, 20f, peilenBroad, null);
+            float[] broadBuf = new float[1024];
+            engine.ProcessAudio(broadBuf, 1, manager.Stations, manager.Keyers, manager.Carriers, true, 1, 1);
+
+            double nullRms = ComputeRms(nullBuf);
+            double broadRms = ComputeRms(broadBuf);
+            Assert.True(broadRms > 0.01 && nullRms < broadRms * 0.10,
+                "Audible DSP output must drop sharply in Peilen null vs broadside");
+
+            // Cardioid (Seite): front bearing vs reciprocal 180 deg must show strong front-to-back audio contrast.
+            float optSeiteDeg = ((T3PLLa38DfMath.ComputeOptimalSeiteScale(1) - 1f) / 19f) * T3PLLa38ControlMath.ReglerSeiteMaxDeg;
+            var seiteFront = new T3PLLa38DfSnapshot
+            {
+                RundEmpfangOn = false,
+                SeiteMode = true,
+                ReglerPeilenDeg = 0f,
+                ReglerSeiteDeg = optSeiteDeg,
+                CoverAntennaOpen = true,
+                BandIndex = 1,
+                LoopRelativeDeg = brg,
+                ShipCourseDeg = 0f
+            };
+            manager.UpdateGains(true, freq, 20f, seiteFront, null);
+            float[] frontBuf = new float[1024];
+            engine.ProcessAudio(frontBuf, 1, manager.Stations, manager.Keyers, manager.Carriers, true, 1, 1);
+
+            var seiteBack = seiteFront;
+            seiteBack.LoopRelativeDeg = T3PLLa38DfMath.Normalize360(brg + 180f);
+            manager.UpdateGains(true, freq, 20f, seiteBack, null);
+            float[] backBuf = new float[1024];
+            engine.ProcessAudio(backBuf, 1, manager.Stations, manager.Keyers, manager.Carriers, true, 1, 1);
+
+            double frontRms = ComputeRms(frontBuf);
+            double backRms = ComputeRms(backBuf);
+            Assert.True(frontRms > backRms * 5.0,
+                "Seite cardioid must produce much stronger audio toward station than 180 deg reciprocal");
+        }
+
+        [Fact]
+        public void BbcDroitwich_200kHz_IsReceivedProducesAudioAndNullsOnPeilen()
+        {
+            StationManager manager = Create();
+            manager.UpdatePosition(54.0f, 3.0f);
+
+            manager.UpdateGains(true, 200f, 20f, T3PLLa38DfSnapshot.DefaultOmni, null);
+            int dom = manager.DominantStationIndex;
+            Assert.Equal(5, dom);
+            Assert.Equal("BBC Droitwich", BeaconData.Stations[dom].Name);
+            Assert.True(manager.Stations[dom].IsBroadcastRdf);
+            float omniGain = manager.Stations[dom].Gain;
+            Assert.True(omniGain > 0.9f);
+
+            float brg = manager.Stations[dom].CurrentBearing;
+            float compDeg = (T3PLLa38DfMath.ComputeTargetTrubung(brg, 1) / 0.35f) * T3PLLa38ControlMath.ReglerPeilenMaxDeg;
+
+            var engine = new AudioSynthesisEngine(7);
+            engine.SetPowerPathState(1f, 0f, 0f, 0f, 0f);
+            engine.SetBandAtmosphere(1, false);
+
+            var peilenNull = new T3PLLa38DfSnapshot
+            {
+                RundEmpfangOn = false,
+                SeiteMode = false,
+                ReglerPeilenDeg = compDeg,
+                ReglerSeiteDeg = 60f,
+                CoverAntennaOpen = true,
+                BandIndex = 1,
+                LoopRelativeDeg = brg,
+                ShipCourseDeg = 0f
+            };
+            manager.UpdateGains(true, 200f, 20f, peilenNull, null);
+            float[] nullBuf = new float[2048];
+            engine.ProcessAudio(nullBuf, 1, manager.Stations, manager.Keyers, manager.Carriers, true, 1, 1);
+
+            var peilenBroad = peilenNull;
+            peilenBroad.LoopRelativeDeg = T3PLLa38DfMath.Normalize360(brg + 90f);
+            manager.UpdateGains(true, 200f, 20f, peilenBroad, null);
+            float[] broadBuf = new float[2048];
+            engine.ProcessAudio(broadBuf, 1, manager.Stations, manager.Keyers, manager.Carriers, true, 1, 1);
+
+            double nullRms = ComputeRms(nullBuf);
+            double broadRms = ComputeRms(broadBuf);
+            Assert.True(broadRms > 0.01 && nullRms < broadRms * 0.10,
+                "BBC 200 kHz broadcast must produce audible signal and drop sharply in Peilen null");
+        }
+
+        private static double ComputeRms(float[] samples)
+        {
+            double sum = 0.0;
+            for (int i = 0; i < samples.Length; i++)
+                sum += samples[i] * samples[i];
+            return Math.Sqrt(sum / samples.Length);
+        }
     }
 }

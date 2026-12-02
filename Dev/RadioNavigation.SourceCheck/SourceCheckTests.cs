@@ -216,15 +216,21 @@ namespace RadioNavigation.SourceCheck
                 $"NEW algorithm found {onlyNew.Count} seeds the OLD one misses (unexpected additions):\n"
                 + string.Join("\n", onlyNew));
 
-            // Arity must match too (generic arity drives stub generic-arity).
-            var newArity = newSeeds.ToDictionary(s => s.Name, s => s.Arity, StringComparer.Ordinal);
-            var oldArity = oldSeeds.ToDictionary(s => s.Name, s => s.Arity, StringComparer.Ordinal);
-            var arityDiff = newArity.Where(kv =>
-                    oldArity.TryGetValue(kv.Key, out var oa) && oa != kv.Value)
-                .Select(kv => $"{kv.Key}: new={kv.Value} old={oldArity[kv.Key]}")
+            // (Name, Arity) set equality preserves dual-arity types (e.g. Resource + Resource<T>).
+            var newPairs = new HashSet<(string Name, int Arity)>(newSeeds);
+            var oldPairs = new HashSet<(string Name, int Arity)>(oldSeeds);
+            var onlyOldPairs = oldPairs.Except(newPairs)
+                .OrderBy(p => p.Name, StringComparer.Ordinal).ThenBy(p => p.Arity)
+                .Select(p => $"{p.Name}`{p.Arity}")
                 .ToList();
-            Assert.True(arityDiff.Count == 0,
-                $"Arity differs for {arityDiff.Count} seeds:\n" + string.Join("\n", arityDiff));
+            var onlyNewPairs = newPairs.Except(oldPairs)
+                .OrderBy(p => p.Name, StringComparer.Ordinal).ThenBy(p => p.Arity)
+                .Select(p => $"{p.Name}`{p.Arity}")
+                .ToList();
+            Assert.True(onlyOldPairs.Count == 0,
+                $"Arity pairs in OLD missing from NEW:\n" + string.Join("\n", onlyOldPairs));
+            Assert.True(onlyNewPairs.Count == 0,
+                $"Arity pairs in NEW missing from OLD:\n" + string.Join("\n", onlyNewPairs));
 
             CleanReferenceCache.SaveSeedQuality("newvsold");
         }
@@ -682,18 +688,6 @@ namespace RadioNavigation.SourceCheck
             if (!station.Contains("RadioNavDiagnostics.IsVerboseLogEnabled"))
                 problems.Add("StationManager bearing report is not gated by RadioNavDiagnostics");
 
-            string story = SourceText("RadioStoryIntegration.cs");
-            if (!story.Contains("RadioNavDiagnostics.IsVerboseLogEnabled"))
-                problems.Add("RadioStoryIntegration decision log is not gated");
-
-            string gateway = SourceText("StoryDecisionGateway.cs");
-            if (!gateway.Contains("RadioNavDiagnostics.IsVerboseLogEnabled"))
-                problems.Add("StoryDecisionGateway stage log is not gated");
-
-            string radio = SourceText("RadioHandler.cs");
-            if (!radio.Contains("RadioNavDiagnostics.IsVerboseLogEnabled"))
-                problems.Add("RadioHandler visibility log is not gated");
-
             string flare = SourceText("LighthouseFlareDriver.cs");
             if (!flare.Contains("frame.verbose && frame.now"))
                 problems.Add("LighthouseFlareDriver over-range log is not verbose-gated");
@@ -813,19 +807,9 @@ namespace RadioNavigation.SourceCheck
         }
 
         /// <summary>
-        /// Harmony patch-slot contract (live 2026-09-03: radio menu missing).
-        /// RadioStoryIntegration.InjectT3PLL38Decision MUST be wired as a
-        /// postfix on RadioStory.ContinueStory, never a prefix:
-        /// (1) the original computes RadioStory.stage from tags at the START
-        /// of its own body (RadioStory.cs:264-284), so a prefix always reads
-        /// the stale stage (0 on a fresh story) and the MainChoices gate can
-        /// never fire on first call;
-        /// (2) base.ContinueStory's ClearDecisions (GenericStory.cs:577) runs
-        /// inside the original, so a prefix injection would be wiped in the
-        /// same call. The full 5-patch wiring matrix is pinned below; any
-        /// slot move changes runtime semantics silently (the preflight gate
-        /// only checks non-null). Handler fragments catch copy-paste wiring
-        /// of the wrong handler into a slot.
+        /// Harmony patch-slot contract: T3BatteryTooltipPatch.AppendT3BatteryInfo
+        /// MUST be wired as a postfix on ResourceGUI.GetTooltipContents, never a prefix.
+        /// Handler fragments catch copy-paste wiring of the wrong handler into a slot.
         /// </summary>
         [Fact]
         public void HarmonyPatchWiring_MatchesDesignContract()
@@ -835,11 +819,7 @@ namespace RadioNavigation.SourceCheck
             // (target name, prefixMustBeNull, postfixMustBeNull, handlerFragment)
             var contract = new[]
             {
-                Tuple.Create("RadioStory.ContinueStory", true, false, "injectT3PLL38"),
-                Tuple.Create("Locale.RetrieveString", false, true, "overrideLocale"),
-                Tuple.Create("Locale.RetrieveString(string,string)", false, true, "overrideLocale"),
-                Tuple.Create("RadioStory.OnDecisionSelected", false, true, "handleDecisions"),
-                Tuple.Create("RadioStory.OnStopped", true, false, "hideOnStop"),
+                Tuple.Create("ResourceGUI.GetTooltipContents", true, false, "appendT3Battery"),
             };
 
             string installerPath = ModCompiler.EnumerateSources()
@@ -877,7 +857,7 @@ namespace RadioNavigation.SourceCheck
                 if (prefixNull != row.Item2)
                     problems.Add($"{loc}: '{row.Item1}' prefix slot must be "
                         + (row.Item2 ? "null" : "wired")
-                        + " — a ContinueStory prefix reads RadioStory.stage before the original computes it from tags");
+                        + " — see HarmonyPatchInstaller design contract");
                 if (postfixNull != row.Item3)
                     problems.Add($"{loc}: '{row.Item1}' postfix slot must be "
                         + (row.Item3 ? "null" : "wired"));
@@ -1242,12 +1222,10 @@ namespace RadioNavigation.SourceCheck
         }
 
         /// <summary>
-        /// Radio power bus gate (SRP): the process-wide on/off + ground state
-        /// (read from the audio thread) must live in RadioPowerBus, not as
-        /// statics on the ToggleHandler MonoBehaviour widget. Pins the type
-        /// with its full public surface, the absence of the state fields in
-        /// ToggleHandler, and that every call site goes through the bus —
-        /// a partial migration (or a creep-back) fails here.
+        /// Radio power bus gate (SRP): the process-wide on/off + ground + tube
+        /// audio state (read from the audio thread) must live in RadioPowerBus.
+        /// Pins the type with its public surface and guards against leftover
+        /// references to the removed 2D ToggleHandler widget.
         /// </summary>
         [Fact]
         public void RadioPowerBus_OwnsRadioState()
@@ -1256,7 +1234,6 @@ namespace RadioNavigation.SourceCheck
 
             var problems = new List<string>();
             TypeDeclarationSyntax bus = null;
-            TypeDeclarationSyntax toggle = null;
             var roots = new List<Tuple<string, CompilationUnitSyntax>>();
             foreach (var path in ModCompiler.EnumerateSources())
             {
@@ -1268,13 +1245,13 @@ namespace RadioNavigation.SourceCheck
                     if (type.Identifier.Text == "RadioPowerBus")
                         bus = type;
                     if (type.Identifier.Text == "ToggleHandler")
-                        toggle = type;
+                        problems.Add("removed 2D type 'ToggleHandler' still exists in Source/");
                 }
             }
 
             if (bus == null)
             {
-                problems.Add("type 'RadioPowerBus' not found in Source/ — radio state regressed into the ToggleHandler widget");
+                problems.Add("type 'RadioPowerBus' not found in Source/");
             }
             else
             {
@@ -1305,24 +1282,6 @@ namespace RadioNavigation.SourceCheck
                 if (!hasReset) problems.Add("RadioPowerBus.Reset public static method not found");
             }
 
-            if (toggle == null)
-            {
-                problems.Add("type 'ToggleHandler' not found in Source/");
-            }
-            else
-            {
-                foreach (var field in toggle.Members.OfType<FieldDeclarationSyntax>())
-                {
-                    if (!field.Modifiers.Any(x => x.IsKind(SyntaxKind.StaticKeyword))) continue;
-                    foreach (var v in field.Declaration.Variables)
-                    {
-                        string name = v.Identifier.Text;
-                        if (name == "isRadioOn" || name == "isInteractable" || name == "groundActive")
-                            problems.Add($"ToggleHandler still declares static '{name}' — radio state crept back into the widget");
-                    }
-                }
-            }
-
             foreach (var root in roots)
             {
                 foreach (var access in root.Item2.DescendantNodes().OfType<MemberAccessExpressionSyntax>())
@@ -1330,8 +1289,7 @@ namespace RadioNavigation.SourceCheck
                     if (!(access.Expression is IdentifierNameSyntax recv)
                         || recv.Identifier.Text != "ToggleHandler") continue;
                     string member = access.Name.Identifier.Text;
-                    if (member == "IsRadioOn" || member == "IsInteractable" || member == "SetGroundActive")
-                        problems.Add($"{Path.GetFileName(root.Item1)}: call site still uses ToggleHandler.{member} instead of RadioPowerBus.{member}");
+                    problems.Add($"{Path.GetFileName(root.Item1)}: call site still uses ToggleHandler.{member} instead of RadioPowerBus");
                 }
             }
 
@@ -2151,10 +2109,8 @@ namespace RadioNavigation.SourceCheck
         /// <summary>
         /// Spinner-scale gate (SRP/dedup): the 140° spinner range mapping
         /// must live in SpinnerScale as the single source of truth (tested
-        /// in SpinnerScaleTests), with SonneController, InformationPanelHandler
-        /// and AudioSynthesisEngine calling it. PanelStateStore keeps its own
-        /// 140f storage-range clamps via PanelPersistenceLogic (persistence
-        /// validation, not mapping). A new inline angle/140f division fails here.
+        /// in SpinnerScaleTests), with SonneController and
+        /// AudioSynthesisEngine calling it. A new inline angle/140f division fails here.
         /// </summary>
         [Fact]
         public void SpinnerScale_OwnsAngleMapping()
@@ -2202,12 +2158,12 @@ namespace RadioNavigation.SourceCheck
             foreach (var root in roots)
             {
                 string file = Path.GetFileName(root.Item1);
-                if (file == "SpinnerScale.cs" || file == "PanelStateStore.cs" || file == "PanelPersistenceLogic.cs") continue;
+                if (file == "SpinnerScale.cs") continue;
                 foreach (var lit in root.Item2.DescendantNodes().OfType<LiteralExpressionSyntax>())
                 {
                     string token = lit.Token.Text;
                     if (token == "140f" || token == "140F" || token == "140.0f" || token == "140.0F")
-                        problems.Add($"{file}: inline 140° literal outside SpinnerScale (PanelStateStore storage clamps excepted) — route through SpinnerScale");
+                        problems.Add($"{file}: inline 140° literal outside SpinnerScale — route through SpinnerScale");
                 }
             }
 
@@ -2219,8 +2175,7 @@ namespace RadioNavigation.SourceCheck
                     .Any(inv => inv.Expression is MemberAccessExpressionSyntax qualified
                         && qualified.Expression is IdentifierNameSyntax recv
                         && recv.Identifier.Text == "SpinnerScale");
-                if ((file == "SonneController.cs" || file == "InformationPanelHandler.cs"
-                        || file == "AudioSynthesisEngine.cs") && !invokes)
+                if ((file == "SonneController.cs" || file == "AudioSynthesisEngine.cs") && !invokes)
                     problems.Add($"{file} never invokes SpinnerScale — the tested mapping is bypassed");
             }
 
@@ -2308,424 +2263,6 @@ namespace RadioNavigation.SourceCheck
 
             Assert.True(problems.Count == 0,
                 $"{problems.Count} position-feed violation(s):\n"
-                + string.Join("\n", problems));
-        }
-
-        /// <summary>
-        /// Pattern-line gate (SRP): the per-station card line + mm:ss
-        /// duration must live in PatternLineFormatter as pure functions
-        /// (tested in PatternLineFormatterTests, InvariantCulture like
-        /// BearingDiagnostics), composed by PanelViewBinder (tested in
-        /// PanelViewBinderTests), with InformationPanelHandler delegating.
-        /// A re-inline of the BFO/ToBoat format fails here.
-        /// </summary>
-        [Fact]
-        public void PatternLine_OwnsLineFormat()
-        {
-            if (!ModCompiler.HasModSource) return;
-
-            var problems = new List<string>();
-            TypeDeclarationSyntax formatter = null;
-            MethodDeclarationSyntax buildRows = null;
-            MethodDeclarationSyntax buildStation = null;
-            TypeDeclarationSyntax panel = null;
-            foreach (var path in ModCompiler.EnumerateSources())
-            {
-                var root = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
-                    File.ReadAllText(path), path: path).GetRoot();
-                foreach (var type in root.DescendantNodes().OfType<TypeDeclarationSyntax>())
-                {
-                    if (type.Identifier.Text == "PatternLineFormatter")
-                        formatter = type;
-                    if (type.Identifier.Text == "PanelViewBinder")
-                    {
-                        buildRows = type.Members.OfType<MethodDeclarationSyntax>()
-                            .FirstOrDefault(m => m.Identifier.Text == "BuildPatternRows");
-                        buildStation = type.Members.OfType<MethodDeclarationSyntax>()
-                            .FirstOrDefault(m => m.Identifier.Text == "BuildStationText");
-                    }
-                    if (type.Identifier.Text == "InformationPanelHandler")
-                    {
-                        panel = type;
-                    }
-                }
-            }
-
-            if (formatter == null)
-            {
-                problems.Add("type 'PatternLineFormatter' not found in Source/ — line format regressed into the panel");
-            }
-            else
-            {
-                bool builds = formatter.Members.OfType<MethodDeclarationSyntax>()
-                    .Any(m => m.Identifier.Text == "BuildLine"
-                        && m.Modifiers.Any(x => x.IsKind(SyntaxKind.PublicKeyword))
-                        && m.Modifiers.Any(x => x.IsKind(SyntaxKind.StaticKeyword))
-                        && m.ParameterList.Parameters.Count == 5);
-                bool formats = formatter.Members.OfType<MethodDeclarationSyntax>()
-                    .Any(m => m.Identifier.Text == "FormatDuration"
-                        && m.Modifiers.Any(x => x.IsKind(SyntaxKind.PublicKeyword))
-                        && m.Modifiers.Any(x => x.IsKind(SyntaxKind.StaticKeyword)));
-                bool suffixes = formatter.Members.OfType<MethodDeclarationSyntax>()
-                    .Any(m => m.Identifier.Text == "StationSuffix"
-                        && m.Modifiers.Any(x => x.IsKind(SyntaxKind.PublicKeyword))
-                        && m.Modifiers.Any(x => x.IsKind(SyntaxKind.StaticKeyword)));
-                if (!builds) problems.Add("PatternLineFormatter.BuildLine(diag, index, domIdx, recvDots, recvDashes) public static entry point not found");
-                if (!formats) problems.Add("PatternLineFormatter.FormatDuration public static method not found");
-                if (!suffixes) problems.Add("PatternLineFormatter.StationSuffix public static method not found");
-            }
-
-            if (buildRows == null)
-            {
-                problems.Add("PanelViewBinder.BuildPatternRows not found — row assembly regressed into the panel");
-            }
-            else
-            {
-                foreach (var lit in buildRows.DescendantNodes().OfType<LiteralExpressionSyntax>())
-                {
-                    string token = lit.Token.Text;
-                    if (token.Contains("BFO:") || token.Contains("ToBoat:"))
-                        problems.Add($"PanelViewBinder.BuildPatternRows still contains {token} — the line format belongs to PatternLineFormatter");
-                }
-
-                bool invokes = buildRows.DescendantNodes()
-                    .OfType<InvocationExpressionSyntax>()
-                    .Any(inv => (inv.Expression is IdentifierNameSyntax bare
-                            && bare.Identifier.Text == "BuildLine")
-                        || (inv.Expression is MemberAccessExpressionSyntax qualified
-                            && qualified.Name is IdentifierNameSyntax qname
-                            && qname.Identifier.Text == "BuildLine"));
-                if (!invokes)
-                    problems.Add("PanelViewBinder.BuildPatternRows never invokes BuildLine — the tested pure function is bypassed");
-            }
-
-            if (buildStation == null)
-            {
-                problems.Add("PanelViewBinder.BuildStationText not found — station text regressed into the panel");
-            }
-            else
-            {
-                bool invokesSuffix = buildStation.DescendantNodes()
-                    .OfType<InvocationExpressionSyntax>()
-                    .Any(inv => (inv.Expression is IdentifierNameSyntax bare
-                            && bare.Identifier.Text == "StationSuffix")
-                        || (inv.Expression is MemberAccessExpressionSyntax qualified
-                            && qualified.Name is IdentifierNameSyntax qname
-                            && qname.Identifier.Text == "StationSuffix"));
-                if (!invokesSuffix)
-                    problems.Add("PanelViewBinder.BuildStationText never invokes StationSuffix — the tested pure function is bypassed");
-            }
-
-            if (panel != null
-                && panel.Members.OfType<MethodDeclarationSyntax>()
-                    .Any(m => m.Identifier.Text == "FormatTime"))
-                problems.Add("InformationPanelHandler still declares FormatTime — use PatternLineFormatter.FormatDuration");
-
-            var stationText = panel?.Members.OfType<MethodDeclarationSyntax>()
-                .FirstOrDefault(m => m.Identifier.Text == "UpdateStationText");
-            if (stationText == null)
-            {
-                problems.Add("InformationPanelHandler.UpdateStationText not found");
-            }
-            else
-            {
-                bool invokesBinder = stationText.DescendantNodes()
-                    .OfType<InvocationExpressionSyntax>()
-                    .Any(inv => (inv.Expression is IdentifierNameSyntax bare
-                            && bare.Identifier.Text == "BuildStationText")
-                        || (inv.Expression is MemberAccessExpressionSyntax qualified
-                            && qualified.Name is IdentifierNameSyntax qname
-                            && qname.Identifier.Text == "BuildStationText"));
-                if (!invokesBinder)
-                    problems.Add("InformationPanelHandler.UpdateStationText never invokes BuildStationText — the tested binder is bypassed");
-            }
-
-            Assert.True(problems.Count == 0,
-                $"{problems.Count} pattern-line violation(s):\n"
-                + string.Join("\n", problems));
-        }
-
-        /// <summary>
-        /// Pattern-rows gate (SRP): the gain-gated row selection must live
-        /// in PatternRowPacker as a pure function (tested in
-        /// PatternRowPackerTests), composed by PanelViewBinder, with
-        /// InformationPanelHandler.UpdatePatterns rendering only. A
-        /// re-inline of the gain filter fails here.
-        /// </summary>
-        [Fact]
-        public void PatternRows_OwnsPacking()
-        {
-            if (!ModCompiler.HasModSource) return;
-
-            var problems = new List<string>();
-            TypeDeclarationSyntax packer = null;
-            MethodDeclarationSyntax binderRows = null;
-            MethodDeclarationSyntax patterns = null;
-            foreach (var path in ModCompiler.EnumerateSources())
-            {
-                var root = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
-                    File.ReadAllText(path), path: path).GetRoot();
-                foreach (var type in root.DescendantNodes().OfType<TypeDeclarationSyntax>())
-                {
-                    if (type.Identifier.Text == "PatternRowPacker")
-                        packer = type;
-                    if (type.Identifier.Text == "PanelViewBinder")
-                        binderRows = type.Members.OfType<MethodDeclarationSyntax>()
-                            .FirstOrDefault(m => m.Identifier.Text == "BuildPatternRows");
-                    if (type.Identifier.Text == "InformationPanelHandler")
-                    {
-                        patterns = type.Members.OfType<MethodDeclarationSyntax>()
-                            .FirstOrDefault(m => m.Identifier.Text == "UpdatePatterns");
-                    }
-                }
-            }
-
-            if (packer == null)
-            {
-                problems.Add("type 'PatternRowPacker' not found in Source/ — row selection regressed into the panel");
-            }
-            else
-            {
-                bool packs = packer.Members.OfType<MethodDeclarationSyntax>()
-                    .Any(m => m.Identifier.Text == "Pack"
-                        && m.Modifiers.Any(x => x.IsKind(SyntaxKind.PublicKeyword))
-                        && m.Modifiers.Any(x => x.IsKind(SyntaxKind.StaticKeyword)));
-                if (!packs) problems.Add("PatternRowPacker.Pack public static entry point not found");
-            }
-
-            if (binderRows == null)
-            {
-                problems.Add("PanelViewBinder.BuildPatternRows not found — row assembly regressed into the panel");
-            }
-            else
-            {
-                bool invokesPack = binderRows.DescendantNodes()
-                    .OfType<InvocationExpressionSyntax>()
-                    .Any(inv => (inv.Expression is IdentifierNameSyntax bare
-                            && bare.Identifier.Text == "Pack")
-                        || (inv.Expression is MemberAccessExpressionSyntax qualified
-                            && qualified.Name is IdentifierNameSyntax qname
-                            && qname.Identifier.Text == "Pack"));
-                if (!invokesPack)
-                    problems.Add("PanelViewBinder.BuildPatternRows never invokes Pack — the tested pure function is bypassed");
-            }
-
-            if (patterns == null)
-            {
-                problems.Add("InformationPanelHandler.UpdatePatterns not found");
-            }
-            else
-            {
-                bool keepsFilter = patterns.DescendantNodes()
-                    .OfType<InvocationExpressionSyntax>()
-                    .Any(inv => (inv.Expression is IdentifierNameSyntax bare
-                            && bare.Identifier.Text == "IsNegligible")
-                        || (inv.Expression is MemberAccessExpressionSyntax qualified
-                            && qualified.Name is IdentifierNameSyntax qname
-                            && qname.Identifier.Text == "IsNegligible"));
-                if (keepsFilter)
-                    problems.Add("InformationPanelHandler.UpdatePatterns still filters by IsNegligible — row selection belongs to PatternRowPacker");
-
-                bool invokesBinder = patterns.DescendantNodes()
-                    .OfType<InvocationExpressionSyntax>()
-                    .Any(inv => (inv.Expression is IdentifierNameSyntax bare
-                            && bare.Identifier.Text == "BuildPatternRows")
-                        || (inv.Expression is MemberAccessExpressionSyntax qualified
-                            && qualified.Name is IdentifierNameSyntax qname
-                            && qname.Identifier.Text == "BuildPatternRows"));
-                if (!invokesBinder)
-                    problems.Add("InformationPanelHandler.UpdatePatterns never invokes BuildPatternRows — the tested binder is bypassed");
-            }
-
-            Assert.True(problems.Count == 0,
-                $"{problems.Count} pattern-rows violation(s):\n"
-                + string.Join("\n", problems));
-        }
-
-        /// <summary>
-        /// Status-lines gate (SRP): the Toggle/Ground/Zone label assembly
-        /// must live in StatusLineText as pure functions (tested in
-        /// StatusLineTextTests), with InformationPanelHandler delegating.
-        /// A re-inline of the literals fails here. (Start() keeps its own
-        /// initial label texts — creation, not update.)
-        /// </summary>
-        [Fact]
-        public void StatusLines_OwnsOneLiners()
-        {
-            if (!ModCompiler.HasModSource) return;
-
-            var problems = new List<string>();
-            TypeDeclarationSyntax text = null;
-            foreach (var path in ModCompiler.EnumerateSources())
-            {
-                var root = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
-                    File.ReadAllText(path), path: path).GetRoot();
-                foreach (var type in root.DescendantNodes().OfType<TypeDeclarationSyntax>())
-                {
-                    if (type.Identifier.Text == "StatusLineText")
-                        text = type;
-                }
-            }
-
-            if (text == null)
-            {
-                problems.Add("type 'StatusLineText' not found in Source/ — label assembly regressed into the panel");
-            }
-            else
-            {
-                foreach (var name in new[] { "Toggle", "Ground", "Zone" })
-                {
-                    bool has = text.Members.OfType<MethodDeclarationSyntax>()
-                        .Any(m => m.Identifier.Text == name
-                            && m.Modifiers.Any(x => x.IsKind(SyntaxKind.PublicKeyword))
-                            && m.Modifiers.Any(x => x.IsKind(SyntaxKind.StaticKeyword)));
-                    if (!has) problems.Add($"StatusLineText.{name} public static method not found");
-                }
-            }
-
-            var expectedCall = new Dictionary<string, string>
-            {
-                { "OnToggleChanged", "Toggle" },
-                { "OnGroundChanged", "Ground" },
-                { "OnZoneChanged", "Zone" },
-            };
-            var expectedLiteral = new Dictionary<string, string>
-            {
-                { "OnToggleChanged", "Toggle: " },
-                { "OnGroundChanged", "Ground: " },
-                { "OnZoneChanged", "Zone: " },
-            };
-            foreach (var kv in expectedCall)
-            {
-                MethodDeclarationSyntax method = null;
-                foreach (var path in ModCompiler.EnumerateSources())
-                {
-                    var root = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
-                        File.ReadAllText(path), path: path).GetRoot();
-                    foreach (var type in root.DescendantNodes().OfType<TypeDeclarationSyntax>())
-                    {
-                        if (type.Identifier.Text != "InformationPanelHandler") continue;
-                        method = type.Members.OfType<MethodDeclarationSyntax>()
-                            .FirstOrDefault(m => m.Identifier.Text == kv.Key);
-                    }
-                }
-                if (method == null)
-                {
-                    problems.Add($"InformationPanelHandler.{kv.Key} not found");
-                    continue;
-                }
-                bool invokes = method.DescendantNodes()
-                    .OfType<InvocationExpressionSyntax>()
-                    .Any(inv => (inv.Expression is IdentifierNameSyntax bare
-                            && bare.Identifier.Text == kv.Value)
-                        || (inv.Expression is MemberAccessExpressionSyntax qualified
-                            && qualified.Name is IdentifierNameSyntax qname
-                            && qname.Identifier.Text == kv.Value));
-                if (!invokes)
-                    problems.Add($"InformationPanelHandler.{kv.Key} never invokes StatusLineText.{kv.Value} — the tested pure function is bypassed");
-                string literal = expectedLiteral[kv.Key];
-                bool inlines = method.DescendantNodes()
-                    .OfType<LiteralExpressionSyntax>()
-                    .Any(lit => lit.Token.Text.Contains(literal.Trim()));
-                if (inlines)
-                    problems.Add($"InformationPanelHandler.{kv.Key} still inlines '{literal.Trim()}' — label assembly belongs to StatusLineText");
-            }
-
-            Assert.True(problems.Count == 0,
-                $"{problems.Count} status-lines violation(s):\n"
-                + string.Join("\n", problems));
-        }
-
-        /// <summary>
-        /// Signal-view gate (SRP): the signal-block state (text + dimmed
-        /// flag) must live in SignalPanelView as a pure function (tested in
-        /// SignalPanelViewTests), composed by PanelViewBinder, with
-        /// InformationPanelHandler.UpdateSignalDisplay applying Text/color
-        /// only. A re-inline of the placeholder fails here.
-        /// </summary>
-        [Fact]
-        public void SignalView_OwnsBlockState()
-        {
-            if (!ModCompiler.HasModSource) return;
-
-            var problems = new List<string>();
-            TypeDeclarationSyntax view = null;
-            MethodDeclarationSyntax binderSignal = null;
-            MethodDeclarationSyntax display = null;
-            foreach (var path in ModCompiler.EnumerateSources())
-            {
-                var root = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
-                    File.ReadAllText(path), path: path).GetRoot();
-                foreach (var type in root.DescendantNodes().OfType<TypeDeclarationSyntax>())
-                {
-                    if (type.Identifier.Text == "SignalPanelView")
-                        view = type;
-                    if (type.Identifier.Text == "PanelViewBinder")
-                        binderSignal = type.Members.OfType<MethodDeclarationSyntax>()
-                            .FirstOrDefault(m => m.Identifier.Text == "BuildSignalView");
-                    if (type.Identifier.Text == "InformationPanelHandler")
-                    {
-                        display = type.Members.OfType<MethodDeclarationSyntax>()
-                            .FirstOrDefault(m => m.Identifier.Text == "UpdateSignalDisplay");
-                    }
-                }
-            }
-
-            if (view == null)
-            {
-                problems.Add("type 'SignalPanelView' not found in Source/ — block state regressed into the panel");
-            }
-            else
-            {
-                bool resolves = view.Members.OfType<MethodDeclarationSyntax>()
-                    .Any(m => m.Identifier.Text == "Resolve"
-                        && m.Modifiers.Any(x => x.IsKind(SyntaxKind.PublicKeyword))
-                        && m.Modifiers.Any(x => x.IsKind(SyntaxKind.StaticKeyword)));
-                if (!resolves) problems.Add("SignalPanelView.Resolve public static entry point not found");
-            }
-
-            if (binderSignal == null)
-            {
-                problems.Add("PanelViewBinder.BuildSignalView not found — block state regressed into the panel");
-            }
-            else
-            {
-                bool invokes = binderSignal.DescendantNodes()
-                    .OfType<InvocationExpressionSyntax>()
-                    .Any(inv => (inv.Expression is IdentifierNameSyntax bare
-                            && bare.Identifier.Text == "Resolve")
-                        || (inv.Expression is MemberAccessExpressionSyntax qualified
-                            && qualified.Name is IdentifierNameSyntax qname
-                            && qname.Identifier.Text == "Resolve"));
-                if (!invokes)
-                    problems.Add("PanelViewBinder.BuildSignalView never invokes Resolve — the tested pure function is bypassed");
-            }
-
-            if (display == null)
-            {
-                problems.Add("InformationPanelHandler.UpdateSignalDisplay not found");
-            }
-            else
-            {
-                bool keepsPlaceholder = display.DescendantNodes()
-                    .OfType<LiteralExpressionSyntax>()
-                    .Any(lit => lit.Token.Text.Contains("--- Signal: "));
-                if (keepsPlaceholder)
-                    problems.Add("InformationPanelHandler.UpdateSignalDisplay still contains the '--- Signal: ' placeholder — block state belongs to SignalPanelView");
-
-                bool invokes = display.DescendantNodes()
-                    .OfType<InvocationExpressionSyntax>()
-                    .Any(inv => (inv.Expression is IdentifierNameSyntax bare
-                            && bare.Identifier.Text == "BuildSignalView")
-                        || (inv.Expression is MemberAccessExpressionSyntax qualified
-                            && qualified.Name is IdentifierNameSyntax qname
-                            && qname.Identifier.Text == "BuildSignalView"));
-                if (!invokes)
-                    problems.Add("InformationPanelHandler.UpdateSignalDisplay never invokes BuildSignalView — the tested binder is bypassed");
-            }
-
-            Assert.True(problems.Count == 0,
-                $"{problems.Count} signal-view violation(s):\n"
                 + string.Join("\n", problems));
         }
 
@@ -3100,197 +2637,6 @@ namespace RadioNavigation.SourceCheck
         }
 
         /// <summary>
-        /// Frequency-text gate (SRP): the frequency/station header lines
-        /// must live in FrequencyPanelText as pure functions (tested in
-        /// FrequencyPanelTextTests), with
-        /// InformationPanelHandler.OnFrequencyChanged delegating. A
-        /// re-inline of the Band lookup fails here.
-        /// </summary>
-        [Fact]
-        public void FrequencyText_OwnsHeaderLines()
-        {
-            if (!ModCompiler.HasModSource) return;
-
-            var problems = new List<string>();
-            TypeDeclarationSyntax text = null;
-            MethodDeclarationSyntax changed = null;
-            foreach (var path in ModCompiler.EnumerateSources())
-            {
-                var root = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
-                    File.ReadAllText(path), path: path).GetRoot();
-                foreach (var type in root.DescendantNodes().OfType<TypeDeclarationSyntax>())
-                {
-                    if (type.Identifier.Text == "FrequencyPanelText")
-                        text = type;
-                    if (type.Identifier.Text == "InformationPanelHandler")
-                    {
-                        changed = type.Members.OfType<MethodDeclarationSyntax>()
-                            .FirstOrDefault(m => m.Identifier.Text == "OnFrequencyChanged");
-                    }
-                }
-            }
-
-            if (text == null)
-            {
-                problems.Add("type 'FrequencyPanelText' not found in Source/ — header lines regressed into the panel");
-            }
-            else
-            {
-                bool freqs = text.Members.OfType<MethodDeclarationSyntax>()
-                    .Any(m => m.Identifier.Text == "FreqLine"
-                        && m.Modifiers.Any(x => x.IsKind(SyntaxKind.PublicKeyword))
-                        && m.Modifiers.Any(x => x.IsKind(SyntaxKind.StaticKeyword)));
-                bool names = text.Members.OfType<MethodDeclarationSyntax>()
-                    .Any(m => m.Identifier.Text == "StationName"
-                        && m.Modifiers.Any(x => x.IsKind(SyntaxKind.PublicKeyword))
-                        && m.Modifiers.Any(x => x.IsKind(SyntaxKind.StaticKeyword)));
-                if (!freqs) problems.Add("FrequencyPanelText.FreqLine public static method not found");
-                if (!names) problems.Add("FrequencyPanelText.StationName public static method not found");
-            }
-
-            if (changed == null)
-            {
-                problems.Add("InformationPanelHandler.OnFrequencyChanged not found");
-            }
-            else
-            {
-                bool keepsBandLookup = changed.DescendantNodes()
-                    .OfType<MemberAccessExpressionSyntax>()
-                    .Any(access => access.Name.Identifier.Text == "Bands");
-                if (keepsBandLookup)
-                    problems.Add("InformationPanelHandler.OnFrequencyChanged still reads DialConfig.Bands — the lookup belongs to FrequencyPanelText");
-
-                foreach (var name in new[] { "FreqLine", "StationName" })
-                {
-                    bool invokes = changed.DescendantNodes()
-                        .OfType<InvocationExpressionSyntax>()
-                        .Any(inv => (inv.Expression is IdentifierNameSyntax bare
-                                && bare.Identifier.Text == name)
-                            || (inv.Expression is MemberAccessExpressionSyntax qualified
-                                && qualified.Name is IdentifierNameSyntax qname
-                                && qname.Identifier.Text == name));
-                    if (!invokes)
-                        problems.Add($"InformationPanelHandler.OnFrequencyChanged never invokes {name} — the tested pure function is bypassed");
-                }
-            }
-
-            Assert.True(problems.Count == 0,
-                $"{problems.Count} frequency-text violation(s):\n"
-                + string.Join("\n", problems));
-        }
-
-        /// <summary>
-        /// Decoded-display gate (SRP): the decoded text selection + log-once
-        /// latch must live in DecodedDisplayTracker (tested in
-        /// DecodedDisplayTrackerTests), composed by PanelViewBinder, with
-        /// InformationPanelHandler.UpdateSignalDisplay delegating text
-        /// selection and keeping only the log-once latch calls. A
-        /// re-inline of the latch field fails here.
-        /// </summary>
-        [Fact]
-        public void DecodedDisplay_OwnsLatch()
-        {
-            if (!ModCompiler.HasModSource) return;
-
-            var problems = new List<string>();
-            TypeDeclarationSyntax tracker = null;
-            TypeDeclarationSyntax panel = null;
-            MethodDeclarationSyntax binderSignal = null;
-            MethodDeclarationSyntax display = null;
-            foreach (var path in ModCompiler.EnumerateSources())
-            {
-                var root = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
-                    File.ReadAllText(path), path: path).GetRoot();
-                foreach (var type in root.DescendantNodes().OfType<TypeDeclarationSyntax>())
-                {
-                    if (type.Identifier.Text == "DecodedDisplayTracker")
-                        tracker = type;
-                    if (type.Identifier.Text == "PanelViewBinder")
-                        binderSignal = type.Members.OfType<MethodDeclarationSyntax>()
-                            .FirstOrDefault(m => m.Identifier.Text == "BuildSignalView");
-                    if (type.Identifier.Text == "InformationPanelHandler")
-                    {
-                        panel = type;
-                        display = type.Members.OfType<MethodDeclarationSyntax>()
-                            .FirstOrDefault(m => m.Identifier.Text == "UpdateSignalDisplay");
-                    }
-                }
-            }
-
-            if (tracker == null)
-            {
-                problems.Add("type 'DecodedDisplayTracker' not found in Source/ — latch regressed into the panel");
-            }
-            else
-            {
-                foreach (var name in new[] { "DisplayText", "ShouldLog", "MarkLogged", "Reset" })
-                {
-                    bool has = tracker.Members.OfType<MethodDeclarationSyntax>()
-                        .Any(m => m.Identifier.Text == name
-                            && m.Modifiers.Any(x => x.IsKind(SyntaxKind.PublicKeyword)));
-                    if (!has) problems.Add($"DecodedDisplayTracker.{name} public method not found");
-                }
-            }
-
-            if (panel != null)
-            {
-                foreach (var field in panel.Members.OfType<FieldDeclarationSyntax>())
-                {
-                    foreach (var v in field.Declaration.Variables)
-                    {
-                        if (v.Identifier.Text == "lastLoggedDecoded")
-                            problems.Add("InformationPanelHandler still declares 'lastLoggedDecoded' — the latch belongs to DecodedDisplayTracker");
-                    }
-                }
-            }
-            else
-            {
-                problems.Add("type 'InformationPanelHandler' not found in Source/");
-            }
-
-            if (binderSignal == null)
-            {
-                problems.Add("PanelViewBinder.BuildSignalView not found — text selection regressed into the panel");
-            }
-            else
-            {
-                bool invokes = binderSignal.DescendantNodes()
-                    .OfType<InvocationExpressionSyntax>()
-                    .Any(inv => (inv.Expression is IdentifierNameSyntax bare
-                            && bare.Identifier.Text == "DisplayText")
-                        || (inv.Expression is MemberAccessExpressionSyntax qualified
-                            && qualified.Name is IdentifierNameSyntax qname
-                            && qname.Identifier.Text == "DisplayText"));
-                if (!invokes)
-                    problems.Add("PanelViewBinder.BuildSignalView never invokes DisplayText — the tested class is bypassed");
-            }
-
-            if (display == null)
-            {
-                problems.Add("InformationPanelHandler.UpdateSignalDisplay not found");
-            }
-            else
-            {
-                foreach (var name in new[] { "BuildSignalView", "ShouldLog" })
-                {
-                    bool invokes = display.DescendantNodes()
-                        .OfType<InvocationExpressionSyntax>()
-                        .Any(inv => (inv.Expression is IdentifierNameSyntax bare
-                                && bare.Identifier.Text == name)
-                            || (inv.Expression is MemberAccessExpressionSyntax qualified
-                                && qualified.Name is IdentifierNameSyntax qname
-                                && qname.Identifier.Text == name));
-                    if (!invokes)
-                        problems.Add($"InformationPanelHandler.UpdateSignalDisplay never invokes {name} — the tested class is bypassed");
-                }
-            }
-
-            Assert.True(problems.Count == 0,
-                $"{problems.Count} decoded-display violation(s):\n"
-                + string.Join("\n", problems));
-        }
-
-        /// <summary>
         /// Reload-lifecycle gate (risk register iter2): cross-scene static
         /// state must be reset on mod reload and DDOL roots Find-guarded.
         /// SceneContentBuilder.EnsureSkyRoots needs an Exists guard per root
@@ -3490,15 +2836,6 @@ namespace RadioNavigation.SourceCheck
             // Type -> (method -> handle that must be null-checked).
             var targets = new Dictionary<string, Dictionary<string, string>>
             {
-                {
-                    "StoryDecisionGateway",
-                    new Dictionary<string, string>
-                    {
-                        { "IsStageMainChoices", "stageField" },
-                        { "CreateDecision", "decisionCtor" },
-                        { "InsertDecision", "insertMethod" },
-                    }
-                },
                 {
                     "ShipControlUIBridge",
                     new Dictionary<string, string>
@@ -5586,9 +4923,9 @@ namespace RadioNavigation.SourceCheck
         }
 
         /// <summary>
-        /// Label gate (SRP slice RadioLocale): locale override flows
-        /// RadioStoryIntegration.OverrideLocaleKey -&gt; RadioLocale.MatchesLocaleKey /
-        /// GetLocalizedLabel -&gt; GetLabel. A re-inline of the table fails here.
+        /// Label gate (SRP slice RadioLocale): localized labels flow through
+        /// T3BatteryTooltipPatch / RadioDirectionFinderController ->
+        /// RadioLocale.GetCurrentLanguage and RadioLocale.GetLocalizedLabel -> GetLabel.
         /// </summary>
         [Fact]
         public void RadioLocale_OwnsLabels()
@@ -5597,26 +4934,21 @@ namespace RadioNavigation.SourceCheck
 
             var problems = new List<string>();
             var roots = ParseAllSources();
-            var integration = FindSourceType(roots, "RadioStoryIntegration");
             var locale = FindSourceType(roots, "RadioLocale");
-            if (integration == null)
-                problems.Add("type 'RadioStoryIntegration' not found in Source/");
+            var tooltipPatch = FindSourceType(roots, "T3BatteryTooltipPatch");
+            if (tooltipPatch == null)
+                problems.Add("type 'T3BatteryTooltipPatch' not found in Source/");
             else
             {
-                var over = FindMethod(integration, "OverrideLocaleKey");
-                if (over == null)
-                    problems.Add("RadioStoryIntegration.OverrideLocaleKey not found");
-                else
-                {
-                    if (!InvokesName(over, "MatchesLocaleKey"))
-                        problems.Add("RadioStoryIntegration.OverrideLocaleKey never invokes RadioLocale.MatchesLocaleKey — key match regressed into the facade");
-                    if (!InvokesName(over, "GetLocalizedLabel"))
-                        problems.Add("RadioStoryIntegration.OverrideLocaleKey never invokes RadioLocale.GetLocalizedLabel — labels regressed into the facade");
-                }
+                var append = FindMethod(tooltipPatch, "AppendT3BatteryInfo");
+                if (append == null)
+                    problems.Add("T3BatteryTooltipPatch.AppendT3BatteryInfo not found");
+                else if (!InvokesName(append, "GetCurrentLanguage"))
+                    problems.Add("T3BatteryTooltipPatch.AppendT3BatteryInfo never invokes RadioLocale.GetCurrentLanguage");
             }
             if (locale == null)
             {
-                problems.Add("type 'RadioLocale' not found in Source/ — labels regressed into the facade");
+                problems.Add("type 'RadioLocale' not found in Source/ — labels regressed");
             }
             else
             {

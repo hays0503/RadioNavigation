@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
+using DWS.Common.Characters;
 using DWS.Common.InjectionFramework;
 using DWS.Common.Resources;
+using DWS.Common.Tweening;
 using UBOAT.Game.Core.Data;
 using UBOAT.Game.Core.Input;
 using UBOAT.Game.Scene;
@@ -11,6 +14,7 @@ using UBOAT.Game.Scene.Characters;
 using UBOAT.Game.Scene.Characters.Actions;
 using UBOAT.Game.Scene.Characters.Activators;
 using UBOAT.Game.Scene.Characters.Navigation;
+using UBOAT.Game.Scene.Interactions;
 using UBOAT.Game.Scene.Selectables;
 using UBOAT.Game.UI;
 using UnityEngine;
@@ -18,6 +22,40 @@ using GameMainCamera = UBOAT.Game.Scene.Camera.MainCamera;
 
 namespace UBOAT.Mods.RadioNavigation
 {
+    internal sealed class RadioDFCameraAnchorGuard : MonoBehaviour
+    {
+        private RadioDirectionFinderController owner;
+
+        internal void Bind(RadioDirectionFinderController targetOwner)
+        {
+            owner = targetOwner;
+        }
+
+        internal void Detach()
+        {
+            owner = null;
+        }
+
+        public void OnDisable()
+        {
+            NotifyOwner();
+        }
+
+        public void OnDestroy()
+        {
+            NotifyOwner();
+        }
+
+        private void NotifyOwner()
+        {
+            RadioDirectionFinderController target = owner;
+            owner = null;
+            if (target == null)
+                return;
+            target.HandleCameraAnchorLost();
+        }
+    }
+
     /// <summary>
     /// External camera controller backing the seated radio direction finder station.
     /// Keeps cursor hidden for free mouse-look around the radio corner and exits cleanly on Esc.
@@ -46,6 +84,7 @@ namespace UBOAT.Mods.RadioNavigation
         private float restoredFovDeg = RadioDFPoseMath.MaxZoomFovDeg;
         private bool hasRestoredFov;
         private bool isSeated;
+        private bool pendingHandoffRestore;
         private bool rmbLooking;
         private T3ControlKind hoveredKind;
         private T3ControlKind activeDragKind;
@@ -55,6 +94,17 @@ namespace UBOAT.Mods.RadioNavigation
         private UnityEngine.UI.Text tooltipLabel;
         private GameUI.Mode previousUiMode;
         private readonly RaycastHit[] rayHits = new RaycastHit[24];
+        private RadioDFCrewVisibility<PlayableCharacter, Renderer> crewVisibility;
+        private GenericCameraController activeController;
+        private PlayableCharacter activeOperator;
+        private float crewPollTimer;
+        private Vector3 lastValidDofTarget;
+        private FloatTween activeCameraTween;
+        private RadioDFCameraAnchorGuard anchorGuard;
+        private readonly GamePlayerPositionProvider positionProvider = new GamePlayerPositionProvider();
+        private readonly HeldKeyEdge plotKeyEdge = new HeldKeyEdge();
+        private float hotkeyFeedbackTimer;
+        private string hotkeyFeedbackText;
 
         private const int InteriorLayerMask = 1 << 23;
 
@@ -65,12 +115,68 @@ namespace UBOAT.Mods.RadioNavigation
 
         public Vector3 DOFTarget
         {
-            get { return dofTargetAnchor.IsNotNull() ? dofTargetAnchor.position : transform.position; }
+            get
+            {
+                if (!this.IsNotNull())
+                    return lastValidDofTarget;
+
+                bool hasAnchor = dofTargetAnchor.IsNotNull();
+                Vector3 anchorPos = hasAnchor ? dofTargetAnchor.position : Vector3.zero;
+                Vector3 selfPos = transform.position;
+                float outX, outY, outZ;
+                float lx = lastValidDofTarget.x;
+                float ly = lastValidDofTarget.y;
+                float lz = lastValidDofTarget.z;
+                RadioDFStationExitPolicy.ResolveSafeDofTarget(
+                    hasAnchor, anchorPos.x, anchorPos.y, anchorPos.z,
+                    true, selfPos.x, selfPos.y, selfPos.z,
+                    ref lx, ref ly, ref lz,
+                    out outX, out outY, out outZ);
+                lastValidDofTarget = new Vector3(lx, ly, lz);
+                return new Vector3(outX, outY, outZ);
+            }
         }
 
         public bool Interior
         {
             get { return true; }
+        }
+
+        internal bool HasReceiverRig
+        {
+            get { return receiverRig.IsNotNull(); }
+        }
+
+        private bool IsAnchorActiveInHierarchy()
+        {
+            if (cameraAnchor == null)
+                return false;
+            return cameraAnchor.gameObject.activeInHierarchy;
+        }
+
+        internal bool HasCameraAnchor
+        {
+            get
+            {
+                return RadioDFPoseMath.IsCameraAnchorUsable(cameraAnchor != null, IsAnchorActiveInHierarchy());
+            }
+        }
+
+        internal bool IsSeatReady
+        {
+            get
+            {
+                if (!this.IsNotNull())
+                    return false;
+                return RadioDFPoseMath.IsSeatUsable(true, isActiveAndEnabled, cameraAnchor != null, IsAnchorActiveInHierarchy());
+            }
+        }
+
+        internal static bool IsKnownDfExternalProxy(object externalController)
+        {
+            if (externalController == null || proxyType == null)
+                return false;
+            return externalController.GetType() == proxyType;
         }
 
         internal object ExternalControllerProxy
@@ -85,27 +191,92 @@ namespace UBOAT.Mods.RadioNavigation
 
         internal void Configure(Transform camAnchor, Transform dofAnchor, Quaternion initialLocalRotation, T3PLLa38Rig rig)
         {
+            DetachAnchorGuard();
             cameraAnchor = camAnchor;
             dofTargetAnchor = dofAnchor;
             baseLocalRotation = initialLocalRotation;
             receiverRig = rig;
+            AttachAnchorGuard(camAnchor);
+            CacheCurrentDofTarget();
+        }
+
+        private void AttachAnchorGuard(Transform camAnchor)
+        {
+            if (camAnchor == null)
+                return;
+            RadioDFCameraAnchorGuard guard = camAnchor.gameObject.GetComponent<RadioDFCameraAnchorGuard>();
+            if (guard == null)
+            {
+                anchorGuard = camAnchor.gameObject.AddComponent<RadioDFCameraAnchorGuard>();
+                anchorGuard.Bind(this);
+                return;
+            }
+            guard.Bind(this);
+            anchorGuard = guard;
+        }
+
+        private void EnsureAnchorGuardBound()
+        {
+            if (cameraAnchor == null)
+                return;
+            if (anchorGuard == null)
+            {
+                AttachAnchorGuard(cameraAnchor);
+                return;
+            }
+            anchorGuard.Bind(this);
+        }
+
+        private void DetachAnchorGuard()
+        {
+            if (anchorGuard == null)
+                return;
+            anchorGuard.Detach();
+            anchorGuard = null;
+        }
+
+        internal void AttachReceiverRig(T3PLLa38Rig rig)
+        {
+            receiverRig = rig;
+            if (!isSeated || rig == null)
+                return;
+            rig.SetCollidersEnabled(true);
         }
 
         public bool CanBeUsedByCharacter(PlayableCharacter character)
         {
-            return character.IsNotNull();
+            return character.IsNotNull() && IsSeatReady;
         }
 
         public void StartController(GenericCameraController controller)
         {
+            Transform anchor = cameraAnchor;
+            if (!IsSeatReady || anchor == null)
+            {
+                PlayableCharacter pendingChar = controller != null ? controller.Character : null;
+                RadioDFStationExitPolicy.AbortEntryWithSafeCameraPose(
+                    CacheCurrentDofTarget,
+                    () => DetachCameraTargetForTeardown(controller),
+                    () => RadioDirectionFinderInstaller.ScheduleDeferredCameraExit(externalProxy, controller, pendingChar));
+                return;
+            }
+
+            RadioDirectionFinderInstaller.ClearDeferredCameraExit();
+            EnsureCrewVisibility();
+            CacheCurrentDofTarget();
             cachedMainCamera = ResolveRaycastCamera(controller);
             EnsureLookAxes();
             yawDeg = 0f;
             pitchDeg = 0f;
             isSeated = true;
+            pendingHandoffRestore = false;
             rmbLooking = false;
+            plotKeyEdge.Synchronize(Input.GetKey(KeyCode.P));
             hoveredKind = T3ControlKind.None;
             activeDragKind = T3ControlKind.None;
+            activeController = controller;
+            activeOperator = controller != null ? controller.Character : null;
+            crewPollTimer = 0.25f;
 
             UnityEngine.Camera fovCam = ResolvePrimaryCamera(controller);
             hasRestoredFov = fovCam != null;
@@ -114,19 +285,44 @@ namespace UBOAT.Mods.RadioNavigation
             currentFovDeg = targetFovDeg;
             WriteCameraFov(controller);
 
-            if (cameraAnchor != null)
-                cameraAnchor.localRotation = baseLocalRotation;
+            anchor.localRotation = baseLocalRotation;
+            EnsureAnchorGuardBound();
             receiverRig?.SetCollidersEnabled(true);
+            RefreshObstructingCrew();
+            DetachCameraTargetForTeardown(controller);
 
             GameUI gameUI = GetService<GameUI>();
-            if (gameUI != null)
+            RecordPreviousUiMode(gameUI);
+            RadioDFStationExitPolicy.EnterStationWithUiGuard(
+                () => RestoreGameUiMode(gameUI, GameUI.Mode.DeviceManualMode),
+                LogUiEntryError,
+                () => CompleteStationCameraEntry(controller));
+        }
+
+        private void RecordPreviousUiMode(GameUI gameUI)
+        {
+            if (gameUI == null)
+                return;
+            if (gameUI.CurrentMode != GameUI.Mode.DeviceManualMode
+                && gameUI.CurrentMode != GameUI.Mode.FullscreenUI
+                && gameUI.CurrentMode != GameUI.Mode.FullscreenHighBarUI)
             {
-                if (gameUI.CurrentMode != GameUI.Mode.DeviceManualMode
-                    && gameUI.CurrentMode != GameUI.Mode.FullscreenUI
-                    && gameUI.CurrentMode != GameUI.Mode.FullscreenHighBarUI)
-                    previousUiMode = gameUI.CurrentMode;
-                gameUI.SetMode(GameUI.Mode.DeviceManualMode);
+                previousUiMode = gameUI.CurrentMode;
             }
+        }
+
+        private static void LogUiEntryError(Exception ex)
+        {
+            if (ex == null)
+                return;
+            Debug.LogWarning("[RadioNav][DF] GameUI.SetMode(DeviceManualMode) failed during entry: " + ex.Message);
+        }
+
+        private void CompleteStationCameraEntry(GenericCameraController controller)
+        {
+            Transform anchor = cameraAnchor;
+            if (!isSeated || !IsSeatReady || anchor == null)
+                return;
 
             CursorManager cursorManager = GetService<CursorManager>();
             cursorManager?.AddCursorVisibilityFlag(this);
@@ -135,16 +331,75 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
 
             controller.DisplayCharacter = false;
-            if (cameraAnchor != null)
-                controller.TweenCameraTo(cameraAnchor, 0.35f);
+            AbortActiveCameraTween();
+            activeCameraTween = controller.TweenCameraTo(anchor, 0.35f);
+        }
+
+        public void Update()
+        {
+            CheckPendingHandoffRestoreFallback();
+            if (ShouldExitUnexpectedly(activeController))
+                HandleCameraAnchorLost();
+        }
+
+        private void CheckPendingHandoffRestoreFallback()
+        {
+            if (isSeated || !pendingHandoffRestore)
+                return;
+
+            GameMainCamera mainCam = ResolveMainCamera(activeController);
+            if (!IsProxyOwningGenericCamera(mainCam, externalProxy))
+            {
+                pendingHandoffRestore = false;
+                hasRestoredFov = false;
+                return;
+            }
+
+            GenericCameraController genericCtrl = ResolveGenericController(mainCam, activeController);
+            if (!IsControllerEnabled(genericCtrl))
+                CompleteDeferredHandoffRestore(genericCtrl);
+        }
+
+        private static GenericCameraController ResolveGenericController(
+            GameMainCamera mainCam,
+            GenericCameraController fallbackController)
+        {
+            if (mainCam != null)
+            {
+                GenericCameraController fromCam = mainCam.GenericController;
+                if (fromCam != null)
+                    return fromCam;
+            }
+            return fallbackController;
+        }
+
+        internal void HandleCameraAnchorLost()
+        {
+            if (!isSeated)
+                return;
+            ExitStationState(activeController, true, true);
         }
 
         public void UpdateController(GenericCameraController controller)
         {
-            if (cameraAnchor == null || controller == null)
+            if (!isSeated || !this.IsNotNull() || controller == null)
                 return;
+            if (ShouldExitUnexpectedly(controller))
+            {
+                ExitStationState(controller, true, true);
+                return;
+            }
+
+            CacheCurrentDofTarget();
 
             controller.MainCamera?.DisruptZoom();
+
+            crewPollTimer -= Time.unscaledDeltaTime;
+            if (crewPollTimer <= 0f)
+            {
+                crewPollTimer = 0.25f;
+                RefreshObstructingCrew();
+            }
 
             UpdateLookMode();
             float scroll = Input.GetAxis("Mouse ScrollWheel");
@@ -159,8 +414,20 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
             }
 
+            if (hotkeyFeedbackTimer > 0f)
+            {
+                hotkeyFeedbackTimer -= Time.unscaledDeltaTime;
+                if (hotkeyFeedbackTimer <= 0f)
+                {
+                    hotkeyFeedbackTimer = 0f;
+                    hotkeyFeedbackText = null;
+                }
+            }
+
             HandleControlInteraction(controller);
-            if (hoveredKind == T3ControlKind.None
+            HandleChartPlotHotkey(controller);
+            RadioBearingLopMapLines.Shared.TryFlushPending();
+            if ((hoveredKind == T3ControlKind.None || T3PLLa38ControlMath.GetTubeIndex(hoveredKind) >= 0)
                 && activeDragKind == T3ControlKind.None
                 && !controller.IsFullInterfaceVisible)
             {
@@ -246,9 +513,86 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
             }
 
-            cursorManager?.SetHoverCursor();
+            int hoveredTube = T3PLLa38ControlMath.GetTubeIndex(hoveredKind);
+            if (hoveredTube >= 0 && !receiverRig.IsTubeFaulty(hoveredTube))
+                cursorManager?.SetDefaultCursor();
+            else
+                cursorManager?.SetHoverCursor();
 
             ProcessHoveredInput();
+        }
+
+        private void HandleChartPlotHotkey(GenericCameraController controller)
+        {
+            bool pDown = Input.GetKey(KeyCode.P);
+            if (controller.IsFullInterfaceVisible || receiverRig == null)
+            {
+                plotKeyEdge.Synchronize(pDown);
+                return;
+            }
+            if (!plotKeyEdge.Advance(pDown))
+                return;
+            if (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)
+                || Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt))
+                return;
+
+            bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+            ExecutePlotBearingAction(shift);
+        }
+
+        public string ExecutePlotBearingAction(bool clear)
+        {
+            if (receiverRig == null)
+                return null;
+
+            string lang = ResolveCurrentLanguage();
+            if (clear)
+            {
+                int cleared = RadioBearingLopMapLines.Shared.ClearAll();
+                receiverRig.PlayPlotFeedbackSound();
+                string msg = RadioBearingLopPlot.FormatClearedFeedback(cleared, lang);
+                ShowHotkeyFeedback(msg);
+                return msg;
+            }
+
+            float lat, lon;
+            DateTime utc = GameTimeResolver.GetUtcNow();
+            string beaconName = ResolveAudibleBeaconName();
+            RadioBearingLopSegment plotted;
+            if (!positionProvider.TryGetPosition(out lat, out lon)
+                || !RadioBearingLopMapLines.Shared.TryPlot(
+                    lat, lon, receiverRig.CurrentTrueBearingDeg,
+                    receiverRig.CurrentFrequencyKHz, receiverRig.BandIndex, utc, beaconName, out plotted))
+            {
+                string unavailable = RadioBearingLopPlot.FormatUnavailableFeedback(lang);
+                ShowHotkeyFeedback(unavailable);
+                return unavailable;
+            }
+
+            receiverRig.PlayPlotFeedbackSound();
+            string feedback = RadioBearingLopPlot.FormatPlottedFeedback(
+                plotted.TrueBearingDeg, plotted.FrequencyKHz, plotted.BandIndex, plotted.BeaconName, lang);
+            ShowHotkeyFeedback(feedback);
+            return feedback;
+        }
+
+        private string ResolveAudibleBeaconName()
+        {
+            if (receiverRig?.PowerOn != true)
+                return null;
+            SonneController sonne = SonneController.Instance;
+            if (sonne == null)
+                return null;
+            int idx = sonne.DominantStationIndex;
+            if (idx < 0 || idx >= BeaconData.Stations.Length)
+                return null;
+            return BeaconData.Stations[idx].Name;
+        }
+
+        private void ShowHotkeyFeedback(string message)
+        {
+            hotkeyFeedbackText = message;
+            hotkeyFeedbackTimer = 3.0f;
         }
 
         private void StepWheelZoom(float scroll)
@@ -329,7 +673,10 @@ namespace UBOAT.Mods.RadioNavigation
             float delta = (curX - lastMouseX) / Mathf.Max(400f, Screen.height);
             lastMouseX = curX;
             if (Mathf.Abs(delta) > 0.0001f)
-                receiverRig.AdjustContinuous(activeDragKind, delta * 1.8f);
+            {
+                float speedMul = ReadModifierSpeedMultiplier();
+                receiverRig.AdjustContinuous(activeDragKind, delta * 1.8f * speedMul, false);
+            }
         }
 
         private void ProcessHoveredInput()
@@ -351,29 +698,30 @@ namespace UBOAT.Mods.RadioNavigation
             if (Mathf.Abs(scroll) > 0.001f)
             {
                 if (T3PLLa38ControlMath.IsContinuousControl(hoveredKind))
-                    receiverRig.AdjustContinuous(hoveredKind, scroll * 0.45f);
+                {
+                    float speedMul = ReadModifierSpeedMultiplier();
+                    receiverRig.AdjustContinuous(hoveredKind, scroll * 0.45f * speedMul, true);
+                }
                 else
+                {
                     receiverRig.ClickOrStepControl(hoveredKind, scroll > 0f ? 1 : -1);
+                }
             }
+        }
+
+        private static float ReadModifierSpeedMultiplier()
+        {
+            bool ctrl = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+            bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+            return T3PLLa38DfMath.ComputeInputSpeedMultiplier(ctrl, shift);
         }
 
         private void UpdateControllerTooltip()
         {
-            if (!isSeated || rmbLooking || receiverRig == null)
-            {
-                HideTooltip();
-                return;
-            }
-
-            T3ControlKind shown = activeDragKind != T3ControlKind.None ? activeDragKind : hoveredKind;
-            if (shown == T3ControlKind.None)
-            {
-                HideTooltip();
-                return;
-            }
-
-            string text = receiverRig.FormatReadout(shown, ResolveCurrentLanguage());
-            if (string.IsNullOrEmpty(text))
+            string text;
+            Color textColor;
+            bool centered;
+            if (!TryResolveTooltipContent(out text, out textColor, out centered))
             {
                 HideTooltip();
                 return;
@@ -381,13 +729,47 @@ namespace UBOAT.Mods.RadioNavigation
 
             EnsureTooltipUi();
             tooltipLabel.text = text;
-            float w = Mathf.Clamp(tooltipLabel.preferredWidth + 20f, 120f, 460f);
+            tooltipLabel.color = textColor;
+            float w = Mathf.Clamp(tooltipLabel.preferredWidth + 20f, 120f, 560f);
             tooltipBox.sizeDelta = new Vector2(w, 28f);
-            float x = Mathf.Clamp(Input.mousePosition.x + 18f, 8f, Screen.width - w - 8f);
-            float y = Mathf.Clamp(Input.mousePosition.y - 36f, 8f, Screen.height - 36f);
-            tooltipBox.position = new Vector3(x, y, 0f);
+            tooltipBox.position = ComputeTooltipScreenPos(w, centered);
             if (!tooltipCanvas.enabled)
                 tooltipCanvas.enabled = true;
+        }
+
+        private bool TryResolveTooltipContent(out string text, out Color textColor, out bool centered)
+        {
+            text = null;
+            textColor = new Color(1f, 0.94f, 0.78f);
+            centered = false;
+            if (!isSeated || rmbLooking || receiverRig == null)
+                return false;
+
+            T3ControlKind shown = activeDragKind != T3ControlKind.None ? activeDragKind : hoveredKind;
+            if (shown == T3ControlKind.None)
+            {
+                if (hotkeyFeedbackTimer <= 0f || string.IsNullOrEmpty(hotkeyFeedbackText))
+                    return false;
+                text = hotkeyFeedbackText;
+                centered = true;
+                return true;
+            }
+
+            text = receiverRig.FormatReadout(shown, ResolveCurrentLanguage());
+            if (string.IsNullOrEmpty(text))
+                return false;
+            if (shown == T3ControlKind.GroundPost && !receiverRig.IsGroundConnected)
+                textColor = new Color(1f, 0.45f, 0.35f);
+            return true;
+        }
+
+        private static Vector3 ComputeTooltipScreenPos(float width, bool centered)
+        {
+            if (centered)
+                return new Vector3(Mathf.Clamp((Screen.width - width) * 0.5f, 8f, Screen.width - width - 8f), 84f, 0f);
+            float x = Mathf.Clamp(Input.mousePosition.x + 18f, 8f, Screen.width - width - 8f);
+            float y = Mathf.Clamp(Input.mousePosition.y - 36f, 8f, Screen.height - 36f);
+            return new Vector3(x, y, 0f);
         }
 
         private static string ResolveCurrentLanguage()
@@ -447,21 +829,179 @@ namespace UBOAT.Mods.RadioNavigation
             return true;
         }
 
+        internal void LeaveBeforeSaving()
+        {
+            if (!isSeated)
+                return;
+
+            // The game also serializes the camera and the crew's action queue.
+            // Both can reference the runtime-only station and slot while seated.
+            GenericCameraController controller = activeController;
+            PlayableCharacter character = ResolveExitingCharacter(controller, IsStillOurExternalController(controller));
+            bool exited = TryForceExitGameCamera(externalProxy, controller, character, false, false);
+            if (!exited)
+                throw new InvalidOperationException("[RadioNav][DF Save] Cannot release the radio station before saving.");
+            ExitStationState(controller, false, true);
+        }
+
         public void StopController(GenericCameraController controller, CameraModeDescriptor nextModeDescriptor)
         {
-            isSeated = false;
+            ExitStationState(controller ?? activeController, false, nextModeDescriptor.Mode != CameraMode.FPP);
+        }
+
+        public void OnDisable()
+        {
+            CheckPendingHandoffRestoreFallback();
+            ExitStationState(activeController, true, true);
+        }
+
+        public void OnDestroy()
+        {
+            DetachAnchorGuard();
+            CheckPendingHandoffRestoreFallback();
+            ExitStationState(activeController, true, true);
+        }
+
+        private void ExitStationState(GenericCameraController controller, bool fromTeardown, bool stopCharacterAction)
+        {
+            CacheCurrentDofTarget();
+            crewVisibility?.RestoreAll();
+            if (!isSeated)
+            {
+                if (RadioDFStationExitPolicy.ShouldCompleteDeferredHandoffOnStop(isSeated, fromTeardown, pendingHandoffRestore))
+                    CompleteDeferredHandoffRestore(controller);
+                activeOperator = null;
+                activeController = null;
+                return;
+            }
+
+            bool ownsGenericSession = IsStillOurExternalController(controller);
+            PlayableCharacter character = ResolveExitingCharacter(controller, ownsGenericSession);
+            if (fromTeardown)
+            {
+                object ownedProxy = externalProxy;
+                RadioDFStationExitPolicy.HandleIndependentAnchorLoss(
+                    ref isSeated,
+                    () => DetachCameraTargetForTeardown(controller),
+                    () => ResetSeatedStateForExit(controller, true),
+                    () => TryForceExitGameCamera(ownedProxy, controller, character, true),
+                    () => RadioDirectionFinderInstaller.ScheduleDeferredCameraExit(
+                        ownedProxy,
+                        controller,
+                        character,
+                        () => CompletePendingHandoffRestoreIfStillNeeded(controller)));
+            }
+            else
+            {
+                isSeated = false;
+                ResetSeatedStateForExit(controller, false);
+                AbortActiveCameraTween();
+                if (stopCharacterAction && IsSittingAtDfAction(character))
+                    TryStopCharacterAction(character);
+            }
+
+            activeOperator = null;
+            activeController = null;
+        }
+
+        private PlayableCharacter ResolveExitingCharacter(GenericCameraController controller, bool ownsGenericSession)
+        {
+            if (ownsGenericSession && controller != null)
+            {
+                PlayableCharacter ctrlChar = controller.Character;
+                if (ctrlChar != null)
+                    return ctrlChar;
+            }
+            return activeOperator;
+        }
+
+        private void ResetSeatedStateForExit(GenericCameraController controller, bool fromTeardown)
+        {
             rmbLooking = false;
             hoveredKind = T3ControlKind.None;
             activeDragKind = T3ControlKind.None;
             HideTooltip();
+            receiverRig?.SetCollidersEnabled(false);
+
+            RestoreSharedCameraAndUiOnExit(controller, fromTeardown);
+
+            if (cameraAnchor != null)
+                cameraAnchor.localRotation = baseLocalRotation;
+        }
+
+        private void RestoreSharedCameraAndUiOnExit(GenericCameraController controller, bool fromTeardown)
+        {
+            GameMainCamera mainCam = ResolveMainCamera(controller);
+            bool inGeneric = IsMainCameraInGenericMode(mainCam);
+            bool isOurs = IsStillOurExternalController(controller);
+            bool healthyTransitionAway = IsHealthyTransitionAwayFromProxy(mainCam, externalProxy);
+
+            pendingHandoffRestore = RadioDFStationExitPolicy.ShouldDeferSharedRestoreToHandoff(
+                fromTeardown,
+                inGeneric,
+                isOurs,
+                healthyTransitionAway);
+
+            bool restoreSharedCamera = RadioDFStationExitPolicy.ShouldRestoreCameraFovOnExit(
+                fromTeardown,
+                inGeneric,
+                isOurs);
+
+            if (hasRestoredFov)
+            {
+                if (restoreSharedCamera)
+                    SetCameraFov(controller, restoredFovDeg);
+                hasRestoredFov = false;
+            }
+
+            CursorManager cursorManager = GetService<CursorManager>();
+            if (cursorManager != null)
+            {
+                if (restoreSharedCamera)
+                    cursorManager.SetDefaultCursor();
+                cursorManager.RemoveCursorVisibilityFlag(this);
+            }
+
+            GameUI gameUI = GetService<GameUI>();
+            if (gameUI != null)
+            {
+                bool restoreUi = RadioDFStationExitPolicy.ShouldRestoreGameUiOnExit(
+                    fromTeardown,
+                    inGeneric,
+                    isOurs,
+                    gameUI.CurrentMode == GameUI.Mode.DeviceManualMode);
+                if (restoreUi)
+                {
+                    GameUI.Mode restoreUiMode = previousUiMode;
+                    TryRunCameraStep(() => RestoreGameUiMode(gameUI, restoreUiMode), "GameUI.SetMode", true);
+                }
+            }
+        }
+
+        private void CompletePendingHandoffRestoreIfStillNeeded(GenericCameraController controller)
+        {
+            if (!pendingHandoffRestore)
+                return;
+            CompleteDeferredHandoffRestore(controller);
+        }
+
+        private void CompleteDeferredHandoffRestore(GenericCameraController controller)
+        {
+            pendingHandoffRestore = false;
+
+            GameMainCamera mainCam = ResolveMainCamera(controller);
+            GenericCameraController genericCtrl = ResolveGenericController(mainCam, controller);
+            if (genericCtrl != null)
+            {
+                if (!genericCtrl.Enabled)
+                    RadioDFStopControllerPatch.CompleteAbortedGenericCleanup(genericCtrl);
+            }
 
             if (hasRestoredFov)
             {
                 SetCameraFov(controller, restoredFovDeg);
                 hasRestoredFov = false;
             }
-
-            receiverRig?.SetCollidersEnabled(false);
 
             CursorManager cursorManager = GetService<CursorManager>();
             if (cursorManager != null)
@@ -471,17 +1011,436 @@ namespace UBOAT.Mods.RadioNavigation
             }
 
             GameUI gameUI = GetService<GameUI>();
-            gameUI?.SetMode(previousUiMode);
+            if (gameUI != null)
+            {
+                GameUI.Mode restoreUiMode = previousUiMode;
+                TryRunCameraStep(() => RestoreGameUiMode(gameUI, restoreUiMode), "GameUI.SetMode", true);
+            }
+        }
 
-            if (cameraAnchor != null)
-                cameraAnchor.localRotation = baseLocalRotation;
+        private bool ShouldExitUnexpectedly(GenericCameraController controller)
+        {
+            GameMainCamera mainCam = ResolveMainCamera(controller);
+            return RadioDFStationExitPolicy.ShouldTriggerUnexpectedControllerExit(
+                isSeated,
+                HasCameraAnchor,
+                controller != null,
+                IsControllerEnabled(controller),
+                IsMainCameraInGenericMode(mainCam),
+                IsStillOurExternalController(controller));
+        }
 
-            if (nextModeDescriptor.Mode == CameraMode.FPP)
+        private static bool IsControllerEnabled(GenericCameraController controller)
+        {
+            if (controller == null)
+                return false;
+            return controller.Enabled;
+        }
+
+        private bool IsStillOurExternalController(GenericCameraController controller)
+        {
+            if (controller == null)
+                return false;
+            if (externalProxy == null)
+                return false;
+            return ReferenceEquals(controller.ExternalController, externalProxy);
+        }
+
+        internal static bool IsProxyOwningGenericCamera(GameMainCamera mainCam, object expectedExternalProxy)
+        {
+            if (mainCam == null)
+                return false;
+            if (expectedExternalProxy == null)
+                return false;
+            GenericCameraController genericCtrl = mainCam.GenericController;
+            if (genericCtrl == null)
+                return false;
+            CameraModeDescriptor currentDesc = mainCam.CurrentModeDescriptor;
+            bool inGeneric = currentDesc.Mode == CameraMode.Generic;
+            object activeExt = (object)currentDesc.ExternalController ?? genericCtrl.ExternalController;
+            bool isOurs = ReferenceEquals(activeExt, expectedExternalProxy);
+            return RadioDFStationExitPolicy.IsOwnedGenericSessionActive(inGeneric, isOurs);
+        }
+
+        internal static bool IsHealthyTransitionAwayFromProxy(GameMainCamera mainCam, object expectedExternalProxy)
+        {
+            if (mainCam == null)
+                return false;
+            if (expectedExternalProxy == null)
+                return false;
+            GenericCameraController genericCtrl = mainCam.GenericController;
+            bool ctrlEnabled = IsControllerEnabled(genericCtrl);
+            CameraModeDescriptor targetDesc = mainCam.TransitionTargetModeDescriptor;
+            bool targetIsGeneric = targetDesc.Mode == CameraMode.Generic;
+            bool targetIsOurs = ReferenceEquals(targetDesc.ExternalController, expectedExternalProxy);
+            return RadioDFStationExitPolicy.IsHealthyTransitionAwayFromProxy(
+                mainCam.IsInTransition,
+                ctrlEnabled,
+                targetIsGeneric,
+                targetIsOurs);
+        }
+
+        private static GameMainCamera ResolveMainCamera(GenericCameraController controller)
+        {
+            if (controller != null)
+            {
+                GameMainCamera fromCtrl = controller.MainCamera;
+                if (fromCtrl != null)
+                    return fromCtrl;
+            }
+            return GameMainCamera.Instance;
+        }
+
+        private static void RestoreGameUiMode(GameUI gameUI, GameUI.Mode mode)
+        {
+            if (gameUI == null)
+                return;
+            gameUI.SetMode(mode);
+        }
+
+        private void AbortActiveCameraTween()
+        {
+            if (activeCameraTween != null)
+            {
+                activeCameraTween.Abort();
+                activeCameraTween = null;
+            }
+        }
+
+        private void DetachCameraTargetForTeardown(GenericCameraController controller)
+        {
+            RadioDFStationExitPolicy.DetachCameraTargetForTeardown(
+                AbortActiveCameraTween,
+                () => TryRunCameraStep(() => SnapshotCameraPoseForDetach(controller), "MoveCameraTo(pose)", true),
+                () => TryRunCameraStep(() => ClearCameraTransformTarget(controller), "MoveCameraTo(null)", true));
+        }
+
+        private void SnapshotCameraPoseForDetach(GenericCameraController controller)
+        {
+            if (controller == null)
+                return;
+            if (!IsStillOurExternalController(controller))
+                return;
+            Vector3 pos;
+            Quaternion rot;
+            ResolveSafeFallbackCameraPose(controller, out pos, out rot);
+            controller.MoveCameraTo(pos, rot);
+        }
+
+        private void ResolveSafeFallbackCameraPose(GenericCameraController controller, out Vector3 pos, out Quaternion rot)
+        {
+            GameMainCamera mainCam = ResolveMainCamera(controller);
+            if (mainCam != null)
+            {
+                Transform camTr = mainCam.transform;
+                pos = camTr.position;
+                rot = camTr.rotation;
+                if (RadioDFPoseMath.IsFinitePose(pos.x, pos.y, pos.z, rot.x, rot.y, rot.z, rot.w))
+                    return;
+            }
+
+            if (this.IsNotNull())
+            {
+                pos = transform.position;
+                rot = transform.rotation;
+                if (RadioDFPoseMath.IsFinitePose(pos.x, pos.y, pos.z, rot.x, rot.y, rot.z, rot.w))
+                    return;
+            }
+
+            pos = Vector3.zero;
+            rot = Quaternion.identity;
+        }
+
+        private void ClearCameraTransformTarget(GenericCameraController controller)
+        {
+            if (controller == null)
+                return;
+            if (!IsStillOurExternalController(controller))
+                return;
+            controller.MoveCameraTo((Transform)null);
+        }
+
+        private void CacheCurrentDofTarget()
+        {
+            if (this.IsNotNull())
+                lastValidDofTarget = DOFTarget;
+        }
+
+        internal static bool TryForceExitGameCamera(
+            object expectedExternalProxy,
+            GenericCameraController controller,
+            PlayableCharacter character,
+            bool logDeferredWarning = true,
+            bool allowYieldToTransition = true)
+        {
+            GameMainCamera mainCam = ResolveMainCamera(controller);
+            GenericCameraController genericCtrl = ResolveGenericController(mainCam, controller);
+            bool ownsGeneric = IsProxyOwningGenericCamera(mainCam, expectedExternalProxy);
+            bool ctrlEnabled = IsControllerEnabled(genericCtrl);
+            bool needPostReplayFppDescriptors = ownsGeneric
+                && !ctrlEnabled
+                && RadioDFStopControllerPatch.ShouldRestoreEnteredFromMapFppDescriptors(genericCtrl);
+            if (ownsGeneric && !ctrlEnabled)
+                RadioDFStopControllerPatch.CompleteAbortedGenericCleanup(genericCtrl);
+
+            bool healthyTransitionAway = allowYieldToTransition
+                && ownsGeneric
+                && IsHealthyTransitionAwayFromProxy(mainCam, expectedExternalProxy);
+            bool canRestoreDisplay = ownsGeneric && ctrlEnabled;
+            bool hasChar = character != null;
+
+            bool exited = RadioDFStationExitPolicy.ForceExitOrYieldToTransition(
+                healthyTransitionAway,
+                canRestoreDisplay,
+                () => TryRunCameraStep(() => RestoreDisplayCharacter(genericCtrl), "DisplayCharacter", logDeferredWarning),
+                () => IsProxyOwningGenericCamera(mainCam, expectedExternalProxy),
+                hasChar,
+                () => TryRunCameraStep(() => TryReplayPendingTargetMode(mainCam, expectedExternalProxy), "ReplayPendingTargetMode", logDeferredWarning),
+                () => TryRunCameraStep(() => TrySetFppMode(mainCam, character), "SetFPPController", logDeferredWarning),
+                () => TryRunCameraStep(() => TrySetSectionViewMode(mainCam), "SetMode(SectionView)", logDeferredWarning),
+                () => TryRunCameraStep(() => TrySetFallbackDescriptor(mainCam), "SetMode(Fallback)", logDeferredWarning),
+                () => TryRunCameraStep(() => TrySetFreeFlyMode(mainCam), "SetMode(FreeFly)", logDeferredWarning),
+                () => IsSittingAtDfAction(character),
+                () => TryRunCameraStep(() => TryStopCharacterAction(character), "StopCurrentAction", logDeferredWarning));
+
+            RadioDFStationExitPolicy.ApplyPostExitDescriptorsIfNeeded(
+                exited,
+                needPostReplayFppDescriptors,
+                () => TryRunCameraStep(
+                    () => RadioDFStopControllerPatch.ApplyEnteredFromMapFppDescriptors(mainCam),
+                    "EnteredFromMapDescriptors",
+                    logDeferredWarning));
+
+            if (!exited && logDeferredWarning && !healthyTransitionAway)
+                Debug.LogWarning("[RadioNav][DF] Camera remained in Generic mode during teardown; scheduled deferred exit retry.");
+            return exited;
+        }
+
+        private static void TryReplayPendingTargetMode(GameMainCamera mainCam, object expectedExternalProxy)
+        {
+            if (mainCam == null)
                 return;
 
-            PlayableCharacter character = controller != null ? controller.Character : null;
-            if (character?.Action is SitAtDirectionFinderAction)
-                character.StopCurrentAction();
+            CameraModeDescriptor targetDesc = mainCam.TransitionTargetModeDescriptor;
+            bool validTarget = IsValidReplayTargetDescriptor(targetDesc, expectedExternalProxy);
+            bool targetIsGeneric = targetDesc.Mode == CameraMode.Generic;
+            bool targetIsOurs = ReferenceEquals(targetDesc.ExternalController, expectedExternalProxy);
+            if (!RadioDFStationExitPolicy.ShouldReplayPendingTargetMode(
+                    mainCam.IsInTransition, validTarget, targetIsGeneric, targetIsOurs))
+            {
+                return;
+            }
+
+            if (targetDesc.Mode == CameraMode.FPP)
+            {
+                bool stopCurrentAction = RadioDFStopControllerPatch.ReadPendingFppStopCurrentActionFlag(mainCam);
+                mainCam.SetFPPController(targetDesc.Character, CameraTransitionType.Instant, stopCurrentAction);
+                return;
+            }
+
+            mainCam.SetMode(targetDesc, CameraTransitionType.Instant);
+        }
+
+        private static bool IsValidReplayTargetDescriptor(CameraModeDescriptor targetDesc, object expectedExternalProxy)
+        {
+            switch (targetDesc.Mode)
+            {
+                case CameraMode.Map:
+                case CameraMode.SectionView:
+                case CameraMode.FreeFly:
+                case CameraMode.Dialogue:
+                case CameraMode.FPP:
+                case CameraMode.TPP:
+                    return true;
+                case CameraMode.Generic:
+                    return IsValidForeignGenericTarget(targetDesc, expectedExternalProxy);
+                default:
+                    return false;
+            }
+        }
+
+        private static bool IsValidForeignGenericTarget(CameraModeDescriptor targetDesc, object expectedExternalProxy)
+        {
+            if (targetDesc.ExternalController == null || targetDesc.Character == null)
+                return false;
+            return !ReferenceEquals(targetDesc.ExternalController, expectedExternalProxy);
+        }
+
+        private static void TryRunCameraStep(Action step, string stepName, bool logAlways)
+        {
+            try
+            {
+                step?.Invoke();
+            }
+            catch (Exception ex)
+            {
+                if (logAlways || WarnOnce.ShouldLog("RadioDirectionFinderController.ExitStep." + stepName))
+                    Debug.LogWarning("[RadioNav][DF] " + stepName + " failed during exit: " + ex.Message);
+            }
+        }
+
+        private static void RestoreDisplayCharacter(GenericCameraController controller)
+        {
+            if (controller == null)
+                return;
+            if (controller.Enabled)
+                controller.DisplayCharacter = true;
+        }
+
+        private static bool IsMainCameraInGenericMode(GameMainCamera mainCam)
+        {
+            if (mainCam == null)
+                return false;
+            return mainCam.CurrentMode == CameraMode.Generic;
+        }
+
+        private static void TrySetFppMode(GameMainCamera mainCam, PlayableCharacter character)
+        {
+            if (mainCam == null || character == null)
+                return;
+            mainCam.SetFPPController(character, CameraTransitionType.Instant, true);
+        }
+
+        private static void TrySetSectionViewMode(GameMainCamera mainCam)
+        {
+            if (mainCam == null)
+                return;
+            mainCam.SetMode(CameraMode.SectionView, CameraTransitionType.Instant);
+        }
+
+        private static void TrySetFallbackDescriptor(GameMainCamera mainCam)
+        {
+            if (mainCam == null)
+                return;
+            CameraModeDescriptor fb = mainCam.FallbackModeDescriptor;
+            if (fb.Mode != CameraMode.Generic)
+                mainCam.SetMode(fb, CameraTransitionType.Instant);
+        }
+
+        private static void TrySetFreeFlyMode(GameMainCamera mainCam)
+        {
+            if (mainCam == null)
+                return;
+            if (mainCam.CurrentMode == CameraMode.Generic)
+                mainCam.SetMode(CameraMode.FreeFly, CameraTransitionType.Instant);
+        }
+
+        private static bool IsSittingAtDfAction(PlayableCharacter character)
+        {
+            if (character == null)
+                return false;
+            return character.Action is SitAtDirectionFinderAction;
+        }
+
+        private static void TryStopCharacterAction(PlayableCharacter character)
+        {
+            if (character == null)
+                return;
+            character.StopCurrentAction();
+        }
+
+        private void EnsureCrewVisibility()
+        {
+            if (crewVisibility != null)
+                return;
+            crewVisibility = new RadioDFCrewVisibility<PlayableCharacter, Renderer>(
+                IsCharacterAlive,
+                IsRendererAlive,
+                CollectCharacterRenderers,
+                GetRendererEnabled,
+                SetRendererEnabled,
+                SubscribeCharacterRenderers,
+                UnsubscribeCharacterRenderers);
+        }
+
+        private void RefreshObstructingCrew()
+        {
+            if (cameraAnchor == null)
+                return;
+
+            EnsureCrewVisibility();
+            Vector3 camPos = cameraAnchor.position;
+            Transform radioRoom = cameraAnchor.parent;
+            crewVisibility.Prune(activeOperator, ch => IsCrewObstructing(ch, camPos, radioRoom, true));
+
+            PlayerCrew crew = GetService<PlayerCrew>();
+            PlayableCharacter[] chars = crew?.Characters;
+            if (!crew.IsNotNull() || chars == null)
+                return;
+
+            HideNewlyObstructingCrew(chars, camPos, radioRoom);
+        }
+
+        private void HideNewlyObstructingCrew(PlayableCharacter[] chars, Vector3 camPos, Transform radioRoom)
+        {
+            for (int i = 0; i < chars.Length; i++)
+            {
+                PlayableCharacter ch = chars[i];
+                if (!ch.IsNotNull()
+                    || ReferenceEquals(ch, activeOperator)
+                    || crewVisibility.IsHidden(ch)
+                    || !IsCrewObstructing(ch, camPos, radioRoom, false))
+                    continue;
+
+                crewVisibility.HideCharacter(ch);
+            }
+        }
+
+        private static bool IsCrewObstructing(
+            PlayableCharacter ch,
+            Vector3 camPos,
+            Transform radioRoom,
+            bool currentlyHidden)
+        {
+            InteractableSlot slot = ch.InteractableSlot;
+            bool occupiesRadioSlot = slot.IsNotNull() && radioRoom != null && slot.transform.IsChildOf(radioRoom);
+            Vector3 charPos = ch.transform.position;
+            return RadioDFPoseMath.ShouldHideObstructingCrew(
+                camPos.x, camPos.y, camPos.z,
+                charPos.x, charPos.y, charPos.z,
+                occupiesRadioSlot, currentlyHidden);
+        }
+
+        private void OnHiddenCharacterRenderersChanged(Character changed)
+        {
+            if (changed is PlayableCharacter pc && pc.IsNotNull())
+                crewVisibility?.HandleRenderersChanged(pc);
+        }
+
+        private static bool IsCharacterAlive(PlayableCharacter ch)
+        {
+            return ch.IsNotNull();
+        }
+
+        private static bool IsRendererAlive(Renderer r)
+        {
+            return r.IsNotNull();
+        }
+
+        private static void CollectCharacterRenderers(PlayableCharacter ch, List<Renderer> buffer)
+        {
+            ch.GetComponentsInChildren(true, buffer);
+        }
+
+        private static bool GetRendererEnabled(Renderer r)
+        {
+            return r.enabled;
+        }
+
+        private static void SetRendererEnabled(Renderer r, bool enabledState)
+        {
+            r.enabled = enabledState;
+        }
+
+        private void SubscribeCharacterRenderers(PlayableCharacter ch)
+        {
+            ch.RenderersChanged -= OnHiddenCharacterRenderersChanged;
+            ch.RenderersChanged += OnHiddenCharacterRenderersChanged;
+        }
+
+        private void UnsubscribeCharacterRenderers(PlayableCharacter ch)
+        {
+            ch.RenderersChanged -= OnHiddenCharacterRenderersChanged;
         }
 
         private void EnsureLookAxes()

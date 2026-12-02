@@ -45,7 +45,7 @@ namespace RadioNavigation.SourceCheck
                 .Select(p => CSharpSyntaxTree.ParseText(File.ReadAllText(p), options: ModCompiler.GameParityParseOptions, path: p))
                 .ToList();
 
-            var seeds = new Dictionary<string, int>(StringComparer.Ordinal);
+            var seeds = new HashSet<(string Name, int Arity)>();
 
             // Obfuscation renames/removes some game types the mod uses (e.g.
             // GenericCameraController, Periscope), so a semantic pass against the
@@ -59,10 +59,10 @@ namespace RadioNavigation.SourceCheck
             {
                 foreach (var node in tree.GetRoot().DescendantNodes())
                 {
-                    if (node is IdentifierNameSyntax idn && sourceTypeNames.Contains(idn.Identifier.Text) && !seeds.ContainsKey(idn.Identifier.Text)) seeds[idn.Identifier.Text] = 0;
-
+                    if (node is IdentifierNameSyntax idn && sourceTypeNames.Contains(idn.Identifier.Text))
+                        seeds.Add((idn.Identifier.Text, 0));
                     else if (node is GenericNameSyntax gn && sourceTypeNames.Contains(gn.Identifier.Text))
-                    { int arity = gn.TypeArgumentList.Arguments.Count; if (!seeds.TryGetValue(gn.Identifier.Text, out int existing) || arity > existing) seeds[gn.Identifier.Text] = arity; }
+                        seeds.Add((gn.Identifier.Text, gn.TypeArgumentList.Arguments.Count));
                 }
             }
 
@@ -73,6 +73,7 @@ namespace RadioNavigation.SourceCheck
             // current seeds, and add every resolved member type as a seed. Iterate to a
             // fixed point so deep chains (A.B.C.D) are fully covered.
             var memberIndex = BuildMemberIndex();
+            var seedNames = new HashSet<string>(seeds.Select(s => s.Name), StringComparer.Ordinal);
             var changed = true;
             while (changed)
             {
@@ -86,7 +87,7 @@ namespace RadioNavigation.SourceCheck
                         if (segments.Count < 2) continue;
                         // Try every seed as the chain root; a seed whose first member
                         // matches starts a valid walk.
-                        foreach (var seedName in seeds.Keys.ToList())
+                        foreach (var seedName in seedNames.ToList())
                         {
                             var curType = seedName;
                             for (int i = 1; i < segments.Count; i++)
@@ -94,9 +95,9 @@ namespace RadioNavigation.SourceCheck
                                 var mtype = ResolveMemberType(memberIndex, curType, segments[i]);
                                 if (mtype.Length == 0)
                                     break;
-                                if (sourceTypeNames.Contains(mtype) && !seeds.ContainsKey(mtype))
+                                if (sourceTypeNames.Contains(mtype) && seedNames.Add(mtype))
                                 {
-                                    seeds[mtype] = 0;
+                                    seeds.Add((mtype, 0));
                                     changed = true;
                                 }
                                 curType = mtype;
@@ -106,8 +107,9 @@ namespace RadioNavigation.SourceCheck
                 }
             }
 
-            return seeds.OrderBy(kv => kv.Key, StringComparer.Ordinal)
-                .Select(kv => (kv.Key, kv.Value)).ToImmutableArray();
+            return seeds.OrderBy(s => s.Name, StringComparer.Ordinal)
+                .ThenBy(s => s.Arity)
+                .ToImmutableArray();
         }
 
         /// <summary>
@@ -137,7 +139,7 @@ namespace RadioNavigation.SourceCheck
                 .ToList();
             var compilation = ModCompiler.CreateCompilation(trees, refs);
 
-            var seeds = new Dictionary<string, int>(StringComparer.Ordinal);
+            var seeds = new HashSet<(string Name, int Arity)>();
             foreach (var tree in trees)
             {
                 var model = compilation.GetSemanticModel(tree);
@@ -148,7 +150,7 @@ namespace RadioNavigation.SourceCheck
                     if (sym is INamedTypeSymbol type &&
                         type.ContainingAssembly?.Name == "com.uboat.game")
                     {
-                        seeds[type.Name] = type.Arity;
+                        seeds.Add((type.Name, type.Arity));
                     }
                 }
             }
@@ -158,14 +160,15 @@ namespace RadioNavigation.SourceCheck
             {
                 foreach (var node in tree.GetRoot().DescendantNodes())
                 {
-                    if (node is IdentifierNameSyntax idn && sourceTypeNames.Contains(idn.Identifier.Text) && !seeds.ContainsKey(idn.Identifier.Text)) seeds[idn.Identifier.Text] = 0;
-
+                    if (node is IdentifierNameSyntax idn && sourceTypeNames.Contains(idn.Identifier.Text))
+                        seeds.Add((idn.Identifier.Text, 0));
                     else if (node is GenericNameSyntax gn && sourceTypeNames.Contains(gn.Identifier.Text))
-                    { int arity = gn.TypeArgumentList.Arguments.Count; if (!seeds.TryGetValue(gn.Identifier.Text, out int existing) || arity > existing) seeds[gn.Identifier.Text] = arity; }
+                        seeds.Add((gn.Identifier.Text, gn.TypeArgumentList.Arguments.Count));
                 }
             }
 
             var memberIndex = BuildMemberIndex();
+            var seedNames = new HashSet<string>(seeds.Select(s => s.Name), StringComparer.Ordinal);
             var changed = true;
             while (changed)
             {
@@ -177,7 +180,7 @@ namespace RadioNavigation.SourceCheck
                     {
                         var segments = FlattenChain(chain);
                         if (segments.Count < 2) continue;
-                        foreach (var seedName in seeds.Keys.ToList())
+                        foreach (var seedName in seedNames.ToList())
                         {
                             var curType = seedName;
                             for (int i = 1; i < segments.Count; i++)
@@ -185,9 +188,9 @@ namespace RadioNavigation.SourceCheck
                                 var mtype = ResolveMemberType(memberIndex, curType, segments[i]);
                                 if (mtype.Length == 0)
                                     break;
-                                if (sourceTypeNames.Contains(mtype) && !seeds.ContainsKey(mtype))
+                                if (sourceTypeNames.Contains(mtype) && seedNames.Add(mtype))
                                 {
-                                    seeds[mtype] = 0;
+                                    seeds.Add((mtype, 0));
                                     changed = true;
                                 }
                                 curType = mtype;
@@ -197,8 +200,9 @@ namespace RadioNavigation.SourceCheck
                 }
             }
 
-            return seeds.OrderBy(kv => kv.Key, StringComparer.Ordinal)
-                .Select(kv => (kv.Key, kv.Value)).ToImmutableArray();
+            return seeds.OrderBy(s => s.Name, StringComparer.Ordinal)
+                .ThenBy(s => s.Arity)
+                .ToImmutableArray();
         }
 
         /// <summary>Flattens a member-access chain into its identifier segments
@@ -346,29 +350,35 @@ namespace RadioNavigation.SourceCheck
             }
 
             // Real set: seed types + transitive base types (from source).
-            var realByType = new Dictionary<string, string>(StringComparer.Ordinal);
+            var realByType = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+            void AddRealFile(string name, string filePath)
+            {
+                if (string.IsNullOrEmpty(filePath)) return;
+                if (!realByType.TryGetValue(name, out var list))
+                    realByType[name] = list = new List<string>();
+                if (!list.Contains(filePath, StringComparer.OrdinalIgnoreCase))
+                    list.Add(filePath);
+            }
             foreach (var seed in seedTypes)
             {
                 if (typeToFiles.TryGetValue(seed.Name, out var files))
-                {
-                    var selected = PickTypeFile(files, seed.Arity);
-                    realByType[seed.Name] = selected;
-                }
+                    AddRealFile(seed.Name, PickTypeFile(files, seed.Arity));
             }
 
             var baseChanged = true;
             while (baseChanged)
             {
                 baseChanged = false;
-                foreach (var type in realByType.Keys.ToList())
+                foreach (var file in realByType.Values.SelectMany(v => v)
+                             .Distinct(StringComparer.OrdinalIgnoreCase).ToList())
                 {
                     var root = CSharpSyntaxTree.ParseText(
-                        File.ReadAllText(realByType[type]), path: realByType[type]).GetRoot();
+                        File.ReadAllText(file), path: file).GetRoot();
                     foreach (var baseName in GetBaseTypeNames((CompilationUnitSyntax)root))
                     {
                         if (realByType.ContainsKey(baseName)) continue;
                         if (!typeToFiles.TryGetValue(baseName, out var files)) continue;
-                        realByType[baseName] = PickTypeFile(files, arity: -1);
+                        AddRealFile(baseName, PickTypeFile(files, arity: -1));
                         baseChanged = true;
                     }
                 }
@@ -392,9 +402,10 @@ namespace RadioNavigation.SourceCheck
             while (true)
             {
                 var trees = new List<SyntaxTree>();
-                foreach (var kv in realByType)
+                foreach (var file in realByType.Values.SelectMany(v => v)
+                             .Distinct(StringComparer.OrdinalIgnoreCase))
                 {
-                    var tree = CSharpSyntaxTree.ParseText(File.ReadAllText(kv.Value), path: kv.Value);
+                    var tree = CSharpSyntaxTree.ParseText(File.ReadAllText(file), path: file);
                     trees.Add(StripBodies(tree));
                 }
                 foreach (var kv in stubTypes)
@@ -485,8 +496,8 @@ namespace RadioNavigation.SourceCheck
                     if (diag.Id == "CS0426")
                     {
                         // "Type name 'Y' does not exist in type 'X'" -> X is a stub class
-                        // that needs a nested type Y. Emit Y as a nested enum inside X.
-                        var nestedName = ExtractMissingTypeFromMessage(diag);
+                        // that needs a nested type Y. Emit Y as a nested type inside X.
+                        var nestedName = NormalizeNestedTypeName(ExtractMissingTypeFromMessage(diag));
                         var parentName = ExtractMissingNamespaceFromMessage(diag);
                         if (nestedName.Length > 0 && parentName.Length > 0)
                         {
@@ -605,8 +616,8 @@ foreach (var name in missing)
                     // collide). A same-named real type in a different namespace is a distinct
                     // type (e.g. generic DWS.Common.Resources.Resource<T> vs the non-generic
                     // UBOAT.Game.Core.Data.Resource) and must still be stubbed.
-                    if (realByType.TryGetValue(name, out var realFile) &&
-                        RealInNamespace(realFile, ns)) continue;
+                    if (realByType.TryGetValue(name, out var realFiles) &&
+                        realFiles.Any(rf => RealInNamespace(rf, ns))) continue;
                     stubTypes[name] = ns;
                     added = true;
                 }
@@ -647,7 +658,8 @@ foreach (var name in missing)
                     break;
             }
 
-            var result = new HashSet<string>(realByType.Values, StringComparer.OrdinalIgnoreCase);
+            var result = new HashSet<string>(
+                realByType.Values.SelectMany(v => v), StringComparer.OrdinalIgnoreCase);
             foreach (var kv in stubTypes)
             {
                 var g = genericStubTypes.Contains(kv.Key) ? "generic:" : "";
@@ -672,10 +684,11 @@ foreach (var name in missing)
             // body-stripping, so the compiler reports CS0234). Namespaces that DO hold a
             // real type or stub keep their usings so the types stay reachable.
             var populatedNamespaces = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var kv in realByType)
+            foreach (var file in realByType.Values.SelectMany(v => v)
+                         .Distinct(StringComparer.OrdinalIgnoreCase))
             {
                 var ns = GetFileNamespace(
-                    CSharpSyntaxTree.ParseText(File.ReadAllText(kv.Value), path: kv.Value).GetRoot());
+                    CSharpSyntaxTree.ParseText(File.ReadAllText(file), path: file).GetRoot());
                 if (ns.Length > 0)
                     populatedNamespaces.Add(ns);
             }
@@ -860,7 +873,18 @@ foreach (var name in missing)
                 if (nested != null && nested.Count > 0)
                 {
                     foreach (var child in nested)
-                        t += $"public enum {child} {{ }} ";
+                    {
+                        var tick = child.IndexOf('`');
+                        if (tick > 0 && int.TryParse(child.Substring(tick + 1), out var nestedArity) && nestedArity > 0)
+                        {
+                            var nps = string.Join(", ", Enumerable.Range(0, nestedArity).Select(i => "T" + i));
+                            t += $"public class {child.Substring(0, tick)}<{nps}> {{ }} ";
+                        }
+                        else
+                        {
+                            t += $"public enum {child} {{ }} ";
+                        }
+                    }
                 }
                 if (memberProps != null && memberProps.Count > 0)
                 {
@@ -874,6 +898,25 @@ foreach (var name in missing)
                 t += "}";
             }
             return n + t + "\n";
+        }
+
+        private static string NormalizeNestedTypeName(string nestedName)
+        {
+            if (string.IsNullOrEmpty(nestedName))
+                return nestedName;
+
+            var lt = nestedName.IndexOf('<');
+            if (lt < 0)
+                return nestedName;
+
+            var gt = nestedName.LastIndexOf('>');
+            var baseName = nestedName.Substring(0, lt).Trim();
+            if (gt <= lt || baseName.Length == 0)
+                return baseName;
+
+            var inner = nestedName.Substring(lt + 1, gt - lt - 1);
+            var arity = inner.Split(',').Length;
+            return $"{baseName}`{arity}";
         }
 
         // ---- namespace resolution ---------------------------------------------------

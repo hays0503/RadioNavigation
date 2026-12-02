@@ -16,6 +16,9 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.True(boxes.MinY < 0.774f);
             Assert.True(boxes.SpeakerColCenterY > boxes.MaxY);
             Assert.True(boxes.SpeakerColSizeY > 0.25f && boxes.SpeakerColSizeY < 0.45f);
+            Assert.Equal(0.969f, boxes.OrigCenterX, 4);
+            Assert.Equal(1.179f, boxes.OrigCenterY, 4);
+            Assert.Equal(6.687f, boxes.OrigCenterZ, 4);
 
             // Fitted cabinet width stays within the 0.36m slot (never clips clock or wall)
             float fittedWidth = T3PLLa38ControlMath.CabinetWidthM * boxes.MountScale;
@@ -96,6 +99,71 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.Equal(-118f, T3PLLa38ControlMath.ComputeSeitePeilenBlenderDeg(false), 2);
             Assert.Equal(-90f, T3PLLa38ControlMath.CrankHandleOpenDeg, 2);
             Assert.Equal(-90f, T3PLLa38ControlMath.ComputeTopAntennaCoverBlenderDeg(90f), 2);
+        }
+
+        [Fact]
+        public void DecideInstallRetry_HandlesInitialMissingPostStubCutRigLossAndCompassRecovery()
+        {
+            Assert.Equal(RadioDFRetryAction.RetryFullBuild,
+                RadioDFPoseMath.DecideInstallRetry(false, false, false));
+            Assert.Equal(RadioDFRetryAction.ReinstallRigFromSavedBoxes,
+                RadioDFPoseMath.DecideInstallRetry(false, false, true));
+            Assert.Equal(RadioDFRetryAction.RetryCompassOnly,
+                RadioDFPoseMath.DecideInstallRetry(true, false, true));
+            Assert.Equal(RadioDFRetryAction.None,
+                RadioDFPoseMath.DecideInstallRetry(true, false, false));
+            Assert.Equal(RadioDFRetryAction.None,
+                RadioDFPoseMath.DecideInstallRetry(true, true, true));
+
+            Assert.Equal(RadioDFSeatInstallMode.FullBuildFromCollider,
+                RadioDFPoseMath.DecideSeatInstallMode(false, true, true));
+            Assert.Equal(RadioDFSeatInstallMode.FullBuildFromCollider,
+                RadioDFPoseMath.DecideSeatInstallMode(true, false, false));
+            Assert.Equal(RadioDFSeatInstallMode.ReuseExistingRigAndSavedBoxes,
+                RadioDFPoseMath.DecideSeatInstallMode(true, true, true));
+            Assert.Equal(RadioDFSeatInstallMode.RebuildRigFromSavedBoxes,
+                RadioDFPoseMath.DecideSeatInstallMode(true, true, false));
+
+            float rx, ry, rz;
+            // Saved boxes must take strict priority even if another BoxCollider matches the fallback search.
+            Assert.True(RadioDFPoseMath.ResolveT3PoseCenter(
+                true, 0.969f, 1.179f, 6.687f,
+                true, 2.0f, 1.5f, 9.0f,
+                out rx, out ry, out rz));
+            Assert.Equal(0.969f, rx, 4);
+            Assert.Equal(1.179f, ry, 4);
+            Assert.Equal(6.687f, rz, 4);
+
+            Assert.True(RadioDFPoseMath.ResolveT3PoseCenter(
+                false, 0.969f, 1.179f, 6.687f,
+                true, 1.1f, 1.2f, 6.5f,
+                out rx, out ry, out rz));
+            Assert.Equal(1.1f, rx, 4);
+            Assert.Equal(1.2f, ry, 4);
+            Assert.Equal(6.5f, rz, 4);
+
+            Assert.False(RadioDFPoseMath.ResolveT3PoseCenter(
+                false, 0.969f, 1.179f, 6.687f,
+                false, 1.1f, 1.2f, 6.5f,
+                out rx, out ry, out rz));
+            Assert.Equal(0f, rx, 4);
+            Assert.Equal(0f, ry, 4);
+            Assert.Equal(0f, rz, 4);
+
+            Assert.False(RadioDFPoseMath.IsSeatUsable(false, false));
+            Assert.False(RadioDFPoseMath.IsSeatUsable(true, false));
+            Assert.False(RadioDFPoseMath.IsSeatUsable(false, true));
+            Assert.True(RadioDFPoseMath.IsSeatUsable(true, true));
+
+            Assert.False(RadioDFPoseMath.IsCameraAnchorUsable(false, false));
+            Assert.False(RadioDFPoseMath.IsCameraAnchorUsable(false, true));
+            Assert.False(RadioDFPoseMath.IsCameraAnchorUsable(true, false));
+            Assert.True(RadioDFPoseMath.IsCameraAnchorUsable(true, true));
+
+            Assert.False(RadioDFPoseMath.IsSeatUsable(true, true, true, false));
+            Assert.False(RadioDFPoseMath.IsSeatUsable(true, false, true, true));
+            Assert.False(RadioDFPoseMath.IsSeatUsable(false, true, true, true));
+            Assert.True(RadioDFPoseMath.IsSeatUsable(true, true, true, true));
         }
     }
 }

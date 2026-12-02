@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Threading;
 using UnityEngine;
 
 namespace UBOAT.Mods.RadioNavigation
@@ -51,9 +52,25 @@ namespace UBOAT.Mods.RadioNavigation
         // F94: double accumulator — float drift over hours of gameplay could
         // shift the 50 ms tick tempo.
         private double tickAccumulator;
-        // Main-thread writes (volume knob), audio-thread reads (ProcessAudio
-        // multiplies every sample) — volatile.
+        // Main-thread writes (volume knob & receiver electrics), audio-thread reads
+        // (ProcessAudio multiplies every sample) — wait-free reference-swapped snapshot, zero allocations on read.
         private volatile float outputVolume = 1f;
+        private readonly AtomicPowerSnapshot powerSnapshot =
+            new AtomicPowerSnapshot(new T3AudioPowerSnapshot { TubeAudioGain = 1f });
+        private volatile float bandAmbientLevel;
+        private volatile float bandLpAlpha;
+        private volatile float bandHighHissMix;
+        private volatile float bandCrackleProb;
+        private volatile float bandCrackleAmp;
+        private double hum50Phase;
+        private double umformerPhase;
+        private double bbcCycleTimeSec;
+        private double bbcTonePhase;
+        private uint brushLcg = 0x12345678u;
+        private uint overheatLcg = 0x5EED1234u;
+        private uint bandLcg = 0x9E3779B9u;
+        private float bandLpState;
+        private float bandPrevWhite;
 
         public float OutputVolume
         {
@@ -63,6 +80,47 @@ namespace UBOAT.Mods.RadioNavigation
                 if (!float.IsNaN(value) && !float.IsInfinity(value))
                     outputVolume = Mathf.Clamp(value, 0f, 1f);
             }
+        }
+
+        public void SetPowerPathState(float tubeGain, float hum50Hz, float umformer, float brushNoise)
+        {
+            SetPowerPathState(tubeGain, hum50Hz, umformer, brushNoise, 0f);
+        }
+
+        public void SetPowerPathState(float tubeGain, float hum50Hz, float umformer, float brushNoise, float overheatNoise)
+        {
+            powerSnapshot.Write(new T3AudioPowerSnapshot
+            {
+                RadioOn = true,
+                TubeAudioGain = ClampFiniteUnit(tubeGain),
+                Hum50HzLevel = ClampFiniteUnit(hum50Hz),
+                UmformerLevel = ClampFiniteUnit(umformer),
+                BrushNoiseLevel = ClampFiniteUnit(brushNoise),
+                OverheatNoiseLevel = ClampFiniteUnit(overheatNoise)
+            });
+        }
+
+        private T3AudioPowerSnapshot ReadLocalPowerSnapshot()
+        {
+            return powerSnapshot.Read();
+        }
+
+        public void SetBandAtmosphere(int bandIndex, bool enabled)
+        {
+            if (!enabled)
+            {
+                bandAmbientLevel = 0f;
+                return;
+            }
+
+            T3BandNoiseProfile p = T3PLLa38DfMath.ComputeBandNoiseProfile(bandIndex);
+            float sr = sampleRate > 0 ? sampleRate : SampleRate;
+            float alpha = p.LowPassCutoffHz / (p.LowPassCutoffHz + sr / (2f * (float)Math.PI));
+            bandLpAlpha = Mathf.Clamp01(alpha);
+            bandAmbientLevel = ClampFiniteUnit(p.AmbientLevel);
+            bandHighHissMix = ClampFiniteUnit(p.HighHissMix);
+            bandCrackleProb = Mathf.Clamp(p.CrackleProbability, 0f, 0.05f);
+            bandCrackleAmp = ClampFiniteUnit(p.CrackleAmplitude);
         }
 
         // F115: clear accumulated DSP state (QSB phase, AGC gain, filter
@@ -79,6 +137,21 @@ namespace UBOAT.Mods.RadioNavigation
             atmosphere.Reset();
             dsp.Reset();
             tickAccumulator = 0.0;
+            powerSnapshot.ResetToInitial();
+            bandAmbientLevel = 0f;
+            bandLpAlpha = 0f;
+            bandHighHissMix = 0f;
+            bandCrackleProb = 0f;
+            bandCrackleAmp = 0f;
+            hum50Phase = 0.0;
+            umformerPhase = 0.0;
+            bbcCycleTimeSec = 0.0;
+            bbcTonePhase = 0.0;
+            brushLcg = 0x12345678u;
+            overheatLcg = 0x5EED1234u;
+            bandLcg = 0x9E3779B9u;
+            bandLpState = 0f;
+            bandPrevWhite = 0f;
         }
 
         // Main-thread write (ApplyFeedback), audio-thread read (UpdateCarrierPitch
@@ -139,7 +212,7 @@ namespace UBOAT.Mods.RadioNavigation
 
                 for (int s = 0; s < fleet; s++)
                 {
-                    if (stations[s].Gain.IsNegligible(0.001f))
+                    if (stations[s].IsBroadcastRdf || stations[s].Gain.IsNegligible(0.001f))
                         continue;
 
                     var sched = schedulers[s];
@@ -255,6 +328,22 @@ namespace UBOAT.Mods.RadioNavigation
 
         public void ProcessAudio(float[] data, int channels, StationState[] stations, MorseKeyer[] keyers, CarrierGenerator[] carriers, bool radioOn, int currentZoneIndex, int sonneZoneIndex)
         {
+            T3AudioPowerSnapshot powerState = ReadLocalPowerSnapshot();
+            powerState.RadioOn = radioOn;
+            ProcessAudio(data, channels, stations, keyers, carriers, powerState, radioOn, currentZoneIndex, sonneZoneIndex);
+        }
+
+        public void ProcessAudio(
+            float[] data,
+            int channels,
+            StationState[] stations,
+            MorseKeyer[] keyers,
+            CarrierGenerator[] carriers,
+            T3AudioPowerSnapshot powerState,
+            bool audioEnabled,
+            int currentZoneIndex,
+            int sonneZoneIndex)
+        {
             if (data.IsNull() || data.Length.IsZero() || channels.IsNonPositive())
                 return;
 
@@ -262,38 +351,169 @@ namespace UBOAT.Mods.RadioNavigation
             // noise floor on a zero sample
             // (verified by ProcessAudio_RaggedFleet_ClampsToShortest).
             int count = SilencedFleetCount(stations, keyers, carriers);
-            if (count.IsZero() || currentZoneIndex != sonneZoneIndex || !radioOn)
+            if (count.IsZero() || !audioEnabled)
             {
                 Array.Clear(data, 0, data.Length);
                 return;
             }
 
-            // A ragged tail (Length % channels != 0) has no full frame —
-            // stop before it instead of indexing out of range on the audio
-            // thread, where a throw kills the whole graph.
+            // Consol beacons sound only on the Sonne band, while receiver power/Erde/overheat
+            // interference remains audible across all powered frequency bands.
+            bool inSonneZone = currentZoneIndex == sonneZoneIndex;
             int frames = data.Length - data.Length % channels;
+            float tGain = powerState.TubeAudioGain;
             for (int i = 0; i < frames; i += channels)
             {
-                float sample = 0f;
-                for (int s = 0; s < count; s++)
-                {
-                    float gain = stations[s].Gain;
-                    if (gain.IsNegligible(0.001f))
-                        continue;
-                    if (keyers[s].KeyOn)
-                        sample += gain
-                            * (keyers[s].CurrentElementIsDash ? Constants.DashGainBoost : 1f)
-                            * carriers[s].NextSample();
-                    else
-                        carriers[s].NextSample();
-                }
+                float sample = inSonneZone
+                    ? MixSonneSample(stations, keyers, carriers, count)
+                    : 0f;
 
-                sample = atmosphere.Apply(sample, sampleRate);
-                sample = dsp.Process(sample, sampleRate);
+                sample *= tGain;
+                if (tGain > 0.001f)
+                {
+                    sample += GenerateBandEtherSample(inSonneZone) * tGain;
+                    sample += GeneratePowerNoiseSample(powerState);
+                }
 
                 for (int c = 0; c < channels; c++)
                     data[i + c] = sample * outputVolume;
             }
+        }
+
+        private float MixSonneSample(StationState[] stations, MorseKeyer[] keyers, CarrierGenerator[] carriers, int count)
+        {
+            float sample = 0f;
+            for (int s = 0; s < count; s++)
+            {
+                float gain = stations[s].Gain;
+                if (gain.IsNegligible(0.001f))
+                    continue;
+                if (stations[s].IsBroadcastRdf)
+                {
+                    sample += gain * SampleBroadcastRdf(carriers[s]);
+                    continue;
+                }
+                if (keyers[s].KeyOn)
+                    sample += gain
+                        * (keyers[s].CurrentElementIsDash ? Constants.DashGainBoost : 1f)
+                        * carriers[s].NextSample();
+                else
+                    carriers[s].NextSample();
+            }
+
+            sample = atmosphere.Apply(sample, sampleRate);
+            return dsp.Process(sample, sampleRate);
+        }
+
+        private float SampleBroadcastRdf(CarrierGenerator carrier)
+        {
+            double invSr = sampleRate > 0 ? 1.0 / sampleRate : 1.0 / SampleRate;
+            bbcCycleTimeSec += invSr;
+            if (bbcCycleTimeSec >= BbcIntervalSignalMath.CycleDurationSec)
+                bbcCycleTimeSec -= BbcIntervalSignalMath.CycleDurationSec;
+
+            float toneHz;
+            float env;
+            BbcIntervalSignalMath.EvaluateIntervalTone(bbcCycleTimeSec, out toneHz, out env);
+            float chime = 0f;
+            if (toneHz > 0f && env > 0f)
+            {
+                double twoPi = 2.0 * Math.PI;
+                bbcTonePhase += twoPi * toneHz * invSr;
+                if (bbcTonePhase >= twoPi)
+                    bbcTonePhase -= twoPi;
+                chime = env * (0.78f * (float)Math.Sin(bbcTonePhase) + 0.22f * (float)Math.Sin(2.0 * bbcTonePhase));
+            }
+            return 0.42f * carrier.NextSample() + 0.58f * chime;
+        }
+
+        private float GenerateBandEtherSample(bool inSonneZone)
+        {
+            float level = bandAmbientLevel;
+            if (level <= 0f)
+                return 0f;
+
+            bandLcg = bandLcg * 1664525u + 1013904223u;
+            float u01 = ((bandLcg >> 8) & 0x00FFFFFFu) / 16777216f;
+            float white = u01 * 2f - 1f;
+
+            bandLpState += bandLpAlpha * (white - bandLpState);
+            float high = 0.5f * (white - bandPrevWhite);
+            bandPrevWhite = white;
+
+            float colored = bandLpState * (1f - 0.5f * bandHighHissMix) + high * bandHighHissMix;
+            float outSample = colored * level;
+
+            if (bandCrackleProb > 0f)
+            {
+                bandLcg = bandLcg * 1664525u + 1013904223u;
+                float uPop = ((bandLcg >> 8) & 0x00FFFFFFu) / 16777216f;
+                if (uPop < bandCrackleProb)
+                    outSample += bandCrackleAmp * (uPop / bandCrackleProb - 0.5f);
+            }
+
+            return inSonneZone ? outSample * 0.35f : outSample;
+        }
+
+        private float GeneratePowerNoiseSample(T3AudioPowerSnapshot p)
+        {
+            float hum = p.Hum50HzLevel;
+            float umf = p.UmformerLevel;
+            float brush = p.BrushNoiseLevel;
+            float overheat = p.OverheatNoiseLevel;
+            if (hum <= 0f && umf <= 0f && brush <= 0f && overheat <= 0f)
+                return 0f;
+
+            double twoPi = 2.0 * Math.PI;
+            float noise = 0f;
+            if (hum > 0f)
+            {
+                hum50Phase += twoPi * 50.0 / sampleRate;
+                if (hum50Phase >= twoPi)
+                    hum50Phase -= twoPi;
+                noise += hum * (0.3f * (float)Math.Sin(hum50Phase) + 0.7f * (float)Math.Sin(2.0 * hum50Phase));
+            }
+            if (umf > 0f)
+            {
+                umformerPhase += twoPi * 460.0 / sampleRate;
+                if (umformerPhase >= twoPi)
+                    umformerPhase -= twoPi;
+                noise += umf * (float)Math.Sin(umformerPhase);
+            }
+            if (brush > 0f)
+                noise += SampleBrushImpulse(brush);
+            if (overheat > 0f)
+                noise += SampleOverheatHiss(overheat);
+            return noise;
+        }
+
+        private float SampleBrushImpulse(float brush)
+        {
+            brushLcg = brushLcg * 1664525u + 1013904223u;
+            if ((brushLcg & 0x0Fu) != 0u)
+                return 0f;
+            float sign = ((brushLcg >> 16) & 1u) == 0u ? 1f : -1f;
+            float mag = ((brushLcg >> 20) & 0xFFu) / 255f;
+            return brush * sign * mag;
+        }
+
+        private float SampleOverheatHiss(float overheat)
+        {
+            overheatLcg = overheatLcg * 1664525u + 1013904223u;
+            if ((overheatLcg & 0x03u) != 0u)
+                return 0f;
+            float sign = ((overheatLcg >> 16) & 1u) == 0u ? 1f : -1f;
+            float mag = ((overheatLcg >> 20) & 0xFFu) / 255f;
+            return overheat * 0.65f * sign * mag;
+        }
+
+        private static float ClampFiniteUnit(float value)
+        {
+            if (float.IsNaN(value) || value < 0f)
+                return 0f;
+            if (float.IsInfinity(value) || value > 1f)
+                return 1f;
+            return value;
         }
     }
 }

@@ -68,5 +68,28 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.Equal(TextureWrapMode.Clamp, texture.wrapMode);
             Assert.NotNull(texture.pixels);
         }
+
+        [Fact]
+        public void MoveCursor_Renders32x32WhiteCrosshairOnTransparentBackground()
+        {
+            var pixels = ChronometerCursorArt.RenderMoveCursorPixels();
+            Assert.Equal(32 * 32, pixels.Length);
+            Assert.Equal(0, pixels[0].a);
+            Assert.Equal(0, pixels[31].a);
+            Assert.Equal(0, pixels[32 * 31].a);
+            Assert.Equal(0, pixels[32 * 32 - 1].a);
+
+            // Center cross arms and arrowheads are opaque white.
+            Assert.Equal(255, pixels[15 * 32 + 15].a);
+            Assert.Equal(255, pixels[4 * 32 + 15].a);
+            Assert.Equal(255, pixels[15 * 32 + 4].a);
+            Assert.True(CountOpaque(pixels) >= 50);
+
+            var texture = ChronometerCursorArt.CreateMoveCursor();
+            Assert.Equal(32, texture.width);
+            Assert.Equal(32, texture.height);
+            Assert.Equal(FilterMode.Point, texture.filterMode);
+            Assert.Equal(TextureWrapMode.Clamp, texture.wrapMode);
+        }
     }
 }

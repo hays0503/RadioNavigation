@@ -24,6 +24,13 @@ PIP sextant with running/three-observation fixes. Namespace
 `docs/live-diagnostics.md`. Документационный проход не меняет code/shaders/bundle
 и не закрывает pending по отсутствию ошибки в snapshot.
 
+**Обновление 2026-11-28 (Этапы 0–1 плана `T3PLLA38_PLAN.md`):** 2D-панель радио (MVP
+и интеграция через `RadioStory`) полностью удалена. 3D-приёмник `T3PLLa38Rig`
+передаёт настройку напрямую в `SonneController`, электрика/батареи/шумы питания
+живут в `T3PLLa38ElectricsMath`, а заряд автономных батарей `H`/`A` выводится
+в штатный тултип энергии через `T3BatteryTooltipPatch`. Упомянутые ниже классы
+2D MVP сохранены в историческом срезе и отмечены как выведенные в `Sad_ClassReferencesResolve`.
+
 ## Historical State Assessment — 2026-08-24
 
 Снимок раннего аудита ниже сохранён для истории. LOC, оценки 4/10, сроки,

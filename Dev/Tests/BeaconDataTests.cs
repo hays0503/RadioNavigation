@@ -7,9 +7,9 @@ namespace UBOAT.Mods.RadioNavigation.Tests
     public class BeaconDataTests
     {
         [Fact]
-        public void Stations_FiveCap59Stations()
+        public void Stations_FiveCap59StationsPlusBbcDroitwich()
         {
-            Assert.Equal(5, BeaconData.Stations.Length);
+            Assert.Equal(6, BeaconData.Stations.Length);
         }
 
         [Fact]
@@ -77,6 +77,15 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.Equal("SL", BeaconData.Stations[4].History[0].Callsign);
             Assert.Equal(315f, BeaconData.Stations[4].History[0].FrequencyKHz);
             Assert.Equal(BeaconStationRole.RadioBeaconOnly, BeaconData.Stations[4].Role);
+
+            Assert.Equal("BBC Droitwich", BeaconData.Stations[5].Name);
+            Assert.Equal("UK", BeaconData.Stations[5].Country);
+            Assert.Equal(52.295833, BeaconData.Stations[5].Latitude, 5);
+            Assert.Equal(-2.106111, BeaconData.Stations[5].Longitude, 5);
+            Assert.Equal("BBC", BeaconData.Stations[5].History[0].Callsign);
+            Assert.Equal(200f, BeaconData.Stations[5].History[0].FrequencyKHz);
+            Assert.Equal(150000, BeaconData.Stations[5].PowerW);
+            Assert.Equal(BeaconStationRole.BroadcastRdf, BeaconData.Stations[5].Role);
         }
 
         [Fact]

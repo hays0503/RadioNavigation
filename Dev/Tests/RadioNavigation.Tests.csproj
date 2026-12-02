@@ -36,7 +36,6 @@
     <Compile Include="Stubs\UnityEngineTime.cs" />
     <Compile Include="Stubs\GameStubs.cs" />
     <Compile Include="Stubs\SceneStubs.cs" />
-    <Compile Include="StoryDecisionGatewayTests.cs" />
     <Compile Include="SkipTestException.cs" />
     <Compile Include="GameContractTests.cs" />
     <Compile Include="GeoMathTests.cs" />
@@ -57,9 +56,6 @@
     <Compile Include="WindLabelLayoutTests.cs" />
     <Compile Include="WindSnapshotCacheTests.cs" />
     <Compile Include="GeoPositionConverterTests.cs" />
-    <Compile Include="PanelStateStoreTests.cs" />
-    <Compile Include="PanelStateTests.cs" />
-    <Compile Include="PanelPersistenceLogicTests.cs" />
     <Compile Include="MorseAlphabetTests.cs" />
     <Compile Include="MorseDecoderTests.cs" />
     <Compile Include="MorseKeyerTests.cs" />
@@ -182,10 +178,8 @@
     <Compile Include="Sh5EndToEndSightTests.cs" />
     <Compile Include="SolarSeaHorizonTests.cs" />
     <Compile Include="SunEphemerisTests.cs" />
-    <Compile Include="PrefabValidatorTests.cs" />
     <Compile Include="RadioLocaleTests.cs" />
     <Compile Include="SceneContentBuilderTests.cs" />
-    <Compile Include="PanelViewBinderTests.cs" />
     <Compile Include="SextantOverlayLayoutTests.cs" />
     <Compile Include="MarkerArtPixelsTests.cs" />
     <Compile Include="RadioPowerBusTests.cs" />
@@ -209,12 +203,6 @@
     <Compile Include="StationDiagnosticsReportTests.cs" />
     <Compile Include="SpinnerScaleTests.cs" />
     <Compile Include="PositionFeedTests.cs" />
-    <Compile Include="PatternLineFormatterTests.cs" />
-    <Compile Include="FrequencyPanelTextTests.cs" />
-    <Compile Include="DecodedDisplayTrackerTests.cs" />
-    <Compile Include="PatternRowPackerTests.cs" />
-    <Compile Include="StatusLineTextTests.cs" />
-    <Compile Include="SignalPanelViewTests.cs" />
     <Compile Include="EntityTypeRowValuesTests.cs" />
     <Compile Include="FixCardComposerTests.cs" />
     <Compile Include="SightBookTextTests.cs" />
@@ -278,9 +266,6 @@
     <Compile Include="..\..\Source\Logic\GeoPositionConverter.cs" Link="Source\Logic\GeoPositionConverter.cs" />
     <Compile Include="..\..\Source\Sound\AudioSynthesisEngine.cs" Link="Source\Sound\AudioSynthesisEngine.cs" />
     <Compile Include="..\..\Source\Sound\DspPipeline.cs" Link="Source\Sound\DspPipeline.cs" />
-    <Compile Include="..\..\Source\UI\PanelStateStore.cs" Link="Source\UI\PanelStateStore.cs" />
-    <Compile Include="..\..\Source\UI\PanelState.cs" Link="Source\UI\PanelState.cs" />
-    <Compile Include="..\..\Source\UI\PanelPersistenceLogic.cs" Link="Source\UI\PanelPersistenceLogic.cs" />
     <Compile Include="..\..\Source\UI\ChronometerCursorPolicy.cs" Link="Source\UI\ChronometerCursorPolicy.cs" />
     <Compile Include="..\..\Source\UI\ChronometerCursorArt.cs" Link="Source\UI\ChronometerCursorArt.cs" />
     <Compile Include="..\..\Source\UI\ChronometerOpenTracker.cs" Link="Source\UI\ChronometerOpenTracker.cs" />
@@ -346,7 +331,6 @@
     <Compile Include="..\..\Source\Logic\MoonPhaseDisc.cs" Link="Source\Logic\MoonPhaseDisc.cs" />
     <Compile Include="..\..\Source\Data\StarCatalog.cs" Link="Source\Data\StarCatalog.cs" />
     <Compile Include="..\..\Source\Data\NavStarNames.cs" Link="Source\Data\NavStarNames.cs" />
-    <Compile Include="..\..\Source\Logic\StoryDecisionGateway.cs" Link="Source\Logic\StoryDecisionGateway.cs" />
     <Compile Include="..\..\Source\Logic\LighthouseVisualModel.cs" Link="Source\Logic\LighthouseVisualModel.cs" />
     <Compile Include="..\..\Source\Logic\LighthouseDotLayout.cs" Link="Source\Logic\LighthouseDotLayout.cs" />
     <Compile Include="..\..\Source\Logic\LighthouseBeamGate.cs" Link="Source\Logic\LighthouseBeamGate.cs" />
@@ -381,11 +365,8 @@
     <Compile Include="..\..\Source\Logic\Sh5SolarNavigation.cs" Link="Source\Logic\Sh5SolarNavigation.cs" />
     <Compile Include="..\..\Source\Logic\SolarHeightReduction.cs" Link="Source\Logic\SolarHeightReduction.cs" />
     <Compile Include="..\..\Source\Logic\SolarSeaHorizon.cs" Link="Source\Logic\SolarSeaHorizon.cs" />
-    <Compile Include="..\..\Source\UI\PrefabNames.cs" Link="Source\UI\PrefabNames.cs" />
-    <Compile Include="..\..\Source\Logic\PrefabValidator.cs" Link="Source\Logic\PrefabValidator.cs" />
     <Compile Include="..\..\Source\Logic\RadioLocale.cs" Link="Source\Logic\RadioLocale.cs" />
     <Compile Include="..\..\Source\Logic\SceneContentBuilder.cs" Link="Source\Logic\SceneContentBuilder.cs" />
-    <Compile Include="..\..\Source\Logic\PanelViewBinder.cs" Link="Source\Logic\PanelViewBinder.cs" />
     <Compile Include="..\..\Source\UI\MarkerArtPixels.cs" Link="Source\UI\MarkerArtPixels.cs" />
     <Compile Include="..\..\Source\UI\SextantOverlayLayout.cs" Link="Source\UI\SextantOverlayLayout.cs" />
     <Compile Include="..\..\Source\Logic\RadioPowerBus.cs" Link="Source\Logic\RadioPowerBus.cs" />
@@ -411,12 +392,6 @@
     <Compile Include="..\..\Source\Logic\StationDiagnosticsReport.cs" Link="Source\Logic\StationDiagnosticsReport.cs" />
     <Compile Include="..\..\Source\Logic\SpinnerScale.cs" Link="Source\Logic\SpinnerScale.cs" />
     <Compile Include="..\..\Source\Logic\PositionFeed.cs" Link="Source\Logic\PositionFeed.cs" />
-    <Compile Include="..\..\Source\Logic\PatternLineFormatter.cs" Link="Source\Logic\PatternLineFormatter.cs" />
-    <Compile Include="..\..\Source\Logic\FrequencyPanelText.cs" Link="Source\Logic\FrequencyPanelText.cs" />
-    <Compile Include="..\..\Source\Logic\DecodedDisplayTracker.cs" Link="Source\Logic\DecodedDisplayTracker.cs" />
-    <Compile Include="..\..\Source\Logic\PatternRowPacker.cs" Link="Source\Logic\PatternRowPacker.cs" />
-    <Compile Include="..\..\Source\Logic\StatusLineText.cs" Link="Source\Logic\StatusLineText.cs" />
-    <Compile Include="..\..\Source\Logic\SignalPanelView.cs" Link="Source\Logic\SignalPanelView.cs" />
     <Compile Include="..\..\Source\Logic\EntityTypeRowValues.cs" Link="Source\Logic\EntityTypeRowValues.cs" />
     <Compile Include="..\..\Source\UI\FixCardComposer.cs" Link="Source\UI\FixCardComposer.cs" />
     <Compile Include="..\..\Source\UI\SightBookText.cs" Link="Source\UI\SightBookText.cs" />
@@ -429,11 +404,28 @@
     <Compile Include="..\..\Source\UI\SextantReadout.cs" Link="Source\UI\SextantReadout.cs" />
     <Compile Include="..\..\Source\Logic\RadioDFPoseMath.cs" Link="Source\Logic\RadioDFPoseMath.cs" />
     <Compile Include="..\..\Source\Logic\T3PLLa38ControlMath.cs" Link="Source\Logic\T3PLLa38ControlMath.cs" />
+    <Compile Include="..\..\Source\Logic\T3PLLa38SaveSnapshot.cs" Link="Source\Logic\T3PLLa38SaveSnapshot.cs" />
+    <Compile Include="..\..\Source\Logic\T3PLLa38ElectricsMath.cs" Link="Source\Logic\T3PLLa38ElectricsMath.cs" />
+    <Compile Include="..\..\Source\Logic\T3PLLa38DfMath.cs" Link="Source\Logic\T3PLLa38DfMath.cs" />
+    <Compile Include="..\..\Source\Logic\T3PLLa38AudioFxMath.cs" Link="Source\Logic\T3PLLa38AudioFxMath.cs" />
+    <Compile Include="..\..\Source\Logic\ExteriorLoopBindingTracker.cs" Link="Source\Logic\ExteriorLoopBindingTracker.cs" />
+    <Compile Include="..\..\Source\Logic\RadioDFCrewVisibility.cs" Link="Source\Logic\RadioDFCrewVisibility.cs" />
+    <Compile Include="..\..\Source\Logic\AudioCallbackTeardownGate.cs" Link="Source\Logic\AudioCallbackTeardownGate.cs" />
+    <Compile Include="..\..\Source\Logic\RadioBearingLopPlot.cs" Link="Source\Logic\RadioBearingLopPlot.cs" />
+    <Compile Include="..\..\Source\Logic\T3TubeAnimationMath.cs" Link="Source\Logic\T3TubeAnimationMath.cs" />
+    <Compile Include="..\..\Source\Logic\BbcIntervalSignalMath.cs" Link="Source\Logic\BbcIntervalSignalMath.cs" />
   </ItemGroup>
 
   <ItemGroup>
     <Compile Include="RadioDFStationTests.cs" />
+    <Compile Include="RadioBearingLopPlotTests.cs" />
     <Compile Include="T3PLLa38Tests.cs" />
+    <Compile Include="T3PLLa38ElectricsTests.cs" />
+    <Compile Include="T3PLLa38DfMathTests.cs" />
+    <Compile Include="T3PLLa38Stage3Tests.cs" />
+    <Compile Include="T3PLLa38SaveTests.cs" />
+    <Compile Include="T3TubeAnimationTests.cs" />
+    <Compile Include="BbcIntervalSignalTests.cs" />
   </ItemGroup>
 
 </Project>

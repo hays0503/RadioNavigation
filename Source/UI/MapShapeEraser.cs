@@ -37,7 +37,19 @@ namespace UBOAT.Mods.RadioNavigation
 
         public void Update()
         {
+            MapChartingUI active = ResolveCharting();
+            if (active != null)
+                RadioBearingLopMapLines.Shared.UpdateInteraction(active);
             HandleEraserInput();
+        }
+
+        /// <summary>One resolution point for the per-frame phase; the scene
+        /// scan itself stays out of <see cref="Update"/> (RN0006).</summary>
+        private MapChartingUI ResolveCharting()
+        {
+            if (charting == null)
+                charting = FindObjectOfType<MapChartingUI>(true);
+            return charting;
         }
 
         /// <summary>Eraser held over one of our markers, or Delete pressed on
@@ -54,6 +66,17 @@ namespace UBOAT.Mods.RadioNavigation
             MapPointUI hovered = MapPointUI.HoveredPoint;
             if (hovered == null || hovered.Data == null)
                 return;
+
+            // RDF bearing endpoints belong to RadioBearingLopMapLines: the whole
+            // segment must go, not just the hovered point (vanilla would leave
+            // an orphaned line and the far endpoint behind).
+            if (RadioBearingLopPlot.OwnsEndpoint(hovered.Data.Name))
+            {
+                RadioBearingLopMapLines.Shared.TryEraseOwnedPoint(hovered.Data);
+                ClearHoveredPoint();
+                return;
+            }
+
             if (!MapMarkerPoints.IsStaticKey(hovered.Data.Name))
                 return;
 
@@ -68,9 +91,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         private bool IsEraserInput()
         {
-            if (charting == null)
-                charting = FindObjectOfType<MapChartingUI>(true);
-            if (charting == null)
+            if (ResolveCharting() == null)
                 return false;
 
             if (Input.GetKeyDown(KeyCode.Delete))
