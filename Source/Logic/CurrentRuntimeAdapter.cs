@@ -454,6 +454,8 @@ namespace UBOAT.Mods.RadioNavigation
             if (++heartbeat < 1800)
                 return;
             heartbeat = 0;
+            if (!RadioNavDiagnostics.IsVerboseLogEnabled())
+                return;
             Debug.Log(LogPrefix + "active: full=" + appliedFull + " simple=" + appliedSimple
                 + " kind=" + fieldKind
                 + " field=" + water.x.ToString("R", CultureInfo.InvariantCulture) + ","

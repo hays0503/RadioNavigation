@@ -36,6 +36,53 @@ namespace UBOAT.Mods.RadioNavigation
             return isSeated && !hasCameraAnchor;
         }
 
+        /// <summary>
+        /// Stops <c>SitAtDirectionFinderAction</c> when leaving the DF camera for
+        /// another station/camera mode, but preserves it during <c>FPP</c> (where
+        /// <c>SetFPPController</c> manages <c>stopCurrentAction</c>) and during
+        /// <c>Map</c> so closing the map returns to the DF seat instead of letting
+        /// crew AI reassign the officer to <c>RadioUsageAction</c> (<c>RadioStory</c>).
+        /// </summary>
+        internal static bool ShouldStopCharacterActionOnModeExit(bool nextModeIsFpp, bool nextModeIsMap)
+        {
+            return !nextModeIsFpp && !nextModeIsMap;
+        }
+
+        /// <summary>
+        /// Pure guard for <c>SitAtDirectionFinderAction.UpdateAction</c>: keeps the
+        /// seated DF action alive while the camera drives this character in
+        /// <c>Generic</c> mode, while the map was opened from this DF seat, or
+        /// during the synchronous Map-to-FPP-to-Generic handoff inside
+        /// <c>FPPCameraController.StartController</c>. Any exit from the map to
+        /// SectionView/FreeFly/another officer or an explicit Esc exit stops it.
+        /// </summary>
+        internal static bool ShouldKeepStationActionAlive(
+            bool transitionToGenericForCharacter,
+            bool currentGenericForCharacter,
+            bool inOrTransitioningToMap,
+            bool mapPreviousWasGenericForCharacter,
+            bool resumingFromMapViaFpp = false)
+        {
+            if (transitionToGenericForCharacter || currentGenericForCharacter)
+                return true;
+            if (inOrTransitioningToMap && mapPreviousWasGenericForCharacter)
+                return true;
+            return resumingFromMapViaFpp;
+        }
+
+        /// <summary>
+        /// <c>FPPCameraController.StartController</c> invokes
+        /// <c>OnStageViewActionActivated(0)</c> and immediately checks
+        /// <c>mainCamera.CurrentMode != CameraMode.FPP</c> on the next line;
+        /// an asynchronous fade leaves <c>CurrentMode == FPP</c> and causes FPP
+        /// to cancel the action. When already in FPP, switch synchronously while
+        /// preserving any active fade-from-black transition.
+        /// </summary>
+        internal static bool ShouldUseSynchronousStageViewHandoff(bool currentModeIsFpp)
+        {
+            return currentModeIsFpp;
+        }
+
         internal static bool EnterStationWithUiGuard(
             Action enterUiMode,
             Action<Exception> onUiModeError,

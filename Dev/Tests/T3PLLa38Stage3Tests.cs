@@ -2552,6 +2552,44 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.Null(guard.BeginGameUiSetMode(true));
         }
 
+        [Fact]
+        public void ShouldStopCharacterActionOnModeExit_PreservesSeatForMapAndFppOnly()
+        {
+            Assert.False(RadioDFStationExitPolicy.ShouldStopCharacterActionOnModeExit(true, false));
+            Assert.False(RadioDFStationExitPolicy.ShouldStopCharacterActionOnModeExit(false, true));
+            Assert.True(RadioDFStationExitPolicy.ShouldStopCharacterActionOnModeExit(false, false));
+        }
+
+        [Fact]
+        public void ShouldKeepStationActionAlive_SurvivesMapRoundTripAndStopsOnNonMapExit()
+        {
+            // Active or transitioning Generic on this character stays alive.
+            Assert.True(RadioDFStationExitPolicy.ShouldKeepStationActionAlive(true, false, false, false));
+            Assert.True(RadioDFStationExitPolicy.ShouldKeepStationActionAlive(false, true, false, false));
+
+            // Opened Map from DF Generic keeps SitAtDirectionFinderAction alive so crew AI
+            // does not reassign the officer to RadioUsageAction (RadioStory text menu).
+            Assert.True(RadioDFStationExitPolicy.ShouldKeepStationActionAlive(false, false, true, true));
+
+            // Map opened without this character's Generic descriptor, or leaving Map to FPP/SectionView/other officer, stops it.
+            Assert.False(RadioDFStationExitPolicy.ShouldKeepStationActionAlive(false, false, true, false));
+            Assert.False(RadioDFStationExitPolicy.ShouldKeepStationActionAlive(false, false, false, true));
+            Assert.False(RadioDFStationExitPolicy.ShouldKeepStationActionAlive(false, false, false, false));
+
+            // Portrait double-click or MapUI.OnExit() returns Map -> FPP(character): must stay alive
+            // through FPPCameraController.StartController's UpdateAction() call so OnStageViewActionActivated(0)
+            // can hand off straight back to Generic DF seat instead of standing up in FPP.
+            Assert.True(RadioDFStationExitPolicy.ShouldKeepStationActionAlive(false, false, false, true, true));
+            Assert.False(RadioDFStationExitPolicy.ShouldKeepStationActionAlive(false, false, false, true, false));
+        }
+
+        [Fact]
+        public void ShouldUseSynchronousStageViewHandoff_OnlyWhenAlreadyInFpp()
+        {
+            Assert.True(RadioDFStationExitPolicy.ShouldUseSynchronousStageViewHandoff(true));
+            Assert.False(RadioDFStationExitPolicy.ShouldUseSynchronousStageViewHandoff(false));
+        }
+
         private sealed class FakeChar
         {
             public bool Alive = true;

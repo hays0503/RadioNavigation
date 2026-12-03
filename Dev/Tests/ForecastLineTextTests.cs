@@ -75,5 +75,16 @@ namespace UBOAT.Mods.RadioNavigation.Tests
                 ForecastLineText.TwilightSegment(true, true, When));
             Assert.Equal("", ForecastLineText.TwilightSegment(true, false, When));
         }
+
+        [Fact]
+        public void EnglishSegments_UseEnglishLabels()
+        {
+            Assert.Equal("Night until 21:10", ForecastLineText.TwilightSegment(true, true, When, "English"));
+            Assert.Equal("Twilight until 21:10", ForecastLineText.TwilightSegment(false, true, When, "English"));
+            Assert.Equal("Pair: Deneb+Kochab (\u0394Az 87\u00B0) at 21:10",
+                ForecastLineText.PairSegment("Deneb", "Kochab", 87.4, When, "English"));
+            Assert.Equal("Triple: Deneb+Kochab+Schedar (min 60\u00B0) at 21:10",
+                ForecastLineText.TripleSegment("Deneb", "Kochab", "Schedar", 60.4, When, "English"));
+        }
     }
 }

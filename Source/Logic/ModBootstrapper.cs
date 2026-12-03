@@ -60,6 +60,7 @@ namespace UBOAT.Mods.RadioNavigation
             // mods' patches (F139).
             Harmony owner = new Harmony("UBOAT.Mods.RadioNavigation");
             GameStarLayerSuppressor.ResetForReload();
+            GameCelestialSizePatch.ResetForReload();
             owner.UnpatchAll(owner.Id);
             T3BatteryTooltipPatch.ResetCache();
             LighthousePlacer.Reset();

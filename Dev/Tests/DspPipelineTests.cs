@@ -214,5 +214,53 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             }
             Assert.True(isVolatile, "StationState.Gain must be volatile across main/audio threads");
         }
+
+        [Fact]
+        public void ReceiverDsp_DelayedAgcFloor_PreventsMicroSignalBlast()
+        {
+            var dsp = new ReceiverDsp(44100f);
+            float peak = 0f;
+            // Settle AGC on a tiny 0.004 signal (~2 seconds) so it reaches its floor.
+            for (int i = 0; i < 90000; i++)
+            {
+                float s = 0.004f * (float)Math.Sin(2.0 * Math.PI * 300.0 * i / 44100.0);
+                float y = dsp.Process(s, 44100f);
+                if (i >= 80000)
+                    peak = Math.Max(peak, Math.Abs(y));
+            }
+            // With MinAgcGain = 0.15, 0.004 / 0.15 = 0.027 -> tanh(1.5 * 0.027) < 0.05 (never clipped to 0.5+).
+            Assert.True(peak < 0.08f, "Delayed AGC must not amplify 0.004 micro-signal to full scale; peak=" + peak);
+        }
+
+        [Fact]
+        public void ReceiverDsp_ExternalCarrierEnvelope_QuietsAtmosphericNoise()
+        {
+            var dspOpen = new ReceiverDsp(44100f);
+            var dspQuieted = new ReceiverDsp(44100f);
+            var atmoOpen = new Atmosphere(42) { QsbDepth = 0f, ImpulseProbability = 0f, NoiseFloor = 0.004f };
+            var atmoQuieted = new Atmosphere(42) { QsbDepth = 0f, ImpulseProbability = 0f, NoiseFloor = 0.004f };
+
+            double sumOpen = 0.0;
+            double sumQuieted = 0.0;
+            const int warmup = 60000;
+            const int measure = 20000;
+            for (int i = 0; i < warmup + measure; i++)
+            {
+                float n1 = atmoOpen.Apply(0f, 44100f);
+                float n2 = atmoQuieted.Apply(0f, 44100f);
+                float y1 = dspOpen.Process(n1, 44100f, 0f);
+                float y2 = dspQuieted.Process(n2, 44100f, 0.8f);
+                if (i >= warmup)
+                {
+                    sumOpen += y1 * y1;
+                    sumQuieted += y2 * y2;
+                }
+            }
+
+            double rmsOpen = Math.Sqrt(sumOpen / measure);
+            double rmsQuieted = Math.Sqrt(sumQuieted / measure);
+            Assert.True(rmsQuieted < rmsOpen * 0.35,
+                "Strong external broadcast carrier must quiet DSP noise floor; open=" + rmsOpen + " quieted=" + rmsQuieted);
+        }
     }
 }

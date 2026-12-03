@@ -30,6 +30,7 @@ namespace UBOAT.Mods.RadioNavigation
             hoveredKind = T3ControlKind.None;
             activeDragKind = T3ControlKind.None;
             HideTooltip();
+            dfHelpPanel.HideAll();
             receiverRig?.SetCollidersEnabled(false);
 
             RestoreSharedCameraAndUiOnExit(controller, fromTeardown);

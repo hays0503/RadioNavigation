@@ -89,12 +89,15 @@ namespace UBOAT.Mods.RadioNavigation
         private RadioDFCrewVisibility<PlayableCharacter, Renderer> crewVisibility;
         private GenericCameraController activeController;
         private PlayableCharacter activeOperator;
+        private PlayableCharacter mapSuspendedOperator;
         private float crewPollTimer;
         private Vector3 lastValidDofTarget;
         private FloatTween activeCameraTween;
         private RadioDFCameraAnchorGuard anchorGuard;
         private readonly GamePlayerPositionProvider positionProvider = new GamePlayerPositionProvider();
         private readonly HeldKeyEdge plotKeyEdge = new HeldKeyEdge();
+        private readonly HeldKeyEdge helpKeyEdge = new HeldKeyEdge();
+        private readonly RadioDFHelpPanel dfHelpPanel = new RadioDFHelpPanel();
         private float hotkeyFeedbackTimer;
         private string hotkeyFeedbackText;
 
@@ -265,10 +268,14 @@ namespace UBOAT.Mods.RadioNavigation
             pendingHandoffRestore = false;
             rmbLooking = false;
             plotKeyEdge.Synchronize(Input.GetKey(KeyCode.P));
+            helpKeyEdge.Synchronize(Input.GetKey(KeyCode.H));
+            dfHelpPanel.EnsureBuilt(transform);
+            dfHelpPanel.SetOpen(false, ResolveCurrentLanguage());
             hoveredKind = T3ControlKind.None;
             activeDragKind = T3ControlKind.None;
             activeController = controller;
             activeOperator = controller != null ? controller.Character : null;
+            mapSuspendedOperator = null;
             crewPollTimer = 0.25f;
 
             UnityEngine.Camera fovCam = ResolvePrimaryCamera(controller);
@@ -400,6 +407,7 @@ namespace UBOAT.Mods.RadioNavigation
             if (rmbLooking)
             {
                 HideTooltip();
+                dfHelpPanel.HideAll();
                 StepCameraLook(controller);
                 if (!controller.IsFullInterfaceVisible)
                     StepWheelZoom(scroll);
@@ -419,6 +427,7 @@ namespace UBOAT.Mods.RadioNavigation
 
             HandleControlInteraction(controller);
             HandleChartPlotHotkey(controller);
+            HandleHelpHotkey(controller);
             RadioBearingLopMapLines.Shared.TryFlushPending();
             if ((hoveredKind == T3ControlKind.None || T3PLLa38ControlMath.GetTubeIndex(hoveredKind) >= 0)
                 && activeDragKind == T3ControlKind.None
@@ -446,7 +455,10 @@ namespace UBOAT.Mods.RadioNavigation
         internal void LeaveBeforeSaving()
         {
             if (!isSeated)
+            {
+                ClearMapSuspendedSession(true);
                 return;
+            }
 
             // The game also serializes the camera and the crew's action queue.
             // Both can reference the runtime-only station and slot while seated.
@@ -456,17 +468,30 @@ namespace UBOAT.Mods.RadioNavigation
             if (!exited)
                 throw new InvalidOperationException("[RadioNav][DF Save] Cannot release the radio station before saving.");
             ExitStationState(controller, false, true);
+            ClearMapSuspendedSession(true);
         }
 
         public void StopController(GenericCameraController controller, CameraModeDescriptor nextModeDescriptor)
         {
-            ExitStationState(controller ?? activeController, false, nextModeDescriptor.Mode != CameraMode.FPP);
+            GenericCameraController resolvedController = controller ?? activeController;
+            bool isFpp = nextModeDescriptor.Mode == CameraMode.FPP;
+            bool isMap = nextModeDescriptor.Mode == CameraMode.Map;
+            PlayableCharacter suspendedForMap = isMap
+                ? ResolveExitingCharacter(resolvedController, IsStillOurExternalController(resolvedController))
+                : null;
+            bool stopAction = RadioDFStationExitPolicy.ShouldStopCharacterActionOnModeExit(isFpp, isMap);
+            ExitStationState(resolvedController, false, stopAction);
+            if (isMap && IsSittingAtDfAction(suspendedForMap))
+                mapSuspendedOperator = suspendedForMap;
+            else
+                mapSuspendedOperator = null;
         }
 
         public void OnDisable()
         {
             CheckPendingHandoffRestoreFallback();
             ExitStationState(activeController, true, true);
+            ClearMapSuspendedSession(true);
         }
 
         public void OnDestroy()
@@ -474,6 +499,39 @@ namespace UBOAT.Mods.RadioNavigation
             DetachAnchorGuard();
             CheckPendingHandoffRestoreFallback();
             ExitStationState(activeController, true, true);
+            ClearMapSuspendedSession(true);
+        }
+
+        internal bool IsOperatorSuspendedForMap(PlayableCharacter character)
+        {
+            return character.IsNotNull()
+                && mapSuspendedOperator.IsNotNull()
+                && ReferenceEquals(mapSuspendedOperator, character);
+        }
+
+        internal void ClearMapSuspendedOperator(PlayableCharacter character)
+        {
+            if (character.IsNotNull() && ReferenceEquals(mapSuspendedOperator, character))
+                mapSuspendedOperator = null;
+        }
+
+        private void ClearMapSuspendedSession(bool clearMapDescriptor)
+        {
+            PlayableCharacter suspended = mapSuspendedOperator;
+            mapSuspendedOperator = null;
+            if (IsSittingAtDfAction(suspended))
+                TryStopCharacterAction(suspended);
+
+            if (!clearMapDescriptor || externalProxy == null)
+                return;
+
+            GameMainCamera mainCam = GameMainCamera.Instance;
+            if (mainCam.IsNull() || mainCam.MapController == null)
+                return;
+
+            CameraModeDescriptor? prev = mainCam.MapController.PreviousCameraModeDescriptor;
+            if (prev.HasValue && ReferenceEquals(prev.Value.ExternalController, externalProxy))
+                mainCam.MapController.PreviousCameraModeDescriptor = null;
         }
 
         private void ExitStationState(GenericCameraController controller, bool fromTeardown, bool stopCharacterAction)

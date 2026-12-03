@@ -11,6 +11,11 @@ namespace UBOAT.Mods.RadioNavigation
 {
     public sealed partial class T3PLLa38Rig
     {
+        internal bool IsSeiteMissingTopAntenna
+        {
+            get { return seiteMode && !coverAntennaOpen; }
+        }
+
         internal string FormatReadout(T3ControlKind kind, string language)
         {
             int tube = T3PLLa38ControlMath.GetTubeIndex(kind);
@@ -80,7 +85,8 @@ namespace UBOAT.Mods.RadioNavigation
             if (kind == T3ControlKind.BattRohrenSwitch)
                 return FormatBattTestValue(language);
             if (kind == T3ControlKind.RundEmpfang) return rundEmpfangOn ? "Rundempfang" : "Peilen";
-            if (kind == T3ControlKind.SeitePeilen) return seiteMode ? "Seite" : "Peilen";
+            if (kind == T3ControlKind.SeitePeilen)
+                return T3PLLa38ControlMath.FormatSeitePeilenState(seiteMode, coverAntennaOpen, language);
             if (kind == T3ControlKind.GroundPost)
                 return T3PLLa38ControlMath.FormatGroundState(groundConnected, language);
             if (kind == T3ControlKind.LidFront)

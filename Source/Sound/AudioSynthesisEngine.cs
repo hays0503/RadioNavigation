@@ -433,16 +433,24 @@ namespace UBOAT.Mods.RadioNavigation
                 cwCycleTimeSec -= 3600.0;
 
             float sample = 0f;
+            float externalBroadcastCarrier = 0f;
             for (int s = 0; s < count; s++)
             {
                 float gain = stations[s].Gain;
                 if (gain.IsNegligible(0.001f))
                     continue;
+                if (IsExternalBroadcastActive(stations[s]) && gain > externalBroadcastCarrier)
+                    externalBroadcastCarrier = gain;
                 sample += gain * SampleStation(stations[s], keyers[s], carriers[s], inSonneZone);
             }
 
             sample = atmosphere.Apply(sample, sampleRate);
-            return dsp.Process(sample, sampleRate);
+            return dsp.Process(sample, sampleRate, externalBroadcastCarrier);
+        }
+
+        private static bool IsExternalBroadcastActive(StationState station)
+        {
+            return station.IsBroadcastRdf && station.HasExternalBroadcastAudio;
         }
 
         private float SampleStation(

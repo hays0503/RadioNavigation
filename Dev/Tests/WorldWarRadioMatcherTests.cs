@@ -54,8 +54,15 @@ namespace UBOAT.Mods.RadioNavigation.Tests
 
             float full = WorldWarRadioMatcher.ComputeBroadcastVolume(1f, 1f, 1f, true, false);
             float half = WorldWarRadioMatcher.ComputeBroadcastVolume(0.5f, 1f, 1f, true, false);
+            float distant = WorldWarRadioMatcher.ComputeBroadcastVolume(0.34f, 1f, 1f, true, false);
+            float nearNull = WorldWarRadioMatcher.ComputeBroadcastVolume(0.011f, 1f, 1f, true, false);
             Assert.Equal(WorldWarRadioMatcher.BroadcastVolumeScale, full, 4);
-            Assert.Equal(full * 0.5f, half, 4);
+            Assert.True(half > full * 0.5f && half < full,
+                "Soft AM AGC should lift mid-strength broadcasts above raw linear gain while staying below full");
+            Assert.True(distant > 0.5f && distant < half,
+                "Distant broadcast (~0.34 gain) should remain clearly audible");
+            Assert.True(nearNull > 0f && nearNull < 0.06f,
+                "Volume must ramp continuously from 0 at MinAudibleGain for a clean Peilen null");
         }
 
         [Fact]

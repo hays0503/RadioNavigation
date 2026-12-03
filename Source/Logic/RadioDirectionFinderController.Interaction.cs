@@ -107,6 +107,28 @@ namespace UBOAT.Mods.RadioNavigation
             ExecutePlotBearingAction(shift);
         }
 
+        private void HandleHelpHotkey(GenericCameraController controller)
+        {
+            bool hDown = Input.GetKey(KeyCode.H);
+            bool allowUi = isSeated && !rmbLooking && !controller.IsFullInterfaceVisible;
+            string lang = ResolveCurrentLanguage();
+            dfHelpPanel.SyncSeatedVisibility(allowUi, lang);
+            if (!allowUi)
+            {
+                helpKeyEdge.Synchronize(hDown);
+                return;
+            }
+            if (!helpKeyEdge.Advance(hDown))
+                return;
+            if (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)
+                || Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt)
+                || Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
+                return;
+
+            dfHelpPanel.Toggle(lang);
+            dfHelpPanel.SyncSeatedVisibility(true, lang);
+        }
+
         public string ExecutePlotBearingAction(bool clear)
         {
             if (receiverRig == null)
@@ -340,6 +362,8 @@ namespace UBOAT.Mods.RadioNavigation
                 return false;
             if (shown == T3ControlKind.GroundPost && !receiverRig.IsGroundConnected)
                 textColor = new Color(1f, 0.45f, 0.35f);
+            else if (shown == T3ControlKind.SeitePeilen && receiverRig.IsSeiteMissingTopAntenna)
+                textColor = new Color(1f, 0.72f, 0.32f);
             return true;
         }
 

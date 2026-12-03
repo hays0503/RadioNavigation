@@ -375,47 +375,101 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             manager.UpdatePosition(54.0f, 3.0f);
             manager.UpdateGains(1, 200f, 20f, T3PLLa38DfSnapshot.DefaultOmni, null);
             Assert.Equal(5, manager.DominantStationIndex);
-
-            // Isolate BBC with external WWR audio active: dead-on 200 kHz must produce zero carrier whine.
-            for (int i = 0; i < manager.Stations.Length; i++)
-            {
-                if (i != 5)
-                    manager.Stations[i].Gain = 0f;
-            }
             manager.Stations[5].HasExternalBroadcastAudio = true;
 
-            // Compare dead-on 200 kHz with external audio against a zero-gain baseline using the same RNG seed.
+            // Compare dead-on 200 kHz (full fleet intact, no manual zeroing of Sonne)
+            // against a zero-carrier baseline using the same RNG seed.
             var baselineEngine = new AudioSynthesisEngine(17);
             baselineEngine.SetPowerPathState(1f, 0f, 0f, 0f, 0f);
             baselineEngine.SetBandAtmosphere(1, false);
             var zeroStations = (StationState[])manager.Stations.Clone();
             zeroStations[5].Gain = 0f;
-            float[] silenceRef = new float[1024];
+            float[] silenceRef = new float[4096];
             baselineEngine.ProcessAudio(silenceRef, 1, zeroStations, manager.Keyers, manager.Carriers, true, 1, 1);
 
             var engine = new AudioSynthesisEngine(17);
             engine.SetPowerPathState(1f, 0f, 0f, 0f, 0f);
             engine.SetBandAtmosphere(1, false);
-            float[] onChannel = new float[1024];
+            float[] onChannel = new float[4096];
             engine.ProcessAudio(onChannel, 1, manager.Stations, manager.Keyers, manager.Carriers, true, 1, 1);
 
-            double maxDiff = 0.0;
-            for (int i = 0; i < onChannel.Length; i++)
-                maxDiff = Math.Max(maxDiff, Math.Abs(onChannel[i] - silenceRef[i]));
-            Assert.True(maxDiff < 1e-5, "Tuned external broadcast must not emit a 1000 Hz BFO whine");
+            double silenceRms = ComputeRms(silenceRef);
+            double onChannelRms = ComputeRms(onChannel);
+            Assert.True(onChannelRms <= silenceRms + 1e-6,
+                "Tuned external broadcast must not emit BFO whine and should quiet DSP noise via AGC");
 
             // Slightly off-frequency (1.5 kHz detune) emits a faint AM heterodyne whistle above the noise floor.
             manager.Stations[5].DetuneOffsetKHz = 1.5f;
             var detuneEngine = new AudioSynthesisEngine(17);
             detuneEngine.SetPowerPathState(1f, 0f, 0f, 0f, 0f);
             detuneEngine.SetBandAtmosphere(1, false);
-            float[] detuned = new float[1024];
+            float[] detuned = new float[4096];
             detuneEngine.ProcessAudio(detuned, 1, manager.Stations, manager.Keyers, manager.Carriers, true, 1, 1);
 
-            double maxDetuneDiff = 0.0;
-            for (int i = 0; i < detuned.Length; i++)
-                maxDetuneDiff = Math.Max(maxDetuneDiff, Math.Abs(detuned[i] - silenceRef[i]));
-            Assert.True(maxDetuneDiff > 0.005, "Detuned broadcast should produce subtle AM heterodyne feedback");
+            double detunedRms = ComputeRms(detuned);
+            Assert.True(detunedRms > onChannelRms * 2.0,
+                "Detuned broadcast should produce audible AM heterodyne feedback above quieted noise floor");
+        }
+
+        [Theory]
+        [InlineData(182f, 7, 20f)]
+        [InlineData(182f, 7, 200f)]
+        [InlineData(200f, 5, 20f)]
+        [InlineData(200f, 5, 200f)]
+        public void BandTwoBroadcast_FullActiveSonneFleet_ZeroSonneMorseLeakage(
+            float broadcastFreqKHz,
+            int expectedStationIndex,
+            float qualityFactor)
+        {
+            StationManager manager = Create();
+            // Mid-Atlantic position matching live patrol (~1346 km from Paris, night)
+            manager.UpdatePosition(48.25f, -15.74f);
+            manager.SetNightState(true);
+            manager.SetCampaignTime(new DateTime(1941, 11, 5, 1, 30, 0));
+
+            manager.UpdateGains(1, broadcastFreqKHz, qualityFactor, T3PLLa38DfSnapshot.DefaultOmni, null);
+            Assert.Equal(expectedStationIndex, manager.DominantStationIndex);
+            Assert.True(manager.Stations[expectedStationIndex].Gain > 0.1f);
+
+            // Key ALL 4 DirectionalSonne beacons ON simultaneously (worst-case interference).
+            for (int i = 0; i < 4; i++)
+            {
+                Assert.True(manager.Stations[i].Gain < 0.001f,
+                    "Sonne beacon " + BeaconData.Stations[i].Name + " leaked gain=" + manager.Stations[i].Gain
+                    + " at " + broadcastFreqKHz + " kHz (Q=" + qualityFactor + ")");
+                manager.Keyers[i].LoadConsol(new[] { NavigationElementType.Dash });
+                manager.Keyers[i].Advance();
+                Assert.True(manager.Keyers[i].KeyOn);
+            }
+
+            manager.Stations[expectedStationIndex].HasExternalBroadcastAudio = true;
+
+            // Compare DSP output with active keyed Sonne beacons vs a fleet with all Sonne gains zeroed:
+            // must be bit-for-bit identical (zero Morse bleed) and quieted by external carrier AGC.
+            for (int i = 0; i < manager.Carriers.Length; i++)
+                manager.Carriers[i].Reset();
+            var engineLive = new AudioSynthesisEngine(99);
+            engineLive.SetPowerPathState(1f, 0f, 0f, 0f, 0f);
+            engineLive.SetBandAtmosphere(1, false);
+            float[] liveBuf = new float[8192];
+            engineLive.ProcessAudio(liveBuf, 1, manager.Stations, manager.Keyers, manager.Carriers, true, 1, 1);
+
+            for (int i = 0; i < manager.Carriers.Length; i++)
+                manager.Carriers[i].Reset();
+            var cleanStations = (StationState[])manager.Stations.Clone();
+            for (int i = 0; i < 4; i++)
+                cleanStations[i].Gain = 0f;
+            var engineClean = new AudioSynthesisEngine(99);
+            engineClean.SetPowerPathState(1f, 0f, 0f, 0f, 0f);
+            engineClean.SetBandAtmosphere(1, false);
+            float[] cleanBuf = new float[8192];
+            engineClean.ProcessAudio(cleanBuf, 1, cleanStations, manager.Keyers, manager.Carriers, true, 1, 1);
+
+            double maxDiff = 0.0;
+            for (int i = 0; i < liveBuf.Length; i++)
+                maxDiff = Math.Max(maxDiff, Math.Abs(liveBuf[i] - cleanBuf[i]));
+            Assert.True(maxDiff < 1e-6, "Active Sonne beacons must not leak into Band II broadcast audio; maxDiff=" + maxDiff);
+            Assert.True(ComputeRms(liveBuf) < 0.02, "Quieted DSP noise floor on active broadcast must stay low");
         }
 
         [Fact]

@@ -191,7 +191,7 @@ namespace UBOAT.Mods.RadioNavigation
             if (propagationGain <= 0f)
                 return 0f;
 
-            float carrierGain = ComputeStationCarrierGain(station.Role, frequencyKHz, stationFreqKHz, qualityFactor);
+            float carrierGain = ComputeStationCarrierGain(frequencyKHz, stationFreqKHz, qualityFactor);
             float dfGain = ResolveDfGain(index, dfState);
 
             float offset = frequencyKHz - stationFreqKHz;
@@ -202,21 +202,17 @@ namespace UBOAT.Mods.RadioNavigation
         }
 
         private static float ComputeStationCarrierGain(
-            BeaconStationRole role,
             float tunedKHz,
             float stationFreqKHz,
             float qualityFactor)
         {
-            if (role == BeaconStationRole.BroadcastRdf
-                || role == BeaconStationRole.NavalCwBeacon
-                || role == BeaconStationRole.RadioBeaconOnly)
-            {
-                // Two-stage superheterodyne IF selectivity rejects adjacent Lucerne
-                // broadcast channels (9 kHz) and closely spaced CW coast stations.
-                float singleStage = StationGainModel.ComputeGain(tunedKHz, stationFreqKHz, qualityFactor * 4f);
-                return singleStage * singleStage;
-            }
-            return StationGainModel.ComputeGain(tunedKHz, stationFreqKHz, qualityFactor);
+            // Three-stage cascaded RF/IF selectivity (aerial + 2 IF stages on
+            // Telefunken T3PLLa38) applied uniformly to every station role:
+            // keeps a comfortable +/-1-2 kHz tuning passband near resonance while
+            // rejecting adjacent 9 kHz Lucerne channels and far off-channel Sonne
+            // beacons across all of Band II even at minimum feedback (Q = 20).
+            float singleStage = StationGainModel.ComputeGain(tunedKHz, stationFreqKHz, qualityFactor * 3f);
+            return singleStage * singleStage * singleStage;
         }
 
         private static bool IsRoleReceivableInZone(BeaconStationRole role, int zoneIndex)

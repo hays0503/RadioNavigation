@@ -61,6 +61,11 @@ namespace UBOAT.Mods.RadioNavigation
             // once StarsMesh confirms it draws with the bundled shader).
             GameStarLayerSuppressor.Apply(harmony);
 
+            // Resizes TOD_Sky Sun/Moon meshes on Main Camera to physical ~0.5 deg
+            // angular sizes and suppresses duplicate native MoonRenderer while
+            // MoonDiscRenderer is visibly drawing. Non-fatal and reversible.
+            GameCelestialSizePatch.Apply(harmony);
+
             // Scoped strictly to DF external controller instances: isolates
             // GameUI.ModeChanged throws when closing Full HUD during
             // GenericCameraController.StopController so native cleanup completes. Non-fatal.

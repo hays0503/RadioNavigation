@@ -38,6 +38,8 @@ namespace UBOAT.Mods.RadioNavigation
                 sb.Append(",\"moonDiag\":").Append(MoonDiagEnabled() ? "true" : "false");
                 sb.Append(",\"sternspreizPhase0\":")
                   .Append(controller.SternspreizPhase0SnapshotForProbe());
+                sb.Append(",\"celestialScale\":")
+                  .Append(GameCelestialSizePatch.SnapshotJson());
                 // Keyboard aim trim (2026-11-04): visible so the live check can
                 // read the exact value the ←→ keys produce.
                 sb.Append(",\"yawTrimDeg\":").Append(Num(SextantPipPose.YawTrimDeg));

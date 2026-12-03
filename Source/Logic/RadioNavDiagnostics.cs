@@ -28,6 +28,9 @@ namespace UBOAT.Mods.RadioNavigation
         // identified body, appended to the identification line. OFF by
         // default — it is an aiming aid for nulling the intercept.
         public const string AimDebugKey = "RadioNav.DebugAim";
+        // T3PLLa38 debug oscilloscope overlay (RadioNav.Oscilloscope): OFF by default;
+        // toggle in-game with F8 or via PlayerPrefs.
+        public const string OscilloscopeKey = "RadioNav.Oscilloscope";
 
         private const int CacheMs = 250;
         // Environment.TickCount instead of Stopwatch: System.Diagnostics is
@@ -67,6 +70,8 @@ namespace UBOAT.Mods.RadioNavigation
                     IsEnabled(VerboseLogKey, false);
                 cachedValue[AimDebugKey] =
                     IsEnabled(AimDebugKey, false);
+                cachedValue[OscilloscopeKey] =
+                    IsEnabled(OscilloscopeKey, false);
                 // F233: the sextant aim-freeze gate is evaluated EVERY FRAME
                 // while the sextant is open (SextantPipPose.Update -> :109 ->
                 // UpdateAimFreeze). These two keys were missing here, so every

@@ -564,6 +564,17 @@ namespace UBOAT.Mods.RadioNavigation
             return connected ? "Connected" : "Loose — tighten";
         }
 
+        internal static string FormatSeitePeilenState(bool seiteMode, bool coverAntennaOpen, string language)
+        {
+            if (!seiteMode)
+                return "Peilen";
+            if (coverAntennaOpen)
+                return "Seite";
+            return IsRussian(language)
+                ? "Seite (откройте крышку антенны сверху!)"
+                : "Seite (open top antenna hatch!)";
+        }
+
         internal static int ComputeReglerSeiteScale(float reglerSeiteDeg)
         {
             float unit = Clamp(reglerSeiteDeg / ReglerSeiteMaxDeg, 0f, 1f);

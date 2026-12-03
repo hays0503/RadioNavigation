@@ -57,7 +57,7 @@ namespace UBOAT.Mods.RadioNavigation
     /// Seats the impersonated character on the radio stool facing T3 PLL 38 and activates
     /// the mouse-look direction finder camera until the player presses Esc.
     /// </summary>
-    public sealed class SitAtDirectionFinderAction : SingleCharacterAction, IFPPCompatibleAction
+    public sealed class SitAtDirectionFinderAction : SingleCharacterAction
     {
         private static MethodInfo setExternalCameraControllerMethod;
         private static bool setExternalLookupDone;
@@ -149,7 +149,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         public override string GetIconName(Activator activator, PlayableCharacter character)
         {
-            return "Hydrophone Listen";
+            return "Radio Listen";
         }
 
         private static string GetCurrentLanguage()
@@ -222,6 +222,43 @@ namespace UBOAT.Mods.RadioNavigation
         {
             if (character.IsNotNull())
                 character.CancelBehavioursByDirector(this);
+
+            RadioDirectionFinderController controller = Activator.IsNotNull()
+                ? Activator.GetComponent<RadioDirectionFinderController>()
+                : null;
+            if (controller.IsNotNull())
+                controller.ClearMapSuspendedOperator(character);
+        }
+
+        public override void GetStageViewActions(List<LocalizedString> actions)
+        {
+            if (actions == null || Character.IsNull() || !HasUsableSeatController(Activator))
+                return;
+
+            actions.Add(new LocalizedString("Manual Mode"));
+        }
+
+        public override void OnStageViewActionActivated(
+            int actionIndex,
+            CameraTransitionType transitionType = CameraTransitionType.FadeInOut)
+        {
+            if (actionIndex != 0 || Character.IsNull() || Activator.IsNull())
+                return;
+
+            RadioDirectionFinderController controller = Activator.GetComponent<RadioDirectionFinderController>();
+            if (!IsControllerReady(controller))
+                return;
+
+            ActivateCamera(controller, Character, ResolveStageViewTransition(transitionType));
+        }
+
+        private static CameraTransitionType ResolveStageViewTransition(CameraTransitionType requestedTransition)
+        {
+            MainCamera mainCamera = GetMainCamera();
+            bool currentModeIsFpp = mainCamera != null && mainCamera.CurrentMode == CameraMode.FPP;
+            return RadioDFStationExitPolicy.ShouldUseSynchronousStageViewHandoff(currentModeIsFpp)
+                ? CameraTransitionType.InstantManualFadeOut
+                : requestedTransition;
         }
 
         private static IUseable ResolveUseTarget(Interactable interactable)
@@ -241,7 +278,10 @@ namespace UBOAT.Mods.RadioNavigation
             return framework != null ? framework.GetInstance<MainCamera>() : null;
         }
 
-        private static void ActivateCamera(RadioDirectionFinderController controller, PlayableCharacter character)
+        private static void ActivateCamera(
+            RadioDirectionFinderController controller,
+            PlayableCharacter character,
+            CameraTransitionType transitionType = CameraTransitionType.Instant)
         {
             if (!IsControllerReady(controller))
                 return;
@@ -255,7 +295,7 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
 
             MethodInfo method = GetSetExternalCameraMethod();
-            method?.Invoke(mainCamera, new object[] { proxy, character, CameraTransitionType.Instant });
+            method?.Invoke(mainCamera, new object[] { proxy, character, transitionType });
         }
 
         private static MethodInfo GetSetExternalCameraMethod()
@@ -276,21 +316,61 @@ namespace UBOAT.Mods.RadioNavigation
             return setExternalCameraControllerMethod;
         }
 
-        private static bool IsCameraDrivingThisCharacter(PlayableCharacter character)
+        private bool IsCameraDrivingThisCharacter(PlayableCharacter character)
         {
             MainCamera mainCamera = GetMainCamera();
             if (mainCamera == null)
                 return false;
 
-            if (mainCamera.TransitionTargetMode == CameraMode.Generic
-                && mainCamera.TransitionTargetModeDescriptor.Character == character)
-            {
-                return true;
-            }
-
-            return mainCamera.CurrentMode == CameraMode.Generic
+            bool transitionToGenericForChar = mainCamera.TransitionTargetMode == CameraMode.Generic
+                && mainCamera.TransitionTargetModeDescriptor.Character == character;
+            bool currentGenericForChar = mainCamera.CurrentMode == CameraMode.Generic
                 && mainCamera.GenericController != null
                 && mainCamera.GenericController.Character == character;
+            bool inOrTransitioningToMap = mainCamera.CurrentMode == CameraMode.Map
+                || mainCamera.TransitionTargetMode == CameraMode.Map;
+            bool suspendedForMap = IsSuspendedForMapReturn(mainCamera, character);
+            bool resumingFromMapViaFpp = suspendedForMap
+                && IsReturningFromMapIntoFppForCharacter(mainCamera, character);
+
+            return RadioDFStationExitPolicy.ShouldKeepStationActionAlive(
+                transitionToGenericForChar,
+                currentGenericForChar,
+                inOrTransitioningToMap,
+                suspendedForMap,
+                resumingFromMapViaFpp);
+        }
+
+        private bool IsSuspendedForMapReturn(MainCamera mainCamera, PlayableCharacter character)
+        {
+            RadioDirectionFinderController controller = Activator.IsNotNull()
+                ? Activator.GetComponent<RadioDirectionFinderController>()
+                : null;
+            if (controller.IsNotNull() && controller.IsOperatorSuspendedForMap(character))
+                return true;
+
+            return IsMapPreviousGenericForCharacter(mainCamera, character);
+        }
+
+        private static bool IsReturningFromMapIntoFppForCharacter(MainCamera mainCamera, PlayableCharacter character)
+        {
+            return mainCamera.CurrentMode == CameraMode.FPP
+                && mainCamera.PreviousMode == CameraMode.Map
+                && mainCamera.CurrentModeDescriptor.Character == character;
+        }
+
+        private static bool IsMapPreviousGenericForCharacter(MainCamera mainCamera, PlayableCharacter character)
+        {
+            CameraModeDescriptor? mapPrev = mainCamera.MapController?.PreviousCameraModeDescriptor;
+            if (mapPrev.HasValue)
+            {
+                CameraModeDescriptor descriptor = mapPrev.Value;
+                if (descriptor.Mode == CameraMode.Generic && descriptor.Character == character)
+                    return true;
+            }
+
+            CameraModeDescriptor prev = mainCamera.PreviousModeDescriptor;
+            return prev.Mode == CameraMode.Generic && prev.Character == character;
         }
     }
 }

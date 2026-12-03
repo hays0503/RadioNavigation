@@ -14,7 +14,7 @@ namespace UBOAT.Mods.RadioNavigation
     /// </summary>
     internal static class SextantHelpPanel
     {
-        private const string HelpText =
+        private const string HelpTextRu =
             "\u0411\u041B\u0410\u041D\u041A F-TAFEL \u2014 \u0421\u041F\u0420\u0410\u0412\u041A\u0410\n" +
             "\n" +
             "\u041F\u041E\u0421\u041B\u0415\u0414\u041E\u0412\u0410\u0422\u0415\u041B\u042C\u041D\u041E\u0421\u0422\u042C\n" +
@@ -39,12 +39,12 @@ namespace UBOAT.Mods.RadioNavigation
             "\u0413\u0435\u043E\u043C\u0435\u0442\u0440\u0438\u044F \u2014 \u0443\u0433\u043E\u043B \u043F\u0435\u0440\u0435\u0441\u0435\u0447\u0435\u043D\u0438\u044F \u043B\u0438\u043D\u0438\u0439: >30\u00B0 \u0445\u043E\u0440\u043E\u0448\u043E, 15\u201330\u00B0 \u043F\u043E\u0441\u0440\u0435\u0434\u0441\u0442\u0432\u0435\u043D\u043D\u043E, <15\u00B0 \u0441\u043B\u0430\u0431\u043E.\n" +
             "\n" +
             "\u0414\u041E\u041F\u0423\u0429\u0415\u041D\u0418\u042F \u0418\u0413\u0420\u042B\n" +
-            "Солнце SH5: нижний край к морскому горизонту; Глаз 0–14 м, h 3–90°.\n" +
-            "Hs → ИП → h → F VIII → Ho центра. SD/dip/рефракция уже в F VIII: не добавлять повторно.\n" +
+            "\u0421\u043E\u043B\u043D\u0446\u0435 SH5: \u043D\u0438\u0436\u043D\u0438\u0439 \u043A\u0440\u0430\u0439 \u043A \u043C\u043E\u0440\u0441\u043A\u043E\u043C\u0443 \u0433\u043E\u0440\u0438\u0437\u043E\u043D\u0442\u0443; \u0413\u043B\u0430\u0437 0\u201314 \u043C, h 3\u201390\u00B0.\n" +
+            "Hs \u2192 \u0418\u041F \u2192 h \u2192 F VIII \u2192 Ho \u0446\u0435\u043D\u0442\u0440\u0430. SD/dip/\u0440\u0435\u0444\u0440\u0430\u043A\u0446\u0438\u044F \u0443\u0436\u0435 \u0432 F VIII: \u043D\u0435 \u0434\u043E\u0431\u0430\u0432\u043B\u044F\u0442\u044C \u043F\u043E\u0432\u0442\u043E\u0440\u043D\u043E.\n" +
             "\u042D\u0444\u0435\u043C\u0435\u0440\u0438\u0434\u0430 \u041B\u0443\u043D\u044B: \u00B10.1\u00B0, \u043F\u0430\u0440\u0430\u043B\u043B\u0430\u043A\u0441 \u0443\u0447\u0442\u0451\u043D.\n" +
-            "SH5 GHA/δ: GMT без Δt/SUNDRIFT; Луна и старые записи сохраняют прежнюю модель.\n" +
-            "Прочие светила: без рефракции/dip. Старая солнечная серия — новая серия через O.\n" +
-            "\u0417\u0432\u0451\u0437\u0434\u044B \u2014 \u043A\u0430\u0442\u0430\u043B\u043E\u0433 J1942 + \u043F\u0440\u0435\u0446\u0435\u0441\u0441\u0438\u044F \u043A \u0434\u0430\u0442\u0435; \u0437\u0430\u043C\u0435\u0440 \u0433\u0435\u043E\u0446\u0435\u043D\u0442\u0440\u0438\u0447\u0435\u0441\u043A\u0438\u0439.\n" +
+            "SH5 GHA/\u03B4: GMT \u0431\u0435\u0437 \u0394t/SUNDRIFT; \u041B\u0443\u043D\u0430 \u0438 \u0441\u0442\u0430\u0440\u044B\u0435 \u0437\u0430\u043F\u0438\u0441\u0438 \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u044E\u0442 \u043F\u0440\u0435\u0436\u043D\u044E\u044E \u043C\u043E\u0434\u0435\u043B\u044C.\n" +
+            "\u041F\u0440\u043E\u0447\u0438\u0435 \u0441\u0432\u0435\u0442\u0438\u043B\u0430: \u0431\u0435\u0437 \u0440\u0435\u0444\u0440\u0430\u043A\u0446\u0438\u0438/dip. \u0421\u0442\u0430\u0440\u0430\u044F \u0441\u043E\u043B\u043D\u0435\u0447\u043D\u0430\u044F \u0441\u0435\u0440\u0438\u044F \u2014 \u043D\u043E\u0432\u0430\u044F \u0441\u0435\u0440\u0438\u044F \u0447\u0435\u0440\u0435\u0437 O.\n" +
+            "\u0417\u0432\u0451\u0437\u0434\u044B \u2014 \u043A\u0430\u0442\u0430\u043B\u043E\u0433 1926.0 + \u043F\u0440\u0435\u0446\u0435\u0441\u0441\u0438\u044F \u043A \u0434\u0430\u0442\u0435; \u0437\u0430\u043C\u0435\u0440 \u0433\u0435\u043E\u0446\u0435\u043D\u0442\u0440\u0438\u0447\u0435\u0441\u043A\u0438\u0439.\n" +
             "\u041F\u043B\u0430\u043D\u0435\u0442\u044B (\u0412\u0435\u043D\u0435\u0440\u0430, \u042E\u043F\u0438\u0442\u0435\u0440, \u0421\u0430\u0442\u0443\u0440\u043D, \u041C\u0430\u0440\u0441) \u0432\u0438\u0434\u043D\u044B, \u043D\u043E \u0432 \u0441\u0447\u0438\u0441\u043B\u0435\u043D\u0438\u0438 \u043D\u0435 \u0443\u0447\u0430\u0441\u0442\u0432\u0443\u044E\u0442.\n" +
             "\n" +
             "\u0423\u041F\u0420\u0410\u0412\u041B\u0415\u041D\u0418\u0415\n" +
@@ -53,6 +53,65 @@ namespace UBOAT.Mods.RadioNavigation
             "1\u20133 \u2014 \u0444\u0438\u043B\u044C\u0442\u0440 \u043F\u0440\u0430\u0432\u044B\u0439; Ctrl+1\u20133 \u2014 \u043B\u0435\u0432\u044B\u0439; 0 \u2014 \u0441\u043D\u044F\u0442\u044C\n" +
             "4 \u2014 \u043B\u0438\u043D\u0437\u0430 Sternspreizglas (\u0437\u0432\u0435\u0437\u0434\u0430 \u0432 \u0433\u043E\u0440\u0438\u0437\u043E\u043D\u0442\u0430\u043B\u044C\u043D\u044B\u0439 \u0448\u0442\u0440\u0438\u0445); \u0434\u043B\u0438\u043D\u0430 \u2014 RadioNav.SternspreizLengthDeg\n" +
             "R \u2014 0\u00B0 \u0438 \u0446\u0435\u043D\u0442\u0440; +/\u2212 \u2014 \u0437\u0443\u043C; I \u2014 \u0437\u0430\u043C\u0435\u0440; O \u2014 \u0441\u0435\u0440\u0438\u044F; P \u2014 \u0441\u043F\u0440\u0430\u0432\u043A\u0430; Z \u2014 \u0432\u044B\u0445\u043E\u0434";
+
+        private const string HelpTextEn =
+            "F-TAFEL WORKSHEET \u2014 HELP\n" +
+            "\n" +
+            "WORKFLOW\n" +
+            "1. Center a celestial body in the ocular and hold 2.5 s to identify it.\n" +
+            "2. I \u2014 record sight (Sun, Moon, or star).\n" +
+            "3. Record additional bodies: 2nd gives a 2-LOP fix, 3rd refines it (cocked hat).\n" +
+            "4. O \u2014 start a new sight series.\n" +
+            "\n" +
+            "WORKSHEET FIELDS\n" +
+            "\u03B3 \u2014 GHA Aries\n" +
+            "SHA \u2014 sidereal hour angle of the body\n" +
+            "GHA \u2014 Greenwich hour angle of the body\n" +
+            "\u03BBg \u2014 assumed / DR longitude\n" +
+            "LHA \u2014 local hour angle; quad. \u2014 quadrant, W/O = West/East\n" +
+            "\u03B4 \u2014 declination\n" +
+            "hb \u2014 observed altitude, h1 \u2014 computed altitude\n" +
+            "Az \u2014 azimuth, a \u2014 intercept (hb\u2212h1), NM\n" +
+            "\n" +
+            "FIX\n" +
+            "FIX \u2014 latitude and longitude of the LOP intersection.\n" +
+            "\u0394 from game position (check) \u2014 offset vs true game position; self-check only.\n" +
+            "Geometry \u2014 LOP crossing angle: >30\u00B0 good, 15\u201330\u00B0 fair, <15\u00B0 weak.\n" +
+            "\n" +
+            "MODEL ASSUMPTIONS\n" +
+            "Sun SH5: lower limb on sea horizon; Eye 0\u201314 m, h 3\u201390\u00B0.\n" +
+            "Hs \u2192 IE \u2192 h \u2192 F VIII \u2192 Ho center. SD/dip/refraction are inside F VIII: do not re-apply.\n" +
+            "Moon ephemeris: \u00B10.1\u00B0, parallax included.\n" +
+            "SH5 GHA/\u03B4: GMT without \u0394t/SUNDRIFT; Moon and legacy entries keep the previous model.\n" +
+            "Other bodies: no refraction/dip. Start a fresh Sun series with O if upgrading.\n" +
+            "Stars \u2014 epoch 1926.0 catalog + precession to date; geocentric sight.\n" +
+            "Planets (Venus, Jupiter, Saturn, Mars) are visible but not used in fixes.\n" +
+            "\n" +
+            "CONTROLS\n" +
+            "Up/Down \u2014 arc angle; Shift \u2014 faster; Ctrl+Up/Down \u2014 fine (0.1\u2032)\n" +
+            "Left/Right \u2014 yaw trim; Shift+Left/Right \u2014 faster; Ctrl+Left/Right \u2014 fine (0.05\u00B0)\n" +
+            "1\u20133 \u2014 right shade; Ctrl+1\u20133 \u2014 left shade; 0 \u2014 clear shades\n" +
+            "4 \u2014 Sternspreizglas lens (stretches star into horizontal streak); RadioNav.SternspreizLengthDeg\n" +
+            "R \u2014 0\u00B0 & center; +/\u2212 \u2014 zoom; I \u2014 sight; O \u2014 new series; P \u2014 help; Z \u2014 exit";
+
+        internal static string GetHelpText(string language)
+        {
+            return IsRussian(language) ? HelpTextRu : HelpTextEn;
+        }
+
+        internal static void RefreshLanguage(GameObject panel)
+        {
+            if (panel == null)
+                return;
+            Text text = panel.GetComponentInChildren<Text>(true);
+            if (text != null)
+                text.text = GetHelpText(GameLanguageResolver.GetCurrentLanguage());
+        }
+
+        private static bool IsRussian(string language)
+        {
+            return string.Equals(language, "Russian", System.StringComparison.OrdinalIgnoreCase);
+        }
 
         /// <summary>Builds the hidden help panel under the overlay canvas.</summary>
         public static GameObject Build(GameObject canvasRoot)
@@ -72,7 +131,7 @@ namespace UBOAT.Mods.RadioNavigation
 
             Text text = SextantColumnsBuilder.MakeLabel(canvasRoot, "HelpText", 16,
                 TextAnchor.UpperLeft, new Color(0.9f, 0.92f, 0.9f));
-            text.text = HelpText;
+            text.text = GetHelpText(GameLanguageResolver.GetCurrentLanguage());
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.rectTransform.SetParent(rect, false);
             RectTransform textRect = text.rectTransform;

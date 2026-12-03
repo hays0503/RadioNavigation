@@ -168,8 +168,6 @@ namespace UBOAT.Mods.RadioNavigation
         private void Awake()
         {
             Instance = this;
-            if (Application.isPlaying && GetComponent<CPlathExistingCharacterPrototype>() == null)
-                gameObject.AddComponent<CPlathExistingCharacterPrototype>();
             string bookDirectory = System.IO.Path.Combine(Application.persistentDataPath, "Mods", "RadioNavigation");
             worksheet = new SextantWorksheet(positionProvider, text => WriteSightBook(bookDirectory, text),
                 System.IO.File.Exists(System.IO.Path.Combine(bookDirectory, SightBookFileWriter.FileName)));
@@ -512,6 +510,8 @@ namespace UBOAT.Mods.RadioNavigation
             if (helpPanel == null)
                 return;
             bool show = !helpPanel.activeSelf;
+            if (show)
+                SextantHelpPanel.RefreshLanguage(helpPanel);
             helpPanel.SetActive(show);
             Debug.Log(LogPrefix + " help " + (show ? "shown" : "hidden"));
         }

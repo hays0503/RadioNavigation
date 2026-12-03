@@ -77,6 +77,27 @@ namespace UBOAT.Mods.RadioNavigation
         public float CurrentVolume => broadcastSource.IsNotNull() ? broadcastSource.volume : 0f;
         public bool HasMixerGroup => broadcastSource.IsNotNull() && broadcastSource.outputAudioMixerGroup.IsNotNull();
         public bool IsPaused => playbackPaused;
+
+        /// <summary>
+        /// Copies the current broadcast AudioSource output waveform into a
+        /// caller-owned buffer (scaled by live volume) for the debug oscilloscope.
+        /// Main-thread only; zero allocations.
+        /// </summary>
+        public bool TryCopyOutputData(float[] destination)
+        {
+            if (destination == null || destination.Length == 0 || !IsPlayingExternalClip)
+                return false;
+            float vol = broadcastSource.volume;
+            if (vol <= 0.0001f)
+                return false;
+            broadcastSource.GetOutputData(destination, 0);
+            if (vol < 0.999f)
+            {
+                for (int i = 0; i < destination.Length; i++)
+                    destination[i] *= vol;
+            }
+            return true;
+        }
         public float CurrentQsbFactor => currentQsbFactor;
         public float ListeningFactor => currentListeningFactor;
         public bool IsShipLoudspeakersAudible => IsLoudspeakersAudibleMode(cachedSpeakers);

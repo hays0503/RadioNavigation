@@ -40,6 +40,12 @@ namespace UBOAT.Mods.RadioNavigation
         private void Awake()
         {
             instance = this;
+            // Render the measuring Moon only in the sextant PIP cameras (same
+            // PIP-only layer as SunDiscRenderer) so Main Camera shows the
+            // crater-textured TOD_Sky Moon at its comfortable visual size
+            // without double-moon artefacts, while sextant sights always see
+            // the exact topocentric 0.48-0.58 deg disc.
+            gameObject.layer = SunDiscRenderer.SunDiscLayer;
             meshFilter = GetComponent<MeshFilter>();
             meshRenderer = GetComponent<MeshRenderer>();
             positionProvider = new GamePlayerPositionProvider();

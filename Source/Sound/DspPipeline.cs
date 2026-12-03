@@ -173,6 +173,10 @@ namespace UBOAT.Mods.RadioNavigation
     {
         private const double WhistleFrequencyHz = 600.0;
         private const float WhistleMix = 0.12f;
+        // Delayed-AGC floor (~+16.5 dB max boost): prevents empty ether,
+        // DF Peilen nulls, and tiny off-channel residuals from being amplified
+        // +40 dB into clipped full-scale noise or bleed.
+        public const float MinAgcGain = 0.15f;
 
         private float sampleRate;
         private float agcGain;
@@ -228,6 +232,11 @@ namespace UBOAT.Mods.RadioNavigation
 
         public float Process(float sample, float sampleRate)
         {
+            return Process(sample, sampleRate, 0f);
+        }
+
+        public float Process(float sample, float sampleRate, float externalCarrierEnvelope)
+        {
             if (IsNonFinite(sample))
                 return 0f;
 
@@ -237,15 +246,15 @@ namespace UBOAT.Mods.RadioNavigation
                 cachedAlpha = ComputeAlpha(filterCutoff);
             }
 
-            float envelope = Math.Abs(sample);
+            float envelope = ResolveAgcEnvelope(sample, externalCarrierEnvelope);
 
             if (envelope > agcGain)
                 agcGain += AgcAttackRate * (envelope - agcGain);
             else
                 agcGain += AgcReleaseRate * (envelope - agcGain);
 
-            if (float.IsNaN(agcGain) || agcGain.IsNegligible(0.01f))
-                agcGain = 0.01f;
+            if (float.IsNaN(agcGain) || agcGain < MinAgcGain)
+                agcGain = MinAgcGain;
 
             float agcSample = sample / agcGain;
 
@@ -269,6 +278,14 @@ namespace UBOAT.Mods.RadioNavigation
                 return 0f;
             }
             return Mathf.Clamp(saturated, -1f, 1f);
+        }
+
+        private static float ResolveAgcEnvelope(float sample, float externalCarrierEnvelope)
+        {
+            float absSample = Math.Abs(sample);
+            if (IsNonFinite(externalCarrierEnvelope) || externalCarrierEnvelope <= 0f)
+                return absSample;
+            return Math.Max(absSample, externalCarrierEnvelope);
         }
 
         public void Reset()

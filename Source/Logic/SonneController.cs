@@ -25,9 +25,12 @@ namespace UBOAT.Mods.RadioNavigation
         private StationManager stationManager;
         private AudioSynthesisEngine audioEngine;
         private T3BroadcastAudioBridge broadcastBridge;
+        private readonly RadioOscilloscopeBuffer oscilloscopeTap = new RadioOscilloscopeBuffer();
+        private RadioOscilloscopeOverlay oscilloscopeOverlay;
 
         public static SonneController Instance { get; private set; }
         public T3BroadcastAudioBridge BroadcastBridge => broadcastBridge;
+        public RadioOscilloscopeOverlay Oscilloscope => oscilloscopeOverlay;
 
         private float currentFrequencyKHz;
         // Main-thread writes (UpdateTuning), audio-thread read
@@ -97,6 +100,7 @@ namespace UBOAT.Mods.RadioNavigation
 
             audioEngine.OutputVolume = 1f;
             broadcastBridge = T3BroadcastAudioBridge.CreateFor(this);
+            oscilloscopeOverlay = RadioOscilloscopeOverlay.CreateFor(this, oscilloscopeTap);
         }
 
         public bool HasAudioMixerGroup =>
@@ -265,7 +269,8 @@ namespace UBOAT.Mods.RadioNavigation
                 if (positionLogTimer >= PositionLogInterval)
                 {
                     positionLogTimer = 0f;
-                    Debug.Log(PositionFeed.FormatLogLine(posLat, posLon, GameTimeResolver.GetUtcNow()));
+                    if (RadioNavDiagnostics.IsVerboseLogEnabled())
+                        Debug.Log(PositionFeed.FormatLogLine(posLat, posLon, GameTimeResolver.GetUtcNow()));
                 }
 
                 if (!stationManager.HasPosition
@@ -353,6 +358,7 @@ namespace UBOAT.Mods.RadioNavigation
                 audioEngine.ProcessAudio(
                     data, channels, stationManager.Stations, stationManager.Keyers,
                     stationManager.Carriers, pwr, audioEnabled, currentZoneIndex, SonneZoneIndex);
+                oscilloscopeTap.PushInterleaved(data, channels);
             }
             finally
             {

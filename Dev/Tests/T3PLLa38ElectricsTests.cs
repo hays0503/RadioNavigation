@@ -138,6 +138,17 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         }
 
         [Fact]
+        public void SeitePeilen_WarnsWhenTopAntennaHatchClosed()
+        {
+            Assert.Equal("Peilen", T3PLLa38ControlMath.FormatSeitePeilenState(false, false, "Russian"));
+            Assert.Equal("Peilen", T3PLLa38ControlMath.FormatSeitePeilenState(false, true, "English"));
+            Assert.Equal("Seite", T3PLLa38ControlMath.FormatSeitePeilenState(true, true, "Russian"));
+            Assert.Equal("Seite", T3PLLa38ControlMath.FormatSeitePeilenState(true, true, "English"));
+            Assert.Contains("крышку антенны", T3PLLa38ControlMath.FormatSeitePeilenState(true, false, "Russian"));
+            Assert.Contains("top antenna hatch", T3PLLa38ControlMath.FormatSeitePeilenState(true, false, "English"));
+        }
+
+        [Fact]
         public void ComputeElapsedGameHours_HandlesMultiHourLiveSkipsAndGuardsInvalidJumps()
         {
             DateTime t0 = new DateTime(1942, 6, 1, 12, 0, 0, DateTimeKind.Utc);

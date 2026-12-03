@@ -19,16 +19,35 @@ namespace UBOAT.Mods.RadioNavigation
     /// </summary>
     internal sealed class SextantBodiesReadout
     {
-        private const string MoonLabel = "\u041B\u0443\u043D\u0430";
-        private const string EyeHeightLabel = "\u0413\u043B\u0430\u0437";
-        private const string SunBelow =
+        private const string MoonLabelRu = "\u041B\u0443\u043D\u0430";
+        private const string MoonLabelEn = "Moon";
+        private const string EyeHeightLabelRu = "\u0413\u043B\u0430\u0437";
+        private const string EyeHeightLabelEn = "Eye";
+        private const string SunBelowRu =
             "\u0421\u043E\u043B\u043D\u0446\u0435: \u043F\u043E\u0434 \u0433\u043E\u0440\u0438\u0437\u043E\u043D\u0442\u043E\u043C";
-        private const string MoonBelow =
+        private const string SunBelowEn = "Sun: below horizon";
+        private const string MoonBelowRu =
             "\u041B\u0443\u043D\u0430: \u043F\u043E\u0434 \u0433\u043E\u0440\u0438\u0437\u043E\u043D\u0442\u043E\u043C";
-        private const string MoonNew =
+        private const string MoonBelowEn = "Moon: below horizon";
+        private const string MoonNewRu =
             "\u041B\u0443\u043D\u0430: \u043D\u043E\u0432\u0430\u044F (\u043D\u0435 \u0432\u0438\u0434\u043D\u0430)";
-        private const string RecommendPrefix =
+        private const string MoonNewEn = "Moon: new (not visible)";
+        private const string RecommendPrefixRu =
             "\u2192 \u0412\u0442\u043E\u0440\u043E\u0435 \u0441\u0432\u0435\u0442\u0438\u043B\u043E: ";
+        private const string RecommendPrefixEn = "\u2192 Second body: ";
+
+        private static bool IsRussianLanguage(string language)
+        {
+            return string.Equals(language, "Russian", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string FormatEyeHeight(float eyeHeightM, bool ru)
+        {
+            string label = ru ? EyeHeightLabelRu : EyeHeightLabelEn;
+            if (float.IsNaN(eyeHeightM))
+                return label + " \u2014";
+            return label + " " + eyeHeightM.ToString("F1", CultureInfo.InvariantCulture) + (ru ? " \u043C" : " m");
+        }
 
         private const float IntervalSeconds = 1f;
         // The whole eligible pool is listed (author request 2026-11-04): the
@@ -119,22 +138,22 @@ namespace UBOAT.Mods.RadioNavigation
             var candidates = new List<BodyRecommendation.Candidate>();
             var rows = new List<KeyValuePair<string, string>>();
             var status = new StringBuilder();
+            string lang = GameLanguageResolver.GetCurrentLanguage();
+            bool ru = IsRussianLanguage(lang);
 
             // Eye height above sea level first (HE, meters — the value a
             // navigator needs for the dip correction the game does not model).
             // "—" when the camera height is not a sea-level height (map camera).
-            status.Append(EyeHeightLabel + " " + (float.IsNaN(eyeHeightM)
-                ? "\u2014"
-                : eyeHeightM.ToString("F1", CultureInfo.InvariantCulture) + " \u043C"));
+            status.Append(FormatEyeHeight(eyeHeightM, ru));
 
-            AppendSun(rows, status, candidates, utc, lon, lat, eyeHeightM, pipAzDeg, pipAltDeg, canSight, sun);
-            AppendMoon(rows, status, candidates, moonJd, moonLst, lat, pipAzDeg, pipAltDeg, canSight);
+            AppendSun(rows, status, candidates, utc, lon, lat, eyeHeightM, pipAzDeg, pipAltDeg, canSight, sun, ru);
+            AppendMoon(rows, status, candidates, moonJd, moonLst, lat, pipAzDeg, pipAltDeg, canSight, ru);
             AppendStars(rows, candidates, jd, lstDeg, lat, pipAzDeg, pipAltDeg, canSight);
-            AppendForecast(status, utc, lat, lon);
+            AppendForecast(status, utc, lat, lon, lang);
             if (canSight)
             {
-                AppendNearReticle(status, candidates, pipAltDeg, pipAzDeg);
-                AppendWaitAdvice(status, utc, lat, lon, firstSightName);
+                AppendNearReticle(status, candidates, pipAltDeg, pipAzDeg, ru);
+                AppendWaitAdvice(status, utc, lat, lon, firstSightName, ru);
             }
 
             BodyRecommendation.Result rec = new BodyRecommendation.Result();
@@ -153,7 +172,7 @@ namespace UBOAT.Mods.RadioNavigation
             }
             if (rec.Found)
             {
-                sb.Append('\n').Append(RecommendPrefix).Append(rec.Name)
+                sb.Append('\n').Append(ru ? RecommendPrefixRu : RecommendPrefixEn).Append(rec.Name)
                   .Append(" (\u0394Az ")
                   .Append(rec.SeparationDeg.ToString("F0", CultureInfo.InvariantCulture))
                   .Append("\u00B0)");
@@ -181,14 +200,18 @@ namespace UBOAT.Mods.RadioNavigation
         private string forecastTripleC;
 
         private const double NearReticleDeg = 5.0;
-        private const string NearReticleLabel = "\u0411\u043B\u0438\u0437\u043A\u043E \u043A \u0446\u0435\u043D\u0442\u0440\u0443";
-        private const string WaitLabel = "\u0416\u0434\u0438\u0442\u0435";
-        private const string WaitMinutesLabel = "\u043C\u0438\u043D";
+        private const string NearReticleLabelRu = "\u0411\u043B\u0438\u0437\u043A\u043E \u043A \u0446\u0435\u043D\u0442\u0440\u0443";
+        private const string NearReticleLabelEn = "Near reticle";
+        private const string WaitLabelRu = "\u0416\u0434\u0438\u0442\u0435";
+        private const string WaitLabelEn = "Wait";
+        private const string WaitMinutesLabelRu = "\u043C\u0438\u043D";
+        private const string WaitMinutesLabelEn = "min";
+        private string forecastLanguage;
 
         /// <summary>Bodies within NearReticleDeg of the aim (P5, max 3), so the
         /// navigator can pick what is actually in the ocular.</summary>
         private static void AppendNearReticle(StringBuilder status,
-            List<BodyRecommendation.Candidate> candidates, double pipAltDeg, double pipAzDeg)
+            List<BodyRecommendation.Candidate> candidates, double pipAltDeg, double pipAzDeg, bool ru)
         {
             var near = new List<KeyValuePair<double, string>>();
             for (int i = 0; i < candidates.Count; i++)
@@ -204,7 +227,7 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
 
             near.Sort((a, b) => a.Key.CompareTo(b.Key));
-            status.Append('\n').Append(NearReticleLabel);
+            status.Append('\n').Append(ru ? NearReticleLabelRu : NearReticleLabelEn);
             int shown = 0;
             for (int i = 0; i < near.Count && shown < 3; i++)
             {
@@ -219,7 +242,7 @@ namespace UBOAT.Mods.RadioNavigation
         /// card only says "space the sights out in time".
         /// </summary>
         private static void AppendWaitAdvice(StringBuilder status, DateTime utc,
-            float lat, float lon, string firstSightName)
+            float lat, float lon, string firstSightName, bool ru)
         {
             if (string.IsNullOrEmpty(firstSightName)
                 || firstSightName != CelestialBody.Sun().Name)
@@ -227,25 +250,27 @@ namespace UBOAT.Mods.RadioNavigation
             if (!CelestialForecast.TryWaitMinutesForCrossing(CelestialBody.Sun(),
                     lat, lon, utc, 30.0, 6.0, out double minutes, out _))
                 return;
-            status.Append('\n').Append(WaitLabel).Append(' ')
+            status.Append('\n').Append(ru ? WaitLabelRu : WaitLabelEn).Append(' ')
                 .Append(minutes.ToString("F0", CultureInfo.InvariantCulture))
-                .Append(' ').Append(WaitMinutesLabel);
+                .Append(' ').Append(ru ? WaitMinutesLabelRu : WaitMinutesLabelEn);
         }
 
         /// <summary>Live planning line (P5): when the nautical twilight opens
         /// or closes, and the best star pair inside the next 6 h.</summary>
-        private void AppendForecast(StringBuilder status, DateTime utc, float lat, float lon)
+        private void AppendForecast(StringBuilder status, DateTime utc, float lat, float lon, string language)
         {
             forecastTimer -= IntervalSeconds; // called at the 1 Hz cadence
             bool moved = float.IsNaN(forecastLat)
                 || Math.Abs(lat - forecastLat) > 0.5f
-                || Math.Abs(lon - forecastLon) > 0.5f;
+                || Math.Abs(lon - forecastLon) > 0.5f
+                || !string.Equals(forecastLanguage, language, StringComparison.OrdinalIgnoreCase);
             if (forecastTimer <= 0f || moved)
             {
                 forecastTimer = ForecastIntervalSeconds;
                 forecastLat = lat;
                 forecastLon = lon;
-                forecastLine = BuildForecast(utc, lat, lon);
+                forecastLanguage = language;
+                forecastLine = BuildForecast(utc, lat, lon, language);
             }
             if (!string.IsNullOrEmpty(forecastLine))
                 status.Append('\n').Append(forecastLine);
@@ -255,7 +280,7 @@ namespace UBOAT.Mods.RadioNavigation
         /// opens or closes, and the best star series inside the next 6 h. The
         /// triple, when found, replaces the pair and its membership is kept
         /// for the row markers. Line assembly belongs to ForecastLineText.</summary>
-        private string BuildForecast(DateTime utc, double lat, double lon)
+        private string BuildForecast(DateTime utc, double lat, double lon, string language)
         {
             double zenith = CelestialForecast.SunZenithDeg(lat, lon, utc);
             bool night = !double.IsNaN(zenith)
@@ -266,7 +291,7 @@ namespace UBOAT.Mods.RadioNavigation
                     CelestialForecast.NauticalZenithDeg, true, 24.0, out boundary)
                 : CelestialForecast.TryFindSunCrossing(lat, lon, utc,
                     CelestialForecast.NauticalZenithDeg, false, 24.0, out boundary);
-            string twilight = ForecastLineText.TwilightSegment(night, found, boundary);
+            string twilight = ForecastLineText.TwilightSegment(night, found, boundary, language);
 
             forecastHasTriple = false;
             forecastTripleA = null;
@@ -281,7 +306,7 @@ namespace UBOAT.Mods.RadioNavigation
                 forecastTripleC = triple.NameC;
                 string tripleSegment = ForecastLineText.TripleSegment(
                     triple.NameA, triple.NameB, triple.NameC,
-                    triple.MinSeparationDeg, triple.WhenUtc);
+                    triple.MinSeparationDeg, triple.WhenUtc, language);
                 return ForecastLineText.Compose(twilight, tripleSegment, null,
                     triple.NameA, triple.NameB, triple.NameC).Text;
             }
@@ -289,7 +314,7 @@ namespace UBOAT.Mods.RadioNavigation
             string pair = "";
             if (CelestialForecast.TryFindBestPair(lat, lon, utc, 6.0, 10.0,
                     out string a, out string b, out double sep, out DateTime when))
-                pair = ForecastLineText.PairSegment(a, b, sep, when);
+                pair = ForecastLineText.PairSegment(a, b, sep, when, language);
             return ForecastLineText.Compose(twilight, null, pair, null, null, null).Text;
         }
 
@@ -325,7 +350,7 @@ namespace UBOAT.Mods.RadioNavigation
         private static void AppendMoon(List<KeyValuePair<string, string>> rows, StringBuilder status,
             List<BodyRecommendation.Candidate> candidates,
             double jd, double lstDeg, double lat, double pipAzDeg, double pipAltDeg,
-            bool withArrows)
+            bool withArrows, bool ru)
         {
             bool hasCoords = AstroMath.MoonTopocentricRaDec(jd, lat, lstDeg,
                 out double raRad, out double decRad);
@@ -340,25 +365,26 @@ namespace UBOAT.Mods.RadioNavigation
 
             if (illumination < MoonMinIllumination)
             {
-                status.Append('\n').Append(MoonNew);
+                status.Append('\n').Append(ru ? MoonNewRu : MoonNewEn);
                 return;
             }
             if (alt <= 0f)
             {
-                status.Append('\n').Append(MoonBelow);
+                status.Append('\n').Append(ru ? MoonBelowRu : MoonBelowEn);
                 return;
             }
 
-            rows.Add(new KeyValuePair<string, string>(MoonLabel,
+            string moonDisplay = ru ? MoonLabelRu : MoonLabelEn;
+            rows.Add(new KeyValuePair<string, string>(moonDisplay,
                 withArrows
-                    ? BodyRowFormatter.FormatRow(MoonLabel,
+                    ? BodyRowFormatter.FormatRow(moonDisplay,
                         BodyRowFormatter.FormatPercent(illumination), alt, az,
                         BodyRowFormatter.Wrap180(az - pipAzDeg), alt - pipAltDeg)
-                    : BodyRowFormatter.FormatRow(MoonLabel,
+                    : BodyRowFormatter.FormatRow(moonDisplay,
                         BodyRowFormatter.FormatPercent(illumination), alt, az)));
             candidates.Add(new BodyRecommendation.Candidate
             {
-                Name = MoonLabel,
+                Name = moonDisplay,
                 AltDeg = alt,
                 AzDeg = az
             });
@@ -372,18 +398,18 @@ namespace UBOAT.Mods.RadioNavigation
         private static void AppendSun(List<KeyValuePair<string, string>> rows, StringBuilder status,
             List<BodyRecommendation.Candidate> candidates,
             DateTime utc, float lonDeg, float lat, float eyeHeightM,
-            double pipAzDeg, double pipAltDeg, bool withArrows, SunDiscSighting sun)
+            double pipAzDeg, double pipAltDeg, bool withArrows, SunDiscSighting sun, bool ru)
         {
             double centre, bearing;
             if (!Sh5SolarNavigation.TryCentre(utc, lat, lonDeg, out centre, out bearing))
             {
-                status.Append("\nСолнце SH5: таблица недоступна");
+                status.Append(ru ? "\nСолнце SH5: таблица недоступна" : "\nSun SH5: table unavailable");
                 return;
             }
 
             if (centre <= 0)
             {
-                status.Append('\n').Append(SunBelow);
+                status.Append('\n').Append(ru ? SunBelowRu : SunBelowEn);
                 return;
             }
             float alt, az;
@@ -392,12 +418,10 @@ namespace UBOAT.Mods.RadioNavigation
                 double unused;
                 bool belowTableFloor = !float.IsNaN(eyeHeightM) && eyeHeightM >= 0f && eyeHeightM <= 14f
                     && !SolarHeightReduction.TryLowerLimb(centre, eyeHeightM, utc.Month, out unused);
-                status.Append(belowTableFloor
-                    ? "\n\u0421\u043E\u043B\u043D\u0446\u0435 SH5: \u043D\u0438\u0436\u0435 3\u00B0 (\u0432\u043D\u0435 F VIII)"
-                    : "\n\u0421\u043E\u043B\u043D\u0446\u0435 SH5: \u0438\u0441\u0442\u043E\u0447\u043D\u0438\u043A/\u0433\u043E\u0440\u0438\u0437\u043E\u043D\u0442 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D");
+                status.Append(FormatUnavailableSunStatus(belowTableFloor, ru));
                 return;
             }
-            status.Append("\nSH5 LL: нижний край");
+            status.Append(ru ? "\nSH5 LL: нижний край" : "\nSH5 LL: lower limb");
 
             string name = CelestialBody.Sun().Name;
             rows.Add(new KeyValuePair<string, string>(name,
@@ -411,6 +435,17 @@ namespace UBOAT.Mods.RadioNavigation
                 AltDeg = alt,
                 AzDeg = az
             });
+        }
+
+        private static string FormatUnavailableSunStatus(bool belowTableFloor, bool ru)
+        {
+            if (belowTableFloor)
+                return ru
+                    ? "\n\u0421\u043E\u043B\u043D\u0446\u0435 SH5: \u043D\u0438\u0436\u0435 3\u00B0 (\u0432\u043D\u0435 F VIII)"
+                    : "\nSun SH5: below 3\u00B0 (outside F VIII)";
+            return ru
+                ? "\n\u0421\u043E\u043B\u043D\u0446\u0435 SH5: \u0438\u0441\u0442\u043E\u0447\u043D\u0438\u043A/\u0433\u043E\u0440\u0438\u0437\u043E\u043D\u0442 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D"
+                : "\nSun SH5: source/horizon unavailable";
         }
 
         /// <summary>The Sun row/arrows follow the configured SH5 apparent disc.

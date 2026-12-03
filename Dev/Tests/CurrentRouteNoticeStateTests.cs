@@ -80,5 +80,18 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         {
             Assert.Equal(expected, CurrentRouteNoticeText.Corrected(seconds));
         }
+
+        [Fact]
+        public void EnglishNoticeText_FormatsUnreachableAndCorrected()
+        {
+            Assert.Equal("Current: unable to hold course, drifting off track",
+                CurrentRouteNoticeText.UnreachableFor("English"));
+            Assert.Equal("Current: course correction resumed, ETA ~2 min",
+                CurrentRouteNoticeText.Corrected(124.4f, "English"));
+            Assert.Equal("Current: course correction resumed",
+                CurrentRouteNoticeText.Corrected(0f, "English"));
+            Assert.Equal(CurrentRouteNoticeText.Unreachable,
+                CurrentRouteNoticeText.UnreachableFor("Russian"));
+        }
     }
 }

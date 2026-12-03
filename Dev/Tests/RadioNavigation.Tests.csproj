@@ -67,6 +67,9 @@
     <Compile Include="SonneBeamStationTests.cs" />
     <Compile Include="MiniJsonTests.cs" />
     <Compile Include="AudioSynthesisEngineTests.cs" />
+    <Compile Include="RadioOscilloscopeTests.cs" />
+    <Compile Include="..\..\Source\Sound\RadioOscilloscopeBuffer.cs" Link="Source\RadioOscilloscopeBuffer.cs" />
+    <Compile Include="..\..\Source\UI\RadioOscilloscopeRenderer.cs" Link="Source\RadioOscilloscopeRenderer.cs" />
     <Compile Include="AudioRenderPauseTests.cs" />
     <Compile Include="ChronometerCursorPolicyTests.cs" />
     <Compile Include="ChronometerCursorArtTests.cs" />
@@ -110,6 +113,8 @@
     <Compile Include="StarQuadScaleTests.cs" />
     <Compile Include="SkyRenderQueuePolicyTests.cs" />
     <Compile Include="StarLayerSuppressionTests.cs" />
+    <Compile Include="CelestialSizePolicyTests.cs" />
+    <Compile Include="..\..\Source\Logic\CelestialSizePolicy.cs" Link="Source\CelestialSizePolicy.cs" />
     <Compile Include="AtmosphericExtinctionTests.cs" />
     <Compile Include="SkyBrightnessTests.cs" />
     <Compile Include="DarkAdaptationTests.cs" />

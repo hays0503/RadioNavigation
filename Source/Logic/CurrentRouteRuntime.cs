@@ -147,10 +147,11 @@ namespace UBOAT.Mods.RadioNavigation
         private static void ObserveNotice(bool unreachable)
         {
             RouteNotice notice = Notices.Observe(unreachable, ShipTicks());
+            string lang = GameLanguageResolver.GetCurrentLanguage();
             if (notice == RouteNotice.Unreachable)
-                pendingNotice = CurrentRouteNoticeText.Unreachable;
+                pendingNotice = CurrentRouteNoticeText.UnreachableFor(lang);
             else if (notice == RouteNotice.Restored)
-                pendingNotice = CurrentRouteNoticeText.Corrected(etaSeconds);
+                pendingNotice = CurrentRouteNoticeText.Corrected(etaSeconds, lang);
         }
 
         private static long ShipTicks()

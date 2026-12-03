@@ -22,7 +22,7 @@ namespace UBOAT.Mods.RadioNavigation
     public static class WorldWarRadioMatcher
     {
         public const float MinAudibleGain = 0.01f;
-        public const float BroadcastVolumeScale = 0.85f;
+        public const float BroadcastVolumeScale = 1.0f;
         public const float HighPassCutoffHz = 300f;
         public const float MinLowPassCutoffHz = 1650f;
         public const float MaxLowPassCutoffHz = 2800f;
@@ -88,8 +88,24 @@ namespace UBOAT.Mods.RadioNavigation
             if (stationGain <= MinAudibleGain || outputVolume <= 0f || tubeAudioGain <= 0f)
                 return 0f;
 
-            float raw = stationGain * outputVolume * tubeAudioGain * BroadcastVolumeScale;
+            float agcGain = ComputeBroadcastAgcGain(stationGain);
+            float raw = agcGain * outputVolume * tubeAudioGain * BroadcastVolumeScale;
             return Clamp01(raw);
+        }
+
+        /// <summary>
+        /// Soft AM receiver AGC compression for external broadcast tracks:
+        /// continuous from 0 at <see cref="MinAudibleGain"/> to 1 at full carrier
+        /// strength, matching perceived loudness to the DSP CW/Sonne channel
+        /// while keeping distance rolloff, QSB fading, and DF Peilen nulls intact.
+        /// </summary>
+        public static float ComputeBroadcastAgcGain(float stationGain)
+        {
+            if (!IsFinite(stationGain) || stationGain <= MinAudibleGain)
+                return 0f;
+            float clamped = Clamp01(stationGain);
+            float normalized = (clamped - MinAudibleGain) / (1f - MinAudibleGain);
+            return (float)Math.Sqrt(normalized);
         }
 
         public static float ComputeFilterLowPassCutoffHz(float stationGain)
