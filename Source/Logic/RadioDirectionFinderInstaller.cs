@@ -487,7 +487,12 @@ namespace UBOAT.Mods.RadioNavigation
             HighlightEffect highlight = ConfigureHighlight(seatGo, stool);
             InteractableSlot slot = CreateSlot(seatGo, animOrigin);
             ConfigureInteractable(seatGo, slot);
-            seatGo.AddComponent<RadioDirectionFinderController>().Configure(camAnchor, dofAnchor, camAnchor.localRotation, receiverRig);
+            RadioDirectionFinderController dfController = seatGo.AddComponent<RadioDirectionFinderController>();
+            dfController.Configure(camAnchor, dofAnchor, camAnchor.localRotation, receiverRig);
+            float bookFrontSignZ = receiverRig != null ? receiverRig.FrontSignZ : 1f;
+            DeskBookRig deskBook = DeskBookRig.InstallOnRadioDesk(radioRoom, boxes, bookFrontSignZ);
+            if (deskBook != null)
+                dfController.AttachDeskBook(deskBook);
             ConfigureActivator(seatGo, stool);
             ConfigureSelectable(seatGo, highlight);
 
@@ -527,6 +532,7 @@ namespace UBOAT.Mods.RadioNavigation
             DestroyChildIfExists(stool, AnimOriginName);
             DestroyChildIfExists(radioRoom, CamAnchorName);
             DestroyChildIfExists(radioRoom, DofAnchorName);
+            DeskBookRig.DestroyExisting(radioRoom, DeskBookRig.ElektraSonneObjectName);
         }
 
         private static void RemoveLegacySaveObjects(Transform radioRoom, Transform stool)

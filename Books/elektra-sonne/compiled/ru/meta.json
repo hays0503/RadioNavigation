@@ -1,0 +1,120 @@
+{
+  "bookId": "elektra-sonne",
+  "language": "ru",
+  "title": "Наставление: T3PLLa38 и Электра-Зонне",
+  "pageWidth": 1024,
+  "pageHeight": 1448,
+  "pageCount": 20,
+  "spreadCount": 10,
+  "tocPageIndex": 2,
+  "tocEntries": [
+    {
+      "chapterId": "title",
+      "label": "Титульный лист и служебная отметка",
+      "targetSpread": 0,
+      "uMin": 0.082,
+      "vMin": 0.7831,
+      "uMax": 0.918,
+      "vMax": 0.8273
+    },
+    {
+      "chapterId": "t3plla38",
+      "label": "1. Приёмник T3PLLa38: питание и настройка",
+      "targetSpread": 1,
+      "uMin": 0.082,
+      "vMin": 0.7265,
+      "uMax": 0.918,
+      "vMax": 0.7707
+    },
+    {
+      "chapterId": "funkpeil",
+      "label": "2. Рамочная пеленгация (Peilen) и сторона (Seite)",
+      "targetSpread": 2,
+      "uMin": 0.082,
+      "vMin": 0.6699,
+      "uMax": 0.918,
+      "vMax": 0.7141
+    },
+    {
+      "chapterId": "principle",
+      "label": "3. Принцип работы Электра-Зонне (Рис. 1)",
+      "targetSpread": 2,
+      "uMin": 0.082,
+      "vMin": 0.6133,
+      "uMax": 0.918,
+      "vMax": 0.6575
+    },
+    {
+      "chapterId": "method",
+      "label": "4. Порядок счёта знаков и примеры расчёта",
+      "targetSpread": 3,
+      "uMin": 0.082,
+      "vMin": 0.5566,
+      "uMax": 0.918,
+      "vMax": 0.6008
+    },
+    {
+      "chapterId": "stations",
+      "label": "5. Дальность, точность и расписание станций",
+      "targetSpread": 3,
+      "uMin": 0.082,
+      "vMin": 0.5,
+      "uMax": 0.918,
+      "vMax": 0.5442
+    },
+    {
+      "chapterId": "stavanger",
+      "label": "6. Таблица Ставангер (LEC · 319 кГц)",
+      "targetSpread": 4,
+      "uMin": 0.082,
+      "vMin": 0.4434,
+      "uMax": 0.918,
+      "vMax": 0.4876
+    },
+    {
+      "chapterId": "ploneis",
+      "label": "7. Таблица Кемпер / Плонеи (FRQ · 257 кГц)",
+      "targetSpread": 5,
+      "uMin": 0.082,
+      "vMin": 0.3867,
+      "uMax": 0.918,
+      "vMax": 0.4309
+    },
+    {
+      "chapterId": "bushmills",
+      "label": "8. Таблица Бушмиллс (MWN · 266 кГц)",
+      "targetSpread": 6,
+      "uMin": 0.082,
+      "vMin": 0.3301,
+      "uMax": 0.918,
+      "vMax": 0.3743
+    },
+    {
+      "chapterId": "lugo",
+      "label": "9. Таблица Луго (LG · 285 кГц)",
+      "targetSpread": 7,
+      "uMin": 0.082,
+      "vMin": 0.2735,
+      "uMax": 0.918,
+      "vMax": 0.3177
+    },
+    {
+      "chapterId": "seville",
+      "label": "10. Таблица Севилья (SL · 315 кГц)",
+      "targetSpread": 8,
+      "uMin": 0.082,
+      "vMin": 0.2169,
+      "uMax": 0.918,
+      "vMax": 0.261
+    },
+    {
+      "chapterId": "convergency",
+      "label": "11. Поправка полусхождения, пары и ДВ-радио",
+      "targetSpread": 9,
+      "uMin": 0.082,
+      "vMin": 0.1602,
+      "uMax": 0.918,
+      "vMax": 0.2044
+    }
+  ]
+}

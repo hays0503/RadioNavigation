@@ -93,6 +93,22 @@ if (Test-Path -LiteralPath $funkpeilSrc) {
     Copy-Item -LiteralPath $funkpeilSrc -Destination $funkpeilDst -Recurse -Force
 }
 
+$booksSrc = Join-Path $repoRoot "Books"
+if (Test-Path -LiteralPath $booksSrc) {
+    $compiledDirs = Get-ChildItem -LiteralPath $booksSrc -Directory | ForEach-Object {
+        Join-Path $_.FullName "compiled"
+    } | Where-Object { Test-Path -LiteralPath $_ }
+    foreach ($cDir in $compiledDirs) {
+        $rel = $cDir.Substring($repoRoot.Length + 1)
+        $dst = Join-Path $OutputDir $rel
+        $dstParent = Split-Path -Parent $dst
+        if (-not (Test-Path -LiteralPath $dstParent)) {
+            New-Item -ItemType Directory -Path $dstParent -Force | Out-Null
+        }
+        Copy-Item -LiteralPath $cDir -Destination $dst -Recurse -Force
+    }
+}
+
 # 4. Self-verification of staged tree
 $requiredStaged = @(
     "Manifest.json",
@@ -101,7 +117,10 @@ $requiredStaged = @(
     "Source\Data\sh5-sun.bin",
     "Bundles\testui",
     "CPlath\cplath_sextant",
-    "T3PLLa38\t3plla38"
+    "T3PLLa38\t3plla38",
+    "Books\elektra-sonne\compiled\en\meta.json",
+    "Books\elektra-sonne\compiled\ru\meta.json",
+    "Books\elektra-sonne\compiled\de\meta.json"
 )
 foreach ($req in $requiredStaged) {
     $p = Join-Path $OutputDir $req

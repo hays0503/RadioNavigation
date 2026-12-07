@@ -222,6 +222,7 @@
     <Compile Include="ClockSecondsTextTests.cs" />
     <Compile Include="LighthouseStaleGroupPolicyTests.cs" />
     <Compile Include="MarkerDeclutterTests.cs" />
+    <Compile Include="DeskBookTests.cs" />
     <Compile Include="Helpers\CoastQuadTreePort.cs" />
   </ItemGroup>
 
@@ -258,6 +259,7 @@
     <Compile Include="..\..\Source\Logic\WindSnapshotCache.cs" Link="Source\Logic\WindSnapshotCache.cs" />
     <Compile Include="..\..\Source\Logic\Constants.cs" Link="Source\Logic\Constants.cs" />
     <Compile Include="..\..\Source\Logic\MorseAlphabet.cs" Link="Source\Logic\MorseAlphabet.cs" />
+    <Compile Include="..\..\Source\Logic\BookModelMath.cs" Link="Source\Logic\BookModelMath.cs" />
     <Compile Include="..\..\Source\Logic\MorseDecoder.cs" Link="Source\Logic\MorseDecoder.cs" />
     <Compile Include="..\..\Source\Logic\MorseKeyer.cs" Link="Source\Logic\MorseKeyer.cs" />
     <Compile Include="..\..\Source\Logic\MorseTiming.cs" Link="Source\Logic\MorseTiming.cs" />

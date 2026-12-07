@@ -14,6 +14,18 @@ namespace UBOAT.Mods.RadioNavigation
     {
         private void UpdateLookMode()
         {
+            if (IsBookFocused())
+            {
+                if (rmbLooking)
+                {
+                    rmbLooking = false;
+                    GetService<CursorManager>()?.AddCursorVisibilityFlag(this);
+                }
+                UpdateBookRmbDrag();
+                return;
+            }
+
+            bookRmbDrag.Reset();
             bool wantLook = Input.GetMouseButton(1) && activeDragKind == T3ControlKind.None;
             if (wantLook == rmbLooking)
                 return;
@@ -32,6 +44,28 @@ namespace UBOAT.Mods.RadioNavigation
             {
                 cursorManager.AddCursorVisibilityFlag(this);
             }
+        }
+
+        private void UpdateBookRmbDrag()
+        {
+            Vector3 mouse = Input.mousePosition;
+            if (Input.GetMouseButtonDown(1))
+                bookRmbDrag.Begin(mouse.x, mouse.y);
+
+            if (Input.GetMouseButton(1))
+            {
+                float dx, dy;
+                if (bookRmbDrag.Move(mouse.x, mouse.y, out dx, out dy))
+                {
+                    deskBook.PanInHands(dx, dy, Screen.height, currentFovDeg);
+                    deskBook.ClearHoverHighlight();
+                }
+                return;
+            }
+
+            bool quickClick;
+            if (bookRmbDrag.End(out quickClick) && quickClick)
+                deskBook.RequestClose();
         }
 
         private void StepCameraLook(GenericCameraController controller)
@@ -54,6 +88,8 @@ namespace UBOAT.Mods.RadioNavigation
         private void HandleControlInteraction(GenericCameraController controller)
         {
             CursorManager cursorManager = GetService<CursorManager>();
+            hoveredBookTooltip = null;
+            isPointerOverBook = false;
             if (controller.IsFullInterfaceVisible || receiverRig == null)
             {
                 hoveredKind = T3ControlKind.None;
@@ -73,6 +109,9 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
 
             Ray ray = cam.ScreenPointToRay(Input.mousePosition);
+            if (TryHandleBookInteraction(ray, cursorManager))
+                return;
+
             if (!TryPickControlHit(ray, out hoveredKind))
             {
                 hoveredKind = T3ControlKind.None;
@@ -87,6 +126,53 @@ namespace UBOAT.Mods.RadioNavigation
                 cursorManager?.SetHoverCursor();
 
             ProcessHoveredInput();
+        }
+
+        private bool TryHandleBookInteraction(Ray ray, CursorManager cursorManager)
+        {
+            if (!deskBook.IsNotNull())
+                return false;
+
+            if (bookRmbDrag.IsHeld)
+            {
+                hoveredKind = T3ControlKind.None;
+                hoveredBookTooltip = null;
+                deskBook.ClearHoverHighlight();
+                cursorManager?.SetHoverCursor();
+                return true;
+            }
+
+            string barTip;
+            if (bookActionBar.TryHandlePointer(deskBook, Input.mousePosition, Input.GetMouseButtonDown(0), out barTip))
+            {
+                isPointerOverBook = true;
+                hoveredKind = T3ControlKind.None;
+                hoveredBookTooltip = barTip;
+                deskBook.ClearHoverHighlight();
+                cursorManager?.SetHoverCursor();
+                return true;
+            }
+
+            string bookTip;
+            if (deskBook.TryHover(ray, out bookTip))
+            {
+                isPointerOverBook = true;
+                hoveredKind = T3ControlKind.None;
+                hoveredBookTooltip = bookTip;
+                cursorManager?.SetHoverCursor();
+                if (Input.GetMouseButtonDown(0))
+                    deskBook.TryClick(ray);
+                return true;
+            }
+
+            if (!deskBook.IsReadingOrTransitioning)
+                return false;
+
+            hoveredKind = T3ControlKind.None;
+            cursorManager?.SetDefaultCursor();
+            if (Input.GetMouseButtonDown(0))
+                deskBook.RequestClose();
+            return true;
         }
 
         private void HandleChartPlotHotkey(GenericCameraController controller)
@@ -332,7 +418,8 @@ namespace UBOAT.Mods.RadioNavigation
             EnsureTooltipUi();
             tooltipLabel.text = text;
             tooltipLabel.color = textColor;
-            float w = Mathf.Clamp(tooltipLabel.preferredWidth + 20f, 120f, 560f);
+            float maxW = Mathf.Max(560f, Screen.width - 40f);
+            float w = Mathf.Clamp(tooltipLabel.preferredWidth + 24f, 120f, maxW);
             tooltipBox.sizeDelta = new Vector2(w, 28f);
             tooltipBox.position = ComputeTooltipScreenPos(w, centered);
             if (!tooltipCanvas.enabled)
@@ -346,6 +433,12 @@ namespace UBOAT.Mods.RadioNavigation
             centered = false;
             if (!isSeated || rmbLooking || receiverRig == null)
                 return false;
+
+            if (!string.IsNullOrEmpty(hoveredBookTooltip))
+            {
+                text = hoveredBookTooltip;
+                return true;
+            }
 
             T3ControlKind shown = activeDragKind != T3ControlKind.None ? activeDragKind : hoveredKind;
             if (shown == T3ControlKind.None)

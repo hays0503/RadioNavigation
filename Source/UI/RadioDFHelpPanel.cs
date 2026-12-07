@@ -37,6 +37,7 @@ namespace UBOAT.Mods.RadioNavigation
             "\n" +
             "УПРАВЛЕНИЕ\n" +
             "ЛКМ / Колесо — ручки, шкала и крышки (Ctrl — точно, Shift — быстро) · ПКМ — осмотр\n" +
+            "Книга на столе: ЛКМ — взять/листать/главы · ПКМ удерж. — двигать в руках · Колесо — зум · ПКМ / Esc — положить\n" +
             "P — нанести пеленг (LOP) на карту · Shift+P — очистить линии · F8 — осциллограф · H — справка · Esc — встать";
 
         private const string HelpEn =
@@ -62,6 +63,7 @@ namespace UBOAT.Mods.RadioNavigation
             "\n" +
             "CONTROLS\n" +
             "LMB / Wheel — knobs, dial & covers (Ctrl — fine, Shift — fast) · RMB — look around\n" +
+            "Desk manual: LMB — pick up/flip/TOC · Hold RMB — move in hands · Wheel — zoom · RMB / Esc — put down\n" +
             "P — plot bearing LOP on map · Shift+P — clear lines · F8 — oscilloscope · H — help · Esc — stand up";
 
         private Canvas rootCanvas;

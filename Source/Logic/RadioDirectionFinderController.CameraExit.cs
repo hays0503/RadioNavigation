@@ -27,10 +27,15 @@ namespace UBOAT.Mods.RadioNavigation
         private void ResetSeatedStateForExit(GenericCameraController controller, bool fromTeardown)
         {
             rmbLooking = false;
+            bookRmbDrag.Reset();
             hoveredKind = T3ControlKind.None;
             activeDragKind = T3ControlKind.None;
+            hoveredBookTooltip = null;
             HideTooltip();
             dfHelpPanel.HideAll();
+            bookActionBar.Hide();
+            if (deskBook.IsNotNull())
+                deskBook.ResetToDeskImmediate();
             receiverRig?.SetCollidersEnabled(false);
 
             RestoreSharedCameraAndUiOnExit(controller, fromTeardown);

@@ -1,0 +1,120 @@
+{
+  "bookId": "elektra-sonne",
+  "language": "de",
+  "title": "Funkpeil- und Elektra-Sonne-Handbuch",
+  "pageWidth": 1024,
+  "pageHeight": 1448,
+  "pageCount": 20,
+  "spreadCount": 10,
+  "tocPageIndex": 2,
+  "tocEntries": [
+    {
+      "chapterId": "title",
+      "label": "Titelblatt und Dienstvermerk",
+      "targetSpread": 0,
+      "uMin": 0.082,
+      "vMin": 0.7831,
+      "uMax": 0.918,
+      "vMax": 0.8273
+    },
+    {
+      "chapterId": "t3plla38",
+      "label": "1. Peilempfänger T3PLLa38: Strom & Abstimmung",
+      "targetSpread": 1,
+      "uMin": 0.082,
+      "vMin": 0.7265,
+      "uMax": 0.918,
+      "vMax": 0.7707
+    },
+    {
+      "chapterId": "funkpeil",
+      "label": "2. Rahmenpeilung (Peilen) und Seite (180°)",
+      "targetSpread": 2,
+      "uMin": 0.082,
+      "vMin": 0.6699,
+      "uMax": 0.918,
+      "vMax": 0.7141
+    },
+    {
+      "chapterId": "principle",
+      "label": "3. Wirkungsweise Elektra-Sonne (Abb. 1)",
+      "targetSpread": 2,
+      "uMin": 0.082,
+      "vMin": 0.6133,
+      "uMax": 0.918,
+      "vMax": 0.6575
+    },
+    {
+      "chapterId": "method",
+      "label": "4. Auszählverfahren und Rechenbeispiele",
+      "targetSpread": 3,
+      "uMin": 0.082,
+      "vMin": 0.5566,
+      "uMax": 0.918,
+      "vMax": 0.6008
+    },
+    {
+      "chapterId": "stations",
+      "label": "5. Reichweite, Genauigkeit & Leitstellen (Anl. I)",
+      "targetSpread": 3,
+      "uMin": 0.082,
+      "vMin": 0.5,
+      "uMax": 0.918,
+      "vMax": 0.5442
+    },
+    {
+      "chapterId": "stavanger",
+      "label": "6. Tafel Stavanger (LEC · 319 kHz)",
+      "targetSpread": 4,
+      "uMin": 0.082,
+      "vMin": 0.4434,
+      "uMax": 0.918,
+      "vMax": 0.4876
+    },
+    {
+      "chapterId": "ploneis",
+      "label": "7. Tafel Quimper / Plonéis (FRQ · 257 kHz)",
+      "targetSpread": 5,
+      "uMin": 0.082,
+      "vMin": 0.3867,
+      "uMax": 0.918,
+      "vMax": 0.4309
+    },
+    {
+      "chapterId": "bushmills",
+      "label": "8. Tafel Bushmills (MWN · 266 kHz)",
+      "targetSpread": 6,
+      "uMin": 0.082,
+      "vMin": 0.3301,
+      "uMax": 0.918,
+      "vMax": 0.3743
+    },
+    {
+      "chapterId": "lugo",
+      "label": "9. Tafel Lugo (LG · 285 kHz)",
+      "targetSpread": 7,
+      "uMin": 0.082,
+      "vMin": 0.2735,
+      "uMax": 0.918,
+      "vMax": 0.3177
+    },
+    {
+      "chapterId": "seville",
+      "label": "10. Tafel Sevilla (SL · 315 kHz)",
+      "targetSpread": 8,
+      "uMin": 0.082,
+      "vMin": 0.2169,
+      "uMax": 0.918,
+      "vMax": 0.261
+    },
+    {
+      "chapterId": "convergency",
+      "label": "11. Halbkonvergenz, Paare & Rundfunksender",
+      "targetSpread": 9,
+      "uMin": 0.082,
+      "vMin": 0.1602,
+      "uMax": 0.918,
+      "vMax": 0.2044
+    }
+  ]
+}

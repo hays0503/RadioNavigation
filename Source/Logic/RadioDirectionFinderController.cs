@@ -98,6 +98,11 @@ namespace UBOAT.Mods.RadioNavigation
         private readonly HeldKeyEdge plotKeyEdge = new HeldKeyEdge();
         private readonly HeldKeyEdge helpKeyEdge = new HeldKeyEdge();
         private readonly RadioDFHelpPanel dfHelpPanel = new RadioDFHelpPanel();
+        private readonly DeskBookActionBar bookActionBar = new DeskBookActionBar();
+        private readonly BookRmbDragTracker bookRmbDrag = new BookRmbDragTracker();
+        private DeskBookRig deskBook;
+        private string hoveredBookTooltip;
+        private bool isPointerOverBook;
         private float hotkeyFeedbackTimer;
         private string hotkeyFeedbackText;
 
@@ -238,6 +243,16 @@ namespace UBOAT.Mods.RadioNavigation
             rig.SetCollidersEnabled(true);
         }
 
+        internal void AttachDeskBook(DeskBookRig book)
+        {
+            deskBook = book;
+        }
+
+        private bool IsBookFocused()
+        {
+            return deskBook.IsNotNull() && deskBook.IsReadingOrTransitioning;
+        }
+
         public bool CanBeUsedByCharacter(PlayableCharacter character)
         {
             return character.IsNotNull() && IsSeatReady;
@@ -267,6 +282,7 @@ namespace UBOAT.Mods.RadioNavigation
             seatedInstance = this;
             pendingHandoffRestore = false;
             rmbLooking = false;
+            bookRmbDrag.Reset();
             plotKeyEdge.Synchronize(Input.GetKey(KeyCode.P));
             helpKeyEdge.Synchronize(Input.GetKey(KeyCode.H));
             dfHelpPanel.EnsureBuilt(transform);
@@ -393,13 +409,7 @@ namespace UBOAT.Mods.RadioNavigation
             CacheCurrentDofTarget();
 
             controller.MainCamera?.DisruptZoom();
-
-            crewPollTimer -= Time.unscaledDeltaTime;
-            if (crewPollTimer <= 0f)
-            {
-                crewPollTimer = 0.25f;
-                RefreshObstructingCrew();
-            }
+            TickCrewVisibilityPoll();
 
             UpdateLookMode();
             float scroll = Input.GetAxis("Mouse ScrollWheel");
@@ -408,6 +418,7 @@ namespace UBOAT.Mods.RadioNavigation
             {
                 HideTooltip();
                 dfHelpPanel.HideAll();
+                bookActionBar.Hide();
                 StepCameraLook(controller);
                 if (!controller.IsFullInterfaceVisible)
                     StepWheelZoom(scroll);
@@ -415,28 +426,62 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
             }
 
-            if (hotkeyFeedbackTimer > 0f)
-            {
-                hotkeyFeedbackTimer -= Time.unscaledDeltaTime;
-                if (hotkeyFeedbackTimer <= 0f)
-                {
-                    hotkeyFeedbackTimer = 0f;
-                    hotkeyFeedbackText = null;
-                }
-            }
+            TickHotkeyFeedbackTimer();
 
             HandleControlInteraction(controller);
+            UnityEngine.Camera rayCam = ResolveRaycastCamera(controller);
+            if (deskBook.IsNotNull())
+                deskBook.StepBook(Time.unscaledDeltaTime, rayCam);
+            bookActionBar.SyncAndLayout(
+                transform,
+                deskBook,
+                rayCam,
+                isSeated && !bookRmbDrag.IsHeld && !controller.IsFullInterfaceVisible,
+                isPointerOverBook,
+                Input.mousePosition,
+                Time.unscaledDeltaTime);
             HandleChartPlotHotkey(controller);
             HandleHelpHotkey(controller);
             RadioBearingLopMapLines.Shared.TryFlushPending();
+            HandleSeatedWheelScroll(controller, scroll);
+            AdvanceZoomSmoothing(controller);
+            UpdateControllerTooltip();
+        }
+
+        private void TickCrewVisibilityPoll()
+        {
+            crewPollTimer -= Time.unscaledDeltaTime;
+            if (crewPollTimer > 0f)
+                return;
+            crewPollTimer = 0.25f;
+            RefreshObstructingCrew();
+        }
+
+        private void TickHotkeyFeedbackTimer()
+        {
+            if (hotkeyFeedbackTimer <= 0f)
+                return;
+            hotkeyFeedbackTimer -= Time.unscaledDeltaTime;
+            if (hotkeyFeedbackTimer > 0f)
+                return;
+            hotkeyFeedbackTimer = 0f;
+            hotkeyFeedbackText = null;
+        }
+
+        private void HandleSeatedWheelScroll(GenericCameraController controller, float scroll)
+        {
+            if (controller.IsFullInterfaceVisible)
+                return;
+            if (IsBookFocused())
+            {
+                deskBook.AdjustReadingZoom(scroll);
+                return;
+            }
             if ((hoveredKind == T3ControlKind.None || T3PLLa38ControlMath.GetTubeIndex(hoveredKind) >= 0)
-                && activeDragKind == T3ControlKind.None
-                && !controller.IsFullInterfaceVisible)
+                && activeDragKind == T3ControlKind.None)
             {
                 StepWheelZoom(scroll);
             }
-            AdvanceZoomSmoothing(controller);
-            UpdateControllerTooltip();
         }
 
         public void LateUpdateController(GenericCameraController controller)
@@ -449,6 +494,11 @@ namespace UBOAT.Mods.RadioNavigation
 
         public bool OnUserExitRequest()
         {
+            if (IsBookFocused())
+            {
+                deskBook.RequestClose();
+                return false;
+            }
             return true;
         }
 

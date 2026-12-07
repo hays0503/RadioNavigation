@@ -1,0 +1,120 @@
+{
+  "bookId": "elektra-sonne",
+  "language": "en",
+  "title": "Kriegsmarine Manual: T3PLLa38 & Elektra-Sonne",
+  "pageWidth": 1024,
+  "pageHeight": 1448,
+  "pageCount": 20,
+  "spreadCount": 10,
+  "tocPageIndex": 2,
+  "tocEntries": [
+    {
+      "chapterId": "title",
+      "label": "Title Page & Security Notice",
+      "targetSpread": 0,
+      "uMin": 0.082,
+      "vMin": 0.7831,
+      "uMax": 0.918,
+      "vMax": 0.8273
+    },
+    {
+      "chapterId": "t3plla38",
+      "label": "1. T3PLLa38 Receiver: Power & Tuning",
+      "targetSpread": 1,
+      "uMin": 0.082,
+      "vMin": 0.7265,
+      "uMax": 0.918,
+      "vMax": 0.7707
+    },
+    {
+      "chapterId": "funkpeil",
+      "label": "2. Loop Bearing (Peilen) & 180° Sense (Seite)",
+      "targetSpread": 2,
+      "uMin": 0.082,
+      "vMin": 0.6699,
+      "uMax": 0.918,
+      "vMax": 0.7141
+    },
+    {
+      "chapterId": "principle",
+      "label": "3. Principle of Elektra-Sonne / Consol (Fig. 1)",
+      "targetSpread": 2,
+      "uMin": 0.082,
+      "vMin": 0.6133,
+      "uMax": 0.918,
+      "vMax": 0.6575
+    },
+    {
+      "chapterId": "method",
+      "label": "4. Counting Method & Worked Examples",
+      "targetSpread": 3,
+      "uMin": 0.082,
+      "vMin": 0.5566,
+      "uMax": 0.918,
+      "vMax": 0.6008
+    },
+    {
+      "chapterId": "stations",
+      "label": "5. Range, Accuracy & Station Schedule (App. I)",
+      "targetSpread": 3,
+      "uMin": 0.082,
+      "vMin": 0.5,
+      "uMax": 0.918,
+      "vMax": 0.5442
+    },
+    {
+      "chapterId": "stavanger",
+      "label": "6. Table: Stavanger (LEC · 319 kHz)",
+      "targetSpread": 4,
+      "uMin": 0.082,
+      "vMin": 0.4434,
+      "uMax": 0.918,
+      "vMax": 0.4876
+    },
+    {
+      "chapterId": "ploneis",
+      "label": "7. Table: Quimper / Plonéis (FRQ · 257 kHz)",
+      "targetSpread": 5,
+      "uMin": 0.082,
+      "vMin": 0.3867,
+      "uMax": 0.918,
+      "vMax": 0.4309
+    },
+    {
+      "chapterId": "bushmills",
+      "label": "8. Table: Bushmills (MWN · 266 kHz)",
+      "targetSpread": 6,
+      "uMin": 0.082,
+      "vMin": 0.3301,
+      "uMax": 0.918,
+      "vMax": 0.3743
+    },
+    {
+      "chapterId": "lugo",
+      "label": "9. Table: Lugo (LG · 285 kHz)",
+      "targetSpread": 7,
+      "uMin": 0.082,
+      "vMin": 0.2735,
+      "uMax": 0.918,
+      "vMax": 0.3177
+    },
+    {
+      "chapterId": "seville",
+      "label": "10. Table: Seville (SL · 315 kHz)",
+      "targetSpread": 8,
+      "uMin": 0.082,
+      "vMin": 0.2169,
+      "uMax": 0.918,
+      "vMax": 0.261
+    },
+    {
+      "chapterId": "convergency",
+      "label": "11. Half Convergency, Best Pairs & LW Broadcasts",
+      "targetSpread": 9,
+      "uMin": 0.082,
+      "vMin": 0.1602,
+      "uMax": 0.918,
+      "vMax": 0.2044
+    }
+  ]
+}
