@@ -1,0 +1,722 @@
+{
+  "lang": "en",
+  "bookTitle": "Celestial Navigation & F-Tafel (M.Dv. 655)",
+  "cover.top": "M.Dv. Nr. 655",
+  "cover.main": "CELESTIAL\nNAVIGATION",
+  "cover.sub": "C. PLATH SEXTANT · F-TAFEL F VIII",
+  "cover.bottom": "KRIEGSMARINE · NAVIGATOR MANUAL",
+  "p0.stamp": "RESTRICTED · CONTROL ROOM CHART TABLE",
+  "p0.notice_title": "Navigator Confidential Document",
+  "p0.notice_body": "Keep this manual at hand on the control room chart table. Destroy immediately together with Sonne tables and cipher keys if capture is imminent. Always cross-check celestial lines of position against the GMT chronometer and dead reckoning.",
+  "p0.copy_note": "Shipboard Copy · Control Room · U-Boat Arm · 1942",
+  "p1.doc_code": "M.Dv. Nr. 655",
+  "p1.edition": "Shipboard Edition · C. Plath Sextant & F-Tafel",
+  "p1.authority": "KRIEGSMARINE HIGH COMMAND",
+  "p1.title": "ASTRONAVIGATION",
+  "p1.subtitle": "C. PLATH SEXTANT · F-TAFEL F VIII · STAR CHARTS",
+  "p1.desc": "Operation of the C. Plath marine sextant, complete F VIII total lower-limb correction table (0–14 m eye height), Marcq St. Hilaire intercept method, J1942.0 navigational star charts and ocean drift dead reckoning.",
+  "p1.footer": "BERLIN · REICHSDRUCKEREI · 1942",
+  "hdr.manual": "M.Dv. Nr. 655 — CELESTIAL NAVIGATION & F-TAFEL",
+  "hdr.sextant": "SECTION I — C. PLATH MARINE SEXTANT",
+  "hdr.filters": "SECTION II — SHADE FILTERS & STERNSPREIZGLAS",
+  "hdr.sighting": "SECTION III — SIGHTING & LOWER LIMB CONTACT",
+  "hdr.solar": "SECTION IV — SOLAR REDUCTION & F VIII",
+  "hdr.intercept": "SECTION V — INTERCEPT METHOD & RUNNING FIX",
+  "hdr.fviii": "APPENDIX I — TABLE F VIII (SUN LOWER LIMB)",
+  "hdr.dip": "APPENDIX II — DIP, REFRACTION & PARALLAX",
+  "hdr.worksheet": "APPENDIX III — F-TAFEL WORKSHEET & SIGHT BOOK",
+  "hdr.starchart": "APPENDIX IV — NAVIGATIONAL STAR CHARTS (1942)",
+  "hdr.catalog": "APPENDIX V — 57 NAVIGATIONAL STARS (J1942.0)",
+  "hdr.twilight": "APPENDIX VI — TWILIGHT, NOON SIGHT & POLARIS",
+  "hdr.dr": "APPENDIX VII — DEAD RECKONING, CURRENTS & ROUTINE",
+  "toc.heading": "TABLE OF CONTENTS",
+  "toc.hint": "Click a chapter to jump · Click left/right page to flip · Esc closes the book",
+  "toc.ch0": "Title Page & Security Notice",
+  "toc.ch1": "1. C. Plath Sextant: Optics & Controls",
+  "toc.ch2": "2. Shade Filters, Glare & Sternspreizglas",
+  "toc.ch3": "3. Horizon Contact & Split Ocular (Fig. 1)",
+  "toc.ch4": "4. Solar Reduction, F VIII & Worked Example",
+  "toc.ch5": "5. Intercept, Running Fix & Cocked Hat (Fig. 2)",
+  "toc.ch6": "6. Table F VIII: Altitudes 3°–14° (Eye 0–14 m)",
+  "toc.ch7": "7. Table F VIII: Altitudes 15°–90° & Monthly",
+  "toc.ch8": "8. Dip of Horizon, Refraction & F-Tafel Key",
+  "toc.ch9": "9. North Atlantic Star Charts J1942.0 (Fig. 3–4)",
+  "toc.ch10": "10. Catalog of 57 Navigational Stars (SHA, δ)",
+  "toc.ch11": "11. Twilight, Noon Sight, Polaris & Currents",
+  "p3.title": "1. C. Plath Marine Sextant",
+  "p3.s1": "Split-Field Optics and Preparation",
+  "p3.n1": "Step onto the conning tower bridge while surfaced and open the sextant with **Z** (Shift+Z toggles constellation lines). The circular ocular is split vertically: the **left half** always shows the live sea horizon while the **right half** reflects the celestial body via the index mirror (0°–130°).",
+  "p3.n2": "Hold a body centered in the aiming window for **2.5 s** to identify it. Take the sight time from the shipboard **GMT chronometer**: just **4 seconds** of error shifts longitude by **1 nautical mile** at the equator. The shipboard chronometer keeps exact GMT; its error and daily rate are zero.",
+  "p3.s2": "Sextant Key Controls (1:1 Shipboard Sim)",
+  "p3.key_hdr": [
+    "Key",
+    "Function",
+    "Precision / Notes"
+  ],
+  "p3.key_rows": [
+    [
+      "Z / Shift+Z",
+      "Toggle sextant / constellations",
+      "Used on bridge while surfaced"
+    ],
+    [
+      "↑ / ↓",
+      "Index arm angle (Hs)",
+      "Shift = fast · Ctrl = fine 0.1′"
+    ],
+    [
+      "← / →",
+      "Azimuth yaw trim",
+      "Shift = fast · Ctrl = fine 0.05°"
+    ],
+    [
+      "1–3 / Ctrl+1–3",
+      "Right / left shade banks",
+      "0 = swing all shades clear"
+    ],
+    [
+      "4",
+      "Sternspreizglas lens",
+      "Stretches star into horizontal streak"
+    ],
+    [
+      "+ / −",
+      "Telescope zoom",
+      "Magnifies horizon limb contact"
+    ],
+    [
+      "R",
+      "Reset arc to 0° & center",
+      "Zeroes drum and yaw trim"
+    ],
+    [
+      "I / O",
+      "Record sight / New series",
+      "2 sights = fix · 3 = cocked hat"
+    ],
+    [
+      "P",
+      "Quick F-Tafel help card",
+      "On-screen overlay without exiting"
+    ]
+  ],
+  "p3.callout": "Before starting a series, bring the selected body to the horizon. With the body still in the aiming cone, press C to determine the index correction. Shift+C clears it.",
+  "p4.title": "2. Shades & Sternspreizglas",
+  "p4.s1": "Shade Filters and Dark Adaptation",
+  "p4.n3": "Before sighting the Sun, swing in the **right index shades (1–3)**; when bright sun glint reflects off the sea, add **left horizon shades (Ctrl+1–3)**. Looking directly at an unshaded Sun causes glare pain and wipes out night vision.",
+  "p4.n4": "At twilight and night, shades **shield eye dark adaptation**. Clear all shades with **0** once ready to shoot faint stars.",
+  "p4.s2": "Astigmatizing Lens Sternspreizglas (Key 4)",
+  "p4.n5": "The cylindrical **Sternspreizglas** lens elongates a pinpoint star into a crisp **horizontal light bar**. On a rolling submarine bridge, laying a horizontal streak cleanly along the sea horizon is far more accurate than chasing a bouncing point.",
+  "p4.s3": "Celestial Body Models in the Mod",
+  "p4.body_hdr": [
+    "Body",
+    "Sighting Point",
+    "Corrections & Ephemeris"
+  ],
+  "p4.body_rows": [
+    [
+      "Sun",
+      "Lower limb on sea horizon",
+      "GMT almanac and F VIII"
+    ],
+    [
+      "Moon",
+      "Disc center (±0.1°)",
+      "Ship's ephemeris; the almanac has no Moon tables, so no manual reduction"
+    ],
+    [
+      "57 Stars",
+      "Star point / streak",
+      "Printed SHA and δ at J1942.0"
+    ],
+    [
+      "Planets",
+      "Venus, Mars, Jupiter, Saturn",
+      "Visible in sky as visual aids; not in fixes"
+    ]
+  ],
+  "p4.callout": "Copy any observations you wish to keep before switching an older solar series to the almanac method. Press O to begin a new series.",
+  "p5.title": "3. Sighting & Split Ocular",
+  "p5.n6": "Face the azimuth of the body (**← / →**) and advance the index arm (**↑ / ↓**) to bring the reflected image down into the right half of the ocular toward the sea horizon.",
+  "p5.n7": "For the **Sun**, bring the **lower limb** smoothly tangent to the sea horizon with neither gap nor overlap. Hold centered for **2.5 s** until the body name appears, then press **I** at exact contact.",
+  "p5.n8": "For **stars**, toggle **Sternspreizglas (4)** and align the glowing streak right on the twilight horizon. Shoot **2–3 bodies** separated by **60°–120°** in azimuth for a tight fix.",
+  "p5.fig1_caption": "Fig. 1 — C. Plath split-field ocular: Sun lower-limb tangent contact and Sternspreizglas star streak.",
+  "fig1.left_half": "LEFT HALF (HORIZON)",
+  "fig1.right_half": "RIGHT HALF (INDEX MIRROR)",
+  "fig1.horizon": "HORIZON",
+  "fig1.tangent": "LOWER LIMB CONTACT",
+  "fig1.tangent_sub": "Hs → IE → h → F VIII → Ho center",
+  "fig1.arc_hint": "Rock gently in azimuth (←/→) and fine-trim Ctrl+↑/↓ (0.1′)",
+  "fig1.box_title": "SOLAR REDUCTION CHAIN",
+  "fig1.box_l1": "1. Drum reading: Hs (lower limb)",
+  "fig1.box_l2": "2. Index error: h = Hs + IE / 60",
+  "fig1.box_l3": "3. Full F VIII: SD − R − Dip + month",
+  "fig1.box_l4": "4. True center altitude: Ho",
+  "fig1.streak_title": "STERNSPREIZGLAS LENS (KEY 4)",
+  "fig1.streak_sub": "Horizontal star streak laid onto horizon",
+  "p6.title": "4. Solar Reduction",
+  "p6.n9": "Apply index error **IE** (±5′) to the raw drum angle **Hs** to obtain **h = Hs + IE/60**. Enter Table **F VIII** (pp. 8–11) with altitude **h**, eye height **0–14 m**, and month to get the **total signed correction**: **Ho = h + F VIII / 60**.",
+  "p6.n10": "In the almanac find the date, year and preceding 00/04/08/12/16/20 GMT row. Let τ be elapsed hours. Add 15° × τ to GHA₀. Add d × τ / 4 arcminutes to δ₀, keeping the printed sign of d.",
+  "p6.n11": "Local Hour Angle is **LHA = GHA + λE** (or **− λW**). Solving the navigational triangle at assumed position **(φg, λg)** gives computed altitude **Hc (h1)**, true azimuth **Az**, and intercept **a = 60 × (Ho − Hc)** NM.",
+  "p6.ex1_title": "Verified Example A — Inputs & F VIII Reduction",
+  "p6.ex1_rows": [
+    [
+      "Date & Time UT (GMT)",
+      "1939-09-02 · 10:03:07 UT"
+    ],
+    [
+      "Assumed Position AP (φg, λg)",
+      "55°00.0′ N · 06°12.15′ E"
+    ],
+    [
+      "Raw Hs / Index Error / Eye",
+      "39°13.4′ / 0.0′ / 5.5 m"
+    ],
+    [
+      "Table F VIII + Sept (−0.1′)",
+      "+10.7612′ − 0.1000′ = +10.6612′"
+    ],
+    [
+      "True Center Altitude Ho",
+      "39°24.0612′ (39.40102°)"
+    ]
+  ],
+  "p6.ex2_title": "Verified Example A — Almanac & Intercept",
+  "p6.ex2_rows": [
+    [
+      "08:00 GMT",
+      "GHA₀ 300°01.1′ · δ₀ +8°11.1′"
+    ],
+    [
+      "10:03:07 GMT · d = −3.6′/4h",
+      "GHA 330°47.85′ · δ +8°09.253′"
+    ],
+    [
+      "Local Hour Angle LHA",
+      "330°47.85′ + 6°12.15′ = 337°00.00′"
+    ],
+    [
+      "Computed Hc & True Azimuth Az",
+      "Hc = 39°42.3′ · Az = 149.8°"
+    ],
+    [
+      "Intercept a = 60 × (Ho − Hc)",
+      "−18.21 NM (AWAY, 329.8°)"
+    ]
+  ],
+  "p6.callout": "Warning: Table F VIII already combines semi-diameter SD, dip, and refraction R. Never apply them a second time!",
+  "p7.title": "5. Intercept & Running Fix",
+  "p7.n12": "From assumed position **AP (φg, λg)** draw the true azimuth line **Az**. If **a > 0 (Ho > Hc)** step **TOWARD** the body; if **a < 0 (Ho < Hc)** step **AWAY** (Az ± 180°). The perpendicular (Az ± 90°) is your **Line of Position (LOP)**.",
+  "p7.n13": "When steaming between sights on course **K** at speed **V**, earlier LOPs are **advanced forward** along **V × Δt** (running fix). Two LOPs intersect at a point; three form a **Cocked Hat** triangle whose centroid is published as **FIX**.",
+  "p7.fig2_caption": "Fig. 2 — Marcq St. Hilaire method: plotting ±a intercept, advancing LOP 1→1′, and 3-LOP Cocked Hat.",
+  "p7.footnote": "Every accepted sight (I) automatically exports step-by-step calculation cards to sight-book.txt in the mod folder; O clears the series.",
+  "fig2.left_title": "LINE OF POSITION (MARCQ ST. HILAIRE)",
+  "fig2.right_title": "RUNNING FIX & COCKED HAT (3 LOP)",
+  "fig2.to_body": "Bearing toward body (Az)",
+  "fig2.lop_toward": "Line of Position (Az ± 90°)",
+  "fig2.advect": "Advance (K, V × Δt)",
+  "fig2.cocked_hat": "Triangle Centroid",
+  "fig2.geom_title": "LOP CROSSING ANGLE θ",
+  "fig2.geom_good": "θ > 30° — good (ideal 60°–120°)",
+  "fig2.geom_weak": "15°–30° — fair · < 15° — weak",
+  "p8.title": "F VIII — SUN LOWER LIMB (3°–14°)",
+  "p8.sub": "Total correction (SD − R − Dip) in arcminutes · Eye height 0–7 m",
+  "p9.title": "F VIII — SUN LOWER LIMB (3°–14°)",
+  "p9.sub": "Total correction (SD − R − Dip) in arcminutes · Eye height 8–14 m",
+  "p10.title": "F VIII — SUN LOWER LIMB (15°–90°)",
+  "p10.sub": "Total correction in arcminutes · Eye 0–7 m & Monthly adjustment",
+  "p11.title": "F VIII — SUN LOWER LIMB (15°–90°)",
+  "p11.sub": "Total correction in arcminutes · Eye height 8–14 m",
+  "p11.interp_note": "Bilinear interpolation (1:1 with mod kernel):\n1. Using eye weight w = eye − floor(eye), compute c₀ (lower row) and c₁ (upper row).\n2. Using altitude weight v = (h − h₀) / (h₁ − h₀), compute base b = c₀ + v × (c₁ − c₀).\n3. Add monthly adjustment m (p. 10): F VIII = b + m. True center altitude Ho = h + F VIII / 60.\nSights outside h = 3°–90° or eye = 0–14 m are rejected without extrapolation.",
+  "fviii.col_h": "Alt. h",
+  "fviii.col_eye": "Eye height above mean sea level (meters)",
+  "fviii.month_title": "Monthly adjustment (arcminutes, add with sign to base F VIII)",
+  "fviii.months": [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec"
+  ],
+  "p12.title": "Dip of Horizon & Refraction",
+  "dip.s1": "Dip of the Sea Horizon (Dip = −1.76′ × √e)",
+  "dip.hdr": [
+    "Eye (m)",
+    "Dip (′)",
+    "Horizon (NM)",
+    "U-Boat Station"
+  ],
+  "dip.posts": {
+    "2": "Main deck",
+    "4": "Type II bridge",
+    "5": "Type VII conning lower",
+    "6": "Type VII / IX bridge",
+    "8": "High bridge / crest",
+    "10": "Superstructure",
+    "12": "Periscope / high deck",
+    "14": "Table F VIII upper limit"
+  },
+  "dip.s2": "Bennett Astronomical Refraction (R = −1′ / tan(h + 7.31/(h+4.4)))",
+  "dip.rhdr": [
+    "Alt. h",
+    "Refraction R",
+    "Alt. h",
+    "Refraction R"
+  ],
+  "dip.s3": "Solar Semi-Diameter & Lunar Parallax",
+  "dip.extra_hdr": [
+    "Correction",
+    "Magnitude",
+    "In-Game Model"
+  ],
+  "dip.extra_rows": [
+    [
+      "Sun Semi-Diameter SD",
+      "+15.8′ (Jul) … +16.3′ (Jan)",
+      "Already inside F VIII (do not add twice)"
+    ],
+    [
+      "Moon Horiz. Parallax HP",
+      "+54′ … +61′ (P = HP × cos h)",
+      "Included topocentrically in Moon vector"
+    ],
+    [
+      "Index Error IE",
+      "±5.0′ (0.1′ steps)",
+      "Applied once: h = Hs + IE / 60"
+    ]
+  ],
+  "p13.title": "F-Tafel Worksheet & Sight Book",
+  "p13.s1": "Field Key for the On-Screen F-Tafel Card",
+  "p13.fld_hdr": [
+    "Field",
+    "Full Name",
+    "Navigational Meaning"
+  ],
+  "p13.fld_rows": [
+    [
+      "γ",
+      "GHA Aries",
+      "Greenwich hour angle of First Point of Aries"
+    ],
+    [
+      "SHA",
+      "Sidereal Hour Angle",
+      "Angle west of Aries (360° − RA)"
+    ],
+    [
+      "GHA",
+      "Greenwich Hour Angle",
+      "Body angle west of Greenwich meridian"
+    ],
+    [
+      "λg",
+      "Assumed Longitude",
+      "Longitude of assumed / DR position AP"
+    ],
+    [
+      "LHA",
+      "Local Hour Angle",
+      "Local angle; quad. W/O = West/East"
+    ],
+    [
+      "δ",
+      "Declination",
+      "Celestial latitude of the body (+N / −S)"
+    ],
+    [
+      "hb / Ho",
+      "Observed Altitude",
+      "True corrected altitude of the body"
+    ],
+    [
+      "h1 / Hc",
+      "Computed Altitude",
+      "Predicted altitude at AP (φg, λg)"
+    ],
+    [
+      "Az",
+      "True Azimuth",
+      "Bearing toward body (0° N · 90° E · 180° S)"
+    ],
+    [
+      "a",
+      "Intercept (Ho − Hc)",
+      "LOP shift in NM (+ Toward, − Away)"
+    ],
+    [
+      "FIX / Δ",
+      "Published Fix",
+      "LOP intersection & Δ self-check vs true pos"
+    ]
+  ],
+  "p13.s2": "Automatic Calculation Export (sight-book.txt)",
+  "p13.n14": "Press I to record an accepted sight. Use sight-book.txt to check the F VIII cells, almanac row time and advancement of the position lines.",
+  "p13.n15": "First work out Hc, Az and the position line on pp. 26–27. Then find the matching GMT and body in the logbook.",
+  "p13.callout": "For stars and the Moon, F VIII is not used and neither dip nor refraction is applied: **Ho = Hs + IE/60**. This is how the ship’s reduction works, so apply only the index correction when you compare with the logbook.",
+  "p14.title": "Star Chart — Northern Sky",
+  "p14.fig3_caption": "Fig. 3 — Northern Circumpolar Sky J1942.0 (δ ≥ +18°). Red rings mark the 57 navigational stars.",
+  "p14.callout": "Finding Polaris: extend the line through the two pointer stars of the Big Dipper (Merak → Dubhe) five times upward to hit Polaris directly.",
+  "fig3.rim_note": "Outer scale — Sidereal Hour Angle SHA (360° − RA), Epoch J1942.0",
+  "p15.title": "Star Chart — North Atlantic",
+  "p15.fig4_caption": "Fig. 4 — Equatorial Belt (δ −38°…+54°). Dashed curve marks the ecliptic (Sun & planets).",
+  "p15.s1": "Recommended Navigational Star Triplets by Season",
+  "p15.tri_hdr": [
+    "Season",
+    "Guide Constellations",
+    "Best Stars for 3-LOP Fix"
+  ],
+  "p15.tri_rows": [
+    [
+      "Winter",
+      "Orion · Canis Major · Auriga",
+      "Sirius · Rigel · Betelgeuse · Capella · Aldebaran"
+    ],
+    [
+      "Spring",
+      "Leo · Boötes · Ursa Major",
+      "Arcturus · Regulus · Spica · Dubhe · Alkaid"
+    ],
+    [
+      "Summer",
+      "Summer Triangle · Scorpius",
+      "Vega · Deneb · Altair · Antares · Arcturus"
+    ],
+    [
+      "Autumn",
+      "Pegasus · Cassiopeia · Piscis A.",
+      "Fomalhaut · Markab · Alpheratz · Schedar · Mirfak"
+    ]
+  ],
+  "p15.footnote": "Pages 16–17 list 57 navigation stars by SHA. Pages 24–25 give a separate list of 58 stars for choosing upper culminations. Both lists give coordinates for J1942.0.",
+  "fig4.axis_top": "EQUATORIAL PROJECTION · LOOKING SOUTH · EPOCH J1942.0",
+  "fig4.axis_bot": "Sidereal Hour Angle SHA (degrees)",
+  "p16.title": "Navigational Stars (1–29)",
+  "p16.sub": "Epoch J1942.0 · 1:1 Shipboard Catalog · Sorted by SHA",
+  "p17.title": "Navigational Stars (30–57)",
+  "p17.sub": "Epoch J1942.0 · 1:1 Shipboard Catalog · Sorted by SHA",
+  "cat.hdr": [
+    "No.",
+    "Star Name",
+    "SHA (1942)",
+    "Declination δ",
+    "Mag m",
+    "HIP"
+  ],
+  "p18.title": "Twilight, Noon & Polaris",
+  "p18.s1": "Nautical Twilight — Prime Star-Sighting Window",
+  "p18.n16": "Star sights are sharpest during **nautical twilight** (Sun **−6°…−12°** below horizon): bright navigational stars stand out clearly while the sea horizon remains crisp. On moonless nights the horizon fades into darkness.",
+  "p18.twi_hdr": [
+    "Latitude",
+    "Winter (Dec)",
+    "Equinox (Mar/Sep)",
+    "Summer (Jun)"
+  ],
+  "p18.twi_rows": [
+    [
+      "35° N",
+      "30 min",
+      "28 min",
+      "33 min"
+    ],
+    [
+      "45° N",
+      "36 min",
+      "32 min",
+      "44 min"
+    ],
+    [
+      "55° N",
+      "46 min",
+      "39 min",
+      "White nights (Sun > −12°)"
+    ],
+    [
+      "60° N",
+      "56 min",
+      "45 min",
+      "Continuous twilight"
+    ]
+  ],
+  "p18.s2": "Meridian Altitude (Noon Sight) & Polaris Latitude",
+  "p18.n17": "**Noon Sight (LAN)**: At peak Sun altitude **Ho_max** (local apparent noon, Az = 180° S in the North Atlantic), latitude follows directly without a chronometer: **φ = (90° − Ho_max) + δ**.",
+  "p18.n18": "**Polaris Latitude**: at J1942.0 Polaris lies at declination **+88°59.3′** (polar distance **p = 60.7′**). Quick latitude: **φ ≈ Ho − 60.7′ × cos(LHA_Polaris)**; roughly Ho equals latitude within ±1°. Exact: Appendix X.",
+  "p18.callout": "Watch Tip: At dusk shoot eastern stars first (sky darkens earlier there); at dawn shoot western stars last (horizon stays sharp longest).",
+  "p19.title": "Dead Reckoning, Drift & Routine",
+  "p19.s1": "Combining Dead Reckoning (DR) & Ocean Drift",
+  "p19.n19": "In open ocean, **ocean currents** (ORA-20C 1939–1945 atlas) and wind leeway continuously set the boat off track. When advancing a morning Sun LOP 2–4 hours to an afternoon running fix, factor in both steam and current set.",
+  "p19.sdt_hdr": [
+    "Speed",
+    "15 min",
+    "30 min",
+    "1 hour",
+    "2 hours",
+    "4 hours"
+  ],
+  "p19.sdt_rows": [
+    [
+      "4 kn",
+      "1.0 NM",
+      "2.0 NM",
+      "4.0 NM",
+      "8.0 NM",
+      "16.0 NM"
+    ],
+    [
+      "8 kn",
+      "2.0 NM",
+      "4.0 NM",
+      "8.0 NM",
+      "16.0 NM",
+      "32.0 NM"
+    ],
+    [
+      "12 kn",
+      "3.0 NM",
+      "6.0 NM",
+      "12.0 NM",
+      "24.0 NM",
+      "48.0 NM"
+    ],
+    [
+      "16 kn",
+      "4.0 NM",
+      "8.0 NM",
+      "16.0 NM",
+      "32.0 NM",
+      "64.0 NM"
+    ]
+  ],
+  "p19.s2": "Major North Atlantic Currents (Reference)",
+  "p19.cur_hdr": [
+    "Current",
+    "Set",
+    "Drift",
+    "Region"
+  ],
+  "p19.cur_rows": [
+    [
+      "Gulf Stream",
+      "NE (045°–065°)",
+      "1.5–3.0 kn",
+      "Western Atlantic"
+    ],
+    [
+      "N. Atlantic Drift",
+      "ENE (055°–080°)",
+      "0.5–1.2 kn",
+      "Mid-Atlantic → British Isles"
+    ],
+    [
+      "Canary Current",
+      "SSW (195°–215°)",
+      "0.5–1.0 kn",
+      "Portugal → Azores / Africa"
+    ],
+    [
+      "E. Greenland",
+      "SW (210°–230°)",
+      "0.8–1.5 kn",
+      "Denmark Strait → Iceland"
+    ]
+  ],
+  "p19.s3": "Daily Patrol Celestial Navigation Routine",
+  "p19.n20": "**Dawn twilight** — 3-star fix → **Morning (09–10 h)** — 1st Sun LOP → **Noon** — meridian latitude → **Afternoon (14–15 h)** — Sun running fix → **Dusk twilight** — 3-star fix → **Night** — cross-check with **Elektra-Sonne** (M.Dv. Nr. 906).",
+  "p19.footnote": "All tables (F VIII, 57 stars J1942.0, sextant controls) match the live RadioNavigation simulation kernel 1:1.",
+  "toc.ch12": "12. Tafel F-0: LHA → t_a and Δt",
+  "toc.ch13": "13. GHA Increments and d-Corrections",
+  "toc.ch14": "14. Polaris and Meridian Altitude",
+  "toc.ch15": "15. 58 Stars: Lists 1 and 2",
+  "hdr.f0": "APPENDIX VIII — TAFEL F-0",
+  "hdr.inc": "APPENDIX IX — GHA INCREMENTS & d-CORRECTIONS",
+  "hdr.polaris": "APPENDIX X — LATITUDE BY POLARIS",
+  "hdr.stars58": "APPENDIX XI — NAVIGATIONAL STARS",
+  "p20.title": "Tafel F-0 · Local Hour Angle → t_a",
+  "p20.sub": "Entry into the F-Tafel · I/IV: 0–90° and 270–360° · II/III: 90–270° · Δt: arc ↔ time",
+  "f0.rule": "t_a = LHA / 15 for LHA ≤ 180° (body west of the meridian) and (360° − LHA) / 15 for LHA > 180° (east). Whole degrees from the left table, the arc-minute remainder from the Δt column: 1 s = 0.25′, 4 s = 1′, 1 min = 15′.",
+  "p21.title": "GHA Increments and d-Corrections",
+  "p21.sub": "GHA = GHA₀ + ΔGHA · δ [°] = δ₀ [°] + d [′] × τ [h] / 240",
+  "inc.hr": "Hours",
+  "inc.gha": "GHA increment",
+  "inc.sun": "Sun",
+  "inc.d_hr": "d-correction for hours",
+  "inc.ms": "Min",
+  "inc.d_min": "d-correction for minutes",
+  "inc.note": "GHA = GHA₀ (almanac) + increment for whole hours + increment for minutes. Sign of d follows the trend of declination in the almanac.",
+  "p22.title": "Polaris Altitude Correction Δh",
+  "p22.sub": "φ = Ho − Δh (LHA I/IV) · φ = Ho + Δh (LHA II/III) · p = 60.7′ · J1942.0",
+  "p23.title": "Minutes of LHA and Meridian Altitude",
+  "pol.n1": "Whole degrees of LHA Polaris (LHA γ + SHA Polaris) enter the main table. For the minutes, cross the table difference (top row) with the LHA minutes (left column): the value is **subtracted** while Δh decreases towards 90°/270° and **added** while it increases.",
+  "pol.col_m": "LHA min",
+  "pol.col_inc": "Table difference of Δh per 1°",
+  "pol.ex_title": "Example: Latitude by Polaris",
+  "pol.ex_rows": [
+    [
+      "Ho (corrected altitude)",
+      "52°17.4′"
+    ],
+    [
+      "LHA Polaris = LHA γ + SHA",
+      "47°35′ (quadrant I)"
+    ],
+    [
+      "Δh from table for 47°",
+      "41.4′"
+    ],
+    [
+      "Difference to 48° (40.6′)",
+      "0.8′"
+    ],
+    [
+      "Correction for 35′",
+      "−0.5′"
+    ],
+    [
+      "Δh = 41.4′ − 0.5′, sign (−)",
+      "40.9′"
+    ],
+    [
+      "φ = Ho − Δh",
+      "51°36.5′ N"
+    ]
+  ],
+  "pol.culm_title": "Latitude by Meridian Altitude",
+  "pol.n2": "At upper culmination the star bears exactly S (A = 180°) or N (A = 0°), and latitude follows without the F-Tafel. Favourable latitude bands are listed with the 58 stars.",
+  "pol.culm_hdr": [
+    "Culmination",
+    "Formula",
+    "Example (J1942.0)"
+  ],
+  "pol.culm_rows": [
+    [
+      "to S, A = 180°",
+      "φ = δ + 90° − h",
+      "Vega δ +38°43.7′, h 75°26.0′ → φ 53°17.7′ N"
+    ],
+    [
+      "to N, A = 0°",
+      "φ = δ − 90° + h",
+      "Kochab δ +74°23.6′, h 55°36.4′ → φ 40°00.0′ N"
+    ],
+    [
+      "Polaris",
+      "φ = Ho ∓ Δh",
+      "from table Δh and the example above"
+    ]
+  ],
+  "pol.callout": "This table is computed for this manual's star sky: polar distance of Polaris **p = 60.7′** at J1942.0 (1939: 61.6′, 1945: 59.8′).",
+  "p24.title": "Navigational Stars · List 1",
+  "p24.sub": "21 principal stars · δ and SHA at J1942.0 · latitude bands of upper culmination",
+  "p25.title": "Navigational Stars · List 2",
+  "p25.sub": "37 supplementary stars · δ and SHA at J1942.0 · latitude bands of upper culmination",
+  "cat58.hdr": [
+    "No.",
+    "Star",
+    "δ",
+    "SHA",
+    "m",
+    "φ at A = 180°",
+    "φ at A = 0°"
+  ],
+  "cat58.note": "Latitude bands: the star's upper culmination is within sextant reach (h ≈ 0…75°) when it culminates to the S (A = 180°, φ = δ + 90° − h) or to the N (A = 0°, φ = δ − 90° + h). The arrow shows where the band continues; N/S — to the pole; X — culmination not observable.",
+  "toc.manual": "16. Manual Reduction with Table A/B & Worksheet",
+  "manual.title": "Altitude and azimuth with Table A/B",
+  "manual.input": "Take φ and λ of the DR position at sight time. Reduce **LHA = GHA + λE (− λW)** to 0–360°; for a star GHA = GHA γ + SHA. Meridian angle **t = LHA** if LHA ≤ 180° (body west), otherwise **t = 360° − LHA** (body east).",
+  "manual.height": "With Table A/B (pp. 28–29) add **A(t) + B(δ) = A(R)** and find R. Then **A(δ) − B(R) = A(K)** gives K, named like the declination; if t > 90° use 180° − K. If K and φ have the same name, **K ~ φ = |K − φ|**, otherwise K + φ. Altitude: **B(R) + B(K ~ φ) = A(Hc)**.",
+  "manual.az": "Azimuth angle: **A(R) − B(Hc) = A(Z)**. If K has the same name as φ and is greater than φ, keep Z; otherwise use **180° − Z**. Z is counted from the elevated pole: in north latitudes Az = Z with t east and 360° − Z with t west; in south latitudes Az = 180° − Z (east) or 180° + Z (west).",
+  "manual.plot": "If **A(K) is below 300** (K > 84°), A barely changes and the result is unreliable: choose another body or repeat the sight half an hour later. The intercept **a = Ho − Hc** in arcminutes equals nautical miles; plot it as on p. 7.",
+  "manual.check": "Example A, p. 6, with Table A/B",
+  "blank.title": "Single-sight worksheet",
+  "blank.note": "Copy the form onto paper. Fill in the first three rows at contact. Complete your plot before comparing it with the ship’s sight logbook.",
+  "blank.check": "Use a fresh form for the next sight. Advance the first line by the boat’s displacement between sights. Record the time of the intersection.",
+  "manual.rows": [
+    [
+      "t = 360° − LHA (east) · δ · φ",
+      "23°00.0′ E · 8°09.3′ N · 55°00.0′ N"
+    ],
+    [
+      "A(t) + B(δ) = A(R)",
+      "40812 + 442 = 41254 → R = 22°45.2′"
+    ],
+    [
+      "A(δ) − B(R) = A(K)",
+      "84817 − 3519 = 81298 → K = 8°50.9′ N"
+    ],
+    [
+      "K ~ φ (same name)",
+      "55°00.0′ − 8°50.9′ = 46°09.1′"
+    ],
+    [
+      "B(R) + B(K ~ φ) = A(Hc)",
+      "3519 + 15942 = 19461 → Hc = 39°42.3′"
+    ],
+    [
+      "A(R) − B(Hc) = A(Z)",
+      "41254 − 11388 = 29866 → Z = 30°10.9′"
+    ],
+    [
+      "K < φ → 180° − Z, to E",
+      "Az = 149.8°"
+    ],
+    [
+      "a = Ho − Hc",
+      "39°24.1′ − 39°42.3′ = −18.2 NM (AWAY)"
+    ]
+  ],
+  "blank.cols": [
+    "Enter",
+    "Reading"
+  ],
+  "blank.rows": [
+    [
+      "Date, GMT, body",
+      "________________________"
+    ],
+    [
+      "DR latitude φ, longitude λ",
+      "________________________"
+    ],
+    [
+      "Hs, eye height, index correction",
+      "________________________"
+    ],
+    [
+      "h, F VIII (Sun), Ho",
+      "________________________"
+    ],
+    [
+      "Row GMT, GHA₀, δ₀, d, τ",
+      "________________________"
+    ],
+    [
+      "GHA, δ, LHA",
+      "________________________"
+    ],
+    [
+      "t, A(t), B(δ) → R; A(δ), B(R) → K",
+      "________________________"
+    ],
+    [
+      "K ~ φ, Hc, Z, Az, a",
+      "________________________"
+    ],
+    [
+      "Course, speed, elapsed time",
+      "________________________"
+    ]
+  ],
+  "toc.ab": "17. Table A/B: Log Cosec & Log Sec",
+  "hdr.ab": "APPENDIX XII — TABLE A/B (ALTITUDE AND AZIMUTH)",
+  "ab.title": "Table A/B · 0°–44°50′",
+  "ab.title2": "Table A/B · 45°–90°",
+  "ab.sub": "A = 100,000 · log cosec x · B = 100,000 · log sec x · columns every 10′",
+  "ab.note": "Entering with an angle: find the degree row and the nearest minute columns, then interpolate linearly. Entering with a value: find the two neighbouring A values that bracket it and interpolate the angle. Procedure on p. 26.",
+  "ab.note2": "Near 90° the A values are almost constant, so an angle from A(K) < 300 is coarse. B is infinite at 90° (—). Example A, p. 26: A(23°00′) = 40812, B(8°09.3′) = 442."
+}

@@ -345,10 +345,10 @@ namespace UBOAT.Mods.RadioNavigation.Tests
                 foreach (var field in typeof(SextantObservation).GetFields())
                     Assert.Equal(field.GetValue(sight), field.GetValue(restored.Observation1));
                 string card = FixCardComposer.Compose(restored.Observation1, null, null, null, 40);
-                Assert.Contains("SH5 LL Hs", card);
+                Assert.Contains("F VIII LL Hs", card);
                 Assert.Contains("F VIII", card);
                 Assert.Contains("Глаз 5.5", card);
-                Assert.Contains("не применяется к SH5", card);
+                Assert.Contains("не применяется к табличному Солнцу", card);
                 Assert.True(Math.Abs(sight.InterceptNm) < 1e-7);
             }
             finally

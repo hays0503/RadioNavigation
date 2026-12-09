@@ -159,6 +159,12 @@ namespace UBOAT.Mods.RadioNavigation
         // (extracted): sights, card text, course/speed track sampler.
         private SextantWorksheet worksheet;
 
+        /// <summary>Current running-fix series (observation logbook, Books/sight-logbook).</summary>
+        internal SextantSaveSnapshot CaptureSeriesState()
+        {
+            return worksheet != null ? worksheet.CaptureState() : null;
+        }
+
         // SUNDRIFT calibration lifecycle lives in SunCalibrator
         // (extracted, P5.4 slice 4c): solved on open, persisted, applied
         // to all worksheet ephemeris.

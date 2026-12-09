@@ -4,10 +4,11 @@ Universal declarative Book Compiler for RadioNavigation 3D books.
 Reads Books/<id>/book.json + locales/<lang>.json + Source/Data/*.json,
 renders high-res aged-paper pages via headless Edge (Chromium) + Pillow,
 exports exact Unity-UV TOC hit-rects to compiled/<lang>/meta.json, and
-generates 3D hardcover PBR textures (cover_<lang>.png, cover_normal.png,
-page_edge.png).
+generates 3D hardcover textures (cover_<lang>.png, cover_back.png, page_edge.png) and, via
+build_cover_pbr.py, their normal + metallic/smoothness maps.
 """
 import argparse
+import base64
 import concurrent.futures
 import html
 import json
@@ -16,12 +17,36 @@ import os
 import random
 import re
 import subprocess
+import time
 import sys
 import tempfile
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+from astro_epoch import precess
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
+FRAKTUR_TTF_PATH = REPO_ROOT / "Books" / "elektra-sonne" / "assets" / "KriegsmarineFraktur1939.ttf"
+_FRAKTUR_FONT_FACE_CACHE = None
+
+
+def get_fraktur_font_face_css() -> str:
+    global _FRAKTUR_FONT_FACE_CACHE
+    if _FRAKTUR_FONT_FACE_CACHE is not None:
+        return _FRAKTUR_FONT_FACE_CACHE
+    if not FRAKTUR_TTF_PATH.exists():
+        from build_fraktur_font import build_font
+        build_font()
+    if FRAKTUR_TTF_PATH.exists():
+        b64 = base64.b64encode(FRAKTUR_TTF_PATH.read_bytes()).decode("ascii")
+        _FRAKTUR_FONT_FACE_CACHE = (
+            '@font-face { font-family: "KriegsmarineFraktur1939"; '
+            f'src: url("data:font/ttf;base64,{b64}") format("truetype"); '
+            'font-weight: 400; font-style: normal; }'
+        )
+    else:
+        _FRAKTUR_FONT_FACE_CACHE = ""
+    return _FRAKTUR_FONT_FACE_CACHE
 
 STATION_SUMMARY = [
     ("Bushmills**", "55°12′N 06°28′W", "MWN", "266", "40 s", "24 h", "130.2° / 310.2°"),
@@ -37,6 +62,7 @@ TOC_RIGHT_PX = 940
 TOC_TOP_PX = 250
 TOC_ROW_STEP_PX = 82
 TOC_ROW_HEIGHT_PX = 64
+TOC_BOTTOM_LIMIT_PX = 136  # keeps rows above the hint line (bottom: 86px) and page number
 
 
 def find_browser() -> str:
@@ -56,6 +82,83 @@ def md_inline(text: str) -> str:
     esc = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", esc)
     esc = re.sub(r"\*(.+?)\*", r"<em>\1</em>", esc)
     return esc.replace("\n", "<br>")
+
+
+def parse_fviii_table():
+    """Parse exact 54x15 F VIII lower-limb correction table and 12 monthly adjustments from SolarHeightReduction.cs."""
+    cs_path = REPO_ROOT / "Source" / "Logic" / "SolarHeightReduction.cs"
+    src = cs_path.read_text(encoding="utf-8")
+
+    # Altitudes array (54 values, including '3 + 1.0/3')
+    m_alt = re.search(r"altitudes\s*=\s*\{([^}]+)\}", src)
+    alt_vals = []
+    for tok in m_alt.group(1).split(","):
+        tok = tok.strip()
+        if not tok:
+            continue
+        alt_vals.append(float(eval(tok, {"__builtins__": {}})))
+
+    m_mon = re.search(r"monthly\s*=\s*\{([^}]+)\}", src)
+    mon_vals = [int(x.strip()) for x in m_mon.group(1).split(",") if x.strip()]
+
+    m_ten = re.search(r"tenths\s*=\s*\{(.*?)\n\s*\};", src, re.S)
+    rows = []
+    for rm in re.finditer(r"\{([-\d,\s]+)\}", m_ten.group(1)):
+        vals = [int(x.strip()) for x in rm.group(1).split(",") if x.strip()]
+        if len(vals) == 15:
+            rows.append(vals)
+
+    return alt_vals, mon_vals, rows
+
+
+def parse_nav_stars():
+    """Parse the 57 navigational stars from StarCatalog.cs + NavStarNames.cs.
+
+    The catalog is baked at 1926.0 (ADR-021); positions are precessed to the printed epoch
+    J1942.0 exactly as the game sky does, so SHA/Dec agree with what the sextant sees.
+    """
+    names_src = (REPO_ROOT / "Source" / "Data" / "NavStarNames.cs").read_text(encoding="utf-8")
+    nav_names = {}
+    for m in re.finditer(r'\{\s*(\d+)\s*,\s*"([^"]+)"\s*\}', names_src):
+        nav_names[int(m.group(1))] = m.group(2)
+
+    cat_src = (REPO_ROOT / "Source" / "Data" / "StarCatalog.cs").read_text(encoding="utf-8")
+    pat = re.compile(
+        r"Hip\s*=\s*(\d+)\s*,\s*RaDeg\s*=\s*([-\d.]+)f\s*,\s*DecDeg\s*=\s*([-\d.]+)f\s*,\s*Vmag\s*=\s*([-\d.]+)f.*?IsNav\s*=\s*(true|false)"
+    )
+    by_hip = {}
+    for m in pat.finditer(cat_src):
+        if m.group(5) != "true":
+            continue
+        hip = int(m.group(1))
+        ra, dec = precess(float(m.group(2)), float(m.group(3)))
+        vmag = float(m.group(4))
+        sha = (360.0 - ra) % 360.0
+        # Deduplicate binary components sharing the same HIP (keep brightest)
+        if hip in by_hip and by_hip[hip]["vmag"] <= vmag:
+            continue
+        by_hip[hip] = {
+            "hip": hip,
+            "name": nav_names.get(hip, f"HIP {hip}"),
+            "sha": sha,
+            "dec": dec,
+            "vmag": vmag,
+        }
+    stars = sorted(by_hip.values(), key=lambda s: -s["sha"])
+    return stars
+
+
+def fmt_dm(deg: float, signed: bool = False) -> str:
+    sign = ""
+    if signed:
+        sign = "N " if deg >= 0 else "S "
+        deg = abs(deg)
+    d = int(deg)
+    m = (deg - d) * 60.0
+    if m >= 59.95:
+        d += 1
+        m = 0.0
+    return f"{sign}{d:02d}°{m:04.1f}′" if signed else f"{d:03d}°{m:04.1f}′"
 
 
 def build_sonne_columns(json_path: Path, sector_key: str):
@@ -116,13 +219,15 @@ def build_sonne_columns(json_path: Path, sector_key: str):
 def common_css(w: int, h: int, side: str) -> str:
     pad_l = 84 if side == "left" else 96
     pad_r = 96 if side == "left" else 84
+    font_face = get_fraktur_font_face_css()
     return f"""
+    {font_face}
     * {{ box-sizing: border-box; margin: 0; padding: 0; }}
     html, body {{
       width: {w}px; height: {h}px; overflow: hidden;
       background: #efe6d0;
       color: #1c1813;
-      font-family: "Georgia", "Times New Roman", serif;
+      font-family: "KriegsmarineFraktur1939", "Georgia", "Times New Roman", serif;
       -webkit-font-smoothing: antialiased;
     }}
     .page {{
@@ -253,7 +358,7 @@ def common_css(w: int, h: int, side: str) -> str:
       margin: 0 8px 5px 8px;
     }}
     .example-row .v {{
-      font-family: "Consolas", "Courier New", monospace;
+      font-family: "KriegsmarineFraktur1939", "Georgia", serif;
       font-weight: bold;
       font-size: 15.5px;
     }}
@@ -291,14 +396,14 @@ def common_css(w: int, h: int, side: str) -> str:
     table.sonne {{
       width: 100%;
       border-collapse: collapse;
-      font-family: "Consolas", "Courier New", monospace;
-      font-size: 13.2px;
+      font-family: "KriegsmarineFraktur1939", "Georgia", serif;
+      font-size: 12.6px;
       line-height: 1.08;
       border-top: 2px solid #1c1813;
       border-bottom: 2px solid #1c1813;
     }}
     table.sonne th {{
-      font-family: "Georgia", serif;
+      font-family: "KriegsmarineFraktur1939", "Georgia", serif;
       font-size: 13px;
       padding: 4px 2px;
       border-bottom: 1.6px solid #1c1813;
@@ -328,14 +433,14 @@ def common_css(w: int, h: int, side: str) -> str:
     table.conv {{
       width: 100%;
       border-collapse: collapse;
-      font-family: "Consolas", "Courier New", monospace;
+      font-family: "KriegsmarineFraktur1939", "Georgia", serif;
       font-size: 14px;
       margin-top: 8px;
       border-top: 2px solid #1c1813;
       border-bottom: 2px solid #1c1813;
     }}
     table.conv th {{
-      font-family: "Georgia", serif;
+      font-family: "KriegsmarineFraktur1939", "Georgia", serif;
       font-size: 14px;
       padding: 5px 4px;
       border-bottom: 1.5px solid #1c1813;
@@ -402,7 +507,24 @@ def render_inside_cover(page, loc, w, h) -> str:
 
 
 def render_title_page(page, loc, w, h) -> str:
-    emblem = """
+    if page.get("emblem") == "sextant":
+        emblem = """
+    <svg viewBox="0 0 180 180" width="154" height="154" style="margin: 22px auto 20px auto; display:block;">
+      <circle cx="90" cy="90" r="78" fill="none" stroke="#1c1813" stroke-width="2.2"/>
+      <circle cx="90" cy="90" r="70" fill="none" stroke="#1c1813" stroke-width="1.0" stroke-dasharray="3,4"/>
+      <!-- Engraved C. Plath Marine Sextant 60-deg A-frame & graduated limb -->
+      <path d="M 90,34 L 44,126 A 102,102 0 0 0 136,126 Z" fill="none" stroke="#1c1813" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M 41,132 A 108,108 0 0 0 139,132" fill="none" stroke="#1c1813" stroke-width="4.2"/>
+      <line x1="90" y1="34" x2="108" y2="137" stroke="#6e1c14" stroke-width="2.6"/>
+      <circle cx="90" cy="34" r="6" fill="#efe6d0" stroke="#1c1813" stroke-width="2.4"/>
+      <!-- Cross strut & telescope tube -->
+      <line x1="59" y1="96" x2="121" y2="96" stroke="#1c1813" stroke-width="2.0"/>
+      <line x1="46" y1="74" x2="112" y2="86" stroke="#1c1813" stroke-width="3.2"/>
+      <!-- North Star above pivot -->
+      <polygon points="90,10 93,20 103,23 93,26 90,36 87,26 77,23 87,20" fill="#6e1c14"/>
+    </svg>"""
+    else:
+        emblem = """
     <svg viewBox="0 0 180 180" width="150" height="150" style="margin: 26px auto 24px auto; display:block;">
       <circle cx="90" cy="90" r="78" fill="none" stroke="#1c1813" stroke-width="2.5"/>
       <circle cx="90" cy="90" r="68" fill="none" stroke="#1c1813" stroke-width="1.2" stroke-dasharray="4,4"/>
@@ -444,14 +566,18 @@ def render_title_page(page, loc, w, h) -> str:
 
 def render_toc_page(page, chapters, loc, w, h):
     rows_html = []
+    # Long tables of contents compress the row pitch so every row (and its hit rect) stays on the page.
+    avail = h - TOC_BOTTOM_LIMIT_PX - TOC_TOP_PX
+    row_step = min(TOC_ROW_STEP_PX, avail // max(1, len(chapters)))
+    row_h = min(TOC_ROW_HEIGHT_PX, row_step - 4)
     hit_rects = []
     for idx, ch in enumerate(chapters):
-        top_px = TOC_TOP_PX + idx * TOC_ROW_STEP_PX
+        top_px = TOC_TOP_PX + idx * row_step
         label = loc[ch["titleKey"]]
         pg_label = ch["printedPage"]
         rows_html.append(
             f'<div class="toc-row" style="top:{top_px}px;left:{TOC_LEFT_PX}px;'
-            f'width:{TOC_RIGHT_PX - TOC_LEFT_PX}px;height:{TOC_ROW_HEIGHT_PX}px;">'
+            f'width:{TOC_RIGHT_PX - TOC_LEFT_PX}px;height:{row_h}px;">'
             f'<span class="t-lbl">{html.escape(label)}</span>'
             f'<span class="t-dots"></span>'
             f'<span class="t-pg">{html.escape(pg_label)}</span></div>'
@@ -460,7 +586,7 @@ def render_toc_page(page, chapters, loc, w, h):
         u_min = round(TOC_LEFT_PX / w, 4)
         u_max = round(TOC_RIGHT_PX / w, 4)
         v_max = round(1.0 - (top_px / h), 4)
-        v_min = round(1.0 - ((top_px + TOC_ROW_HEIGHT_PX) / h), 4)
+        v_min = round(1.0 - ((top_px + row_h) / h), 4)
         hit_rects.append({
             "chapterId": ch["id"],
             "label": label,
@@ -488,7 +614,7 @@ def render_toc_page(page, chapters, loc, w, h):
     }}
     .toc-row .t-lbl {{ font-weight: bold; color: #191510; }}
     .toc-row .t-dots {{ flex: 1; border-bottom: 2px dotted #6c5d4a; margin: 0 12px 4px 12px; }}
-    .toc-row .t-pg {{ font-family: "Consolas", monospace; font-weight: bold; font-size: 19px; color: #5c1f16; }}
+    .toc-row .t-pg {{ font-family: "KriegsmarineFraktur1939", "Georgia", serif; font-weight: bold; font-size: 19px; color: #5c1f16; }}
     .toc-hint {{
       position: absolute; left: {TOC_LEFT_PX}px; right: {w - TOC_RIGHT_PX}px; bottom: 86px;
       text-align: center; font-size: 15.5px; font-style: italic; color: #4a3f30;
@@ -599,6 +725,258 @@ def render_sonne_table_page(page, loc, w, h) -> str:
     </div></body></html>"""
 
 
+AB_TABLE_MINUTES = (0, 10, 20, 30, 40, 50)
+
+
+def ab_table_values(deg: int, minute: int):
+    """Ageton functions, 1931 short method: A = 10^5·log cosec x, B = 10^5·log sec x.
+
+    Returns integer table units, or None where the function is infinite (A at 0°, B at 90°).
+    The same values back the worked example on the manual-reduction page.
+    """
+    x = math.radians(deg + minute / 60.0)
+    a = None if deg == 0 and minute == 0 else round(-100000.0 * math.log10(math.sin(x)))
+    b = None if deg >= 90 else round(-100000.0 * math.log10(math.cos(x)))
+    return a, b
+
+
+def render_ab_table_page(page, loc, w, h) -> str:
+    d0, d1 = int(page["degStart"]), int(page["degEnd"])
+    th_min = "".join(f'<th colspan="2" class="grp">{m:02d}′</th>' for m in AB_TABLE_MINUTES)
+    th_ab = "".join(f'<th>A</th><th class="grp">B</th>' for _ in AB_TABLE_MINUTES)
+    trs = []
+    for deg in range(d0, d1 + 1):
+        minutes = AB_TABLE_MINUTES if deg < 90 else (0,)
+        tds = []
+        for m in minutes:
+            a, b = ab_table_values(deg, m)
+            tds.append(f'<td>{"—" if a is None else a}</td><td class="grp">{"—" if b is None else b}</td>')
+        cls = ' class="grp-end"' if deg % 5 == 4 else ""
+        trs.append(f'<tr{cls}><td class="cnt">{deg}°</td>{"".join(tds)}</tr>')
+    note = (f'<div class="callout" style="margin-top:14px;font-size:14.5px;">{md_inline(loc[page["noteKey"]])}</div>'
+            if page.get("noteKey") else "")
+    return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{common_css(w, h, page['side'])}
+    table.ab {{
+      width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums;
+      font-family: "KriegsmarineFraktur1939", "Georgia", serif;
+      font-size: 13.4px; line-height: 1.12;
+      border-top: 2px solid #1c1813; border-bottom: 2px solid #1c1813; margin-top: 4px;
+    }}
+    table.ab th {{
+      font-size: 13px; padding: 3px 2px; text-align: center;
+      border-bottom: 1.4px solid #1c1813; background: rgba(110,92,62,0.11);
+    }}
+    table.ab td {{ padding: 2.2px 2px; text-align: right; }}
+    table.ab .grp {{ border-right: 1px solid rgba(40,32,24,0.42); }}
+    table.ab td.cnt {{
+      font-weight: bold; text-align: center; width: 46px;
+      border-right: 1.6px solid #1c1813; background: rgba(110,92,62,0.08);
+    }}
+    table.ab tr.grp-end td {{ border-bottom: 1px solid rgba(40,32,24,0.44); }}
+    </style></head><body><div class="page">
+      <div class="running-header">{html.escape(loc[page['headerKey']])}</div>
+      <div class="sonne-head">
+        <div class="sonne-title">{html.escape(loc[page['titleKey']])}</div>
+        <div class="sonne-sub">{html.escape(loc[page['subKey']])}</div>
+      </div>
+      <table class="ab">
+        <thead>
+          <tr><th rowspan="2" class="cnt">x</th>{th_min}</tr>
+          <tr>{th_ab}</tr>
+        </thead>
+        <tbody>{''.join(trs)}</tbody>
+      </table>
+      {note}
+      <div class="running-footer">{html.escape(page['printedPage'])}</div>
+    </div></body></html>"""
+
+
+def render_fviii_table_page(page, loc, w, h) -> str:
+    alt_vals, mon_vals, grid = parse_fviii_table()
+    r0, r1 = int(page["rowStart"]), int(page["rowEnd"])
+    e0, e1 = int(page["eyeStart"]), int(page["eyeEnd"])
+    eye_cols = list(range(e0, e1))
+
+    th_eyes = "".join(f"<th>{e} m</th>" for e in eye_cols)
+    trs = []
+    for idx in range(r0, min(r1, len(alt_vals))):
+        deg = alt_vals[idx]
+        d = int(deg)
+        m = int(round((deg - d) * 60.0))
+        h_lbl = f"{d}°{m:02d}′" if m > 0 else f"{d}°00′"
+        cls = ' class="grp-end"' if ((idx - r0 + 1) % 3 == 0) else ""
+        cells = [f'<td class="cnt">{h_lbl}</td>']
+        for e in eye_cols:
+            v = grid[idx][e]
+            # Preserve exact printed '-0.0' at 3d40/4m
+            if idx == 2 and e == 4 and v == 0:
+                val_str = "−0.0"
+            elif v < 0:
+                val_str = f"−{abs(v) / 10.0:.1f}"
+            else:
+                val_str = f"+{v / 10.0:.1f}"
+            cells.append(f"<td>{val_str}</td>")
+        trs.append(f"<tr{cls}>{''.join(cells)}</tr>")
+
+    extra_html = ""
+    if page.get("showMonthly"):
+        months = loc["fviii.months"]
+        m_th = "".join(f"<th>{html.escape(mn)}</th>" for mn in months)
+        m_td = "".join(
+            f"<td>{'+' if mv > 0 else ('−' if mv < 0 else '')}{abs(mv) / 10.0:.1f}′</td>"
+            for mv in mon_vals
+        )
+        extra_html = (
+            f'<h2 style="margin-top:24px;font-size:16.5px;">{html.escape(loc["fviii.month_title"])}</h2>'
+            f'<table class="conv" style="font-size:13.5px;"><thead><tr>{m_th}</tr></thead>'
+            f'<tbody><tr>{m_td}</tr></tbody></table>'
+        )
+    if page.get("noteKey"):
+        extra_html += f'<div class="callout" style="margin-top:26px;font-size:16px;">{md_inline(loc[page["noteKey"]])}</div>'
+
+    return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{common_css(w, h, page['side'])}
+    table.fviii {{
+      width: 100%; border-collapse: collapse;
+      font-family: "KriegsmarineFraktur1939", "Georgia", serif;
+      font-size: 14.2px; line-height: 1.24;
+      border-top: 2px solid #1c1813; border-bottom: 2px solid #1c1813;
+      margin-top: 6px;
+    }}
+    table.fviii th {{
+      font-size: 13.5px; padding: 5px 3px;
+      border-bottom: 1.6px solid #1c1813; border-right: 1px solid rgba(40,32,24,0.42);
+      background: rgba(110,92,62,0.11); text-align: center;
+    }}
+    table.fviii td {{
+      padding: 4.0px 3px; text-align: center;
+      border-right: 1px solid rgba(40,32,24,0.28);
+    }}
+    table.fviii td.cnt {{
+      font-weight: bold; border-right: 1.6px solid #1c1813;
+      background: rgba(110,92,62,0.08); width: 78px;
+    }}
+    table.fviii tr.grp-end td {{ border-bottom: 1px solid rgba(40,32,24,0.44); }}
+    table.fviii th:last-child, table.fviii td:last-child {{ border-right: none; }}
+    </style></head><body><div class="page">
+      <div class="running-header">{html.escape(loc[page['headerKey']])}</div>
+      <div class="sonne-head">
+        <div class="sonne-title">{html.escape(loc[page['titleKey']])}</div>
+        <div class="sonne-sub">{html.escape(loc[page['subKey']])}</div>
+      </div>
+      <table class="fviii">
+        <thead>
+          <tr><th rowspan="2">{html.escape(loc['fviii.col_h'])}</th><th colspan="{len(eye_cols)}">{html.escape(loc['fviii.col_eye'])}</th></tr>
+          <tr>{th_eyes}</tr>
+        </thead>
+        <tbody>{''.join(trs)}</tbody>
+      </table>
+      {extra_html}
+      <div class="running-footer">{html.escape(page['printedPage'])}</div>
+    </div></body></html>"""
+
+
+def render_dip_refraction_page(page, loc, w, h) -> str:
+    # 1. Dip of horizon table (eye 2..14 m)
+    dip_eyes = [2, 4, 5, 6, 8, 10, 12, 14]
+    posts = loc["dip.posts"]
+    dip_trs = []
+    for e in dip_eyes:
+        dip = 1.76 * math.sqrt(e)
+        dist = 2.08 * math.sqrt(e)
+        dip_trs.append(
+            f"<tr><td class='dlon'>{e} m</td><td>−{dip:.1f}′</td><td>{dist:.1f} NM</td>"
+            f"<td style='text-align:left;padding-left:10px;'>{html.escape(posts[str(e)])}</td></tr>"
+        )
+    dip_th = "".join(f"<th>{html.escape(x)}</th>" for x in loc["dip.hdr"])
+
+    # 2. Bennett refraction table (two side-by-side columns: 3..18 deg & 20..90 deg)
+    left_alts = [3, 4, 5, 6, 7, 8, 10, 12, 15, 18]
+    right_alts = [20, 25, 30, 35, 40, 45, 55, 65, 75, 90]
+
+    def bennett_r(h_deg: float) -> float:
+        if h_deg >= 89.9:
+            return 0.0
+        arg = math.radians(h_deg + 7.31 / (h_deg + 4.4))
+        return 1.0 / math.tan(arg)
+
+    ref_trs = []
+    for la, ra in zip(left_alts, right_alts):
+        ref_trs.append(
+            f"<tr><td class='dlon'>{la}°</td><td>−{bennett_r(la):.2f}′</td>"
+            f"<td class='dlon'>{ra}°</td><td>−{bennett_r(ra):.2f}′</td></tr>"
+        )
+    ref_th = "".join(f"<th>{html.escape(x)}</th>" for x in loc["dip.rhdr"])
+
+    # 3. Extra SD / Parallax / IE table
+    ex_th = "".join(f"<th>{html.escape(x)}</th>" for x in loc["dip.extra_hdr"])
+    ex_trs = "".join(
+        "<tr>" + "".join(f"<td>{html.escape(str(c))}</td>" for c in row) + "</tr>"
+        for row in loc["dip.extra_rows"]
+    )
+
+    return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{common_css(w, h, page['side'])}</style></head><body><div class="page">
+      <div class="running-header">{html.escape(loc[page['headerKey']])}</div>
+      <h1>{html.escape(loc[page['titleKey']])}</h1>
+      <h2 style="margin-top:6px;">{html.escape(loc['dip.s1'])}</h2>
+      <table class="conv" style="margin-top:4px;"><thead><tr>{dip_th}</tr></thead><tbody>{''.join(dip_trs)}</tbody></table>
+      <h2 style="margin-top:18px;">{html.escape(loc['dip.s2'])}</h2>
+      <table class="conv" style="margin-top:4px;"><thead><tr>{ref_th}</tr></thead><tbody>{''.join(ref_trs)}</tbody></table>
+      <h2 style="margin-top:18px;">{html.escape(loc['dip.s3'])}</h2>
+      <table class="kv" style="margin-top:4px;font-size:15px;"><thead><tr>{ex_th}</tr></thead><tbody>{ex_trs}</tbody></table>
+      <div class="running-footer">{html.escape(page['printedPage'])}</div>
+    </div></body></html>"""
+
+
+def render_star_catalog_page(page, loc, w, h) -> str:
+    stars = parse_nav_stars()
+    s0, s1 = int(page["startIndex"]), int(page["endIndex"])
+    hdr = "".join(f"<th>{html.escape(x)}</th>" for x in loc["cat.hdr"])
+    trs = []
+    for i in range(s0, min(s1, len(stars))):
+        st = stars[i]
+        cls = ' class="grp-end"' if ((i - s0 + 1) % 5 == 0) else ""
+        trs.append(
+            f"<tr{cls}><td class='cnt'>{i + 1:02d}</td>"
+            f"<td style='text-align:left;padding-left:10px;font-weight:bold;'>{html.escape(st['name'])}</td>"
+            f"<td>{fmt_dm(st['sha'], False)}</td>"
+            f"<td>{fmt_dm(st['dec'], True)}</td>"
+            f"<td>{st['vmag']:+.2f}</td>"
+            f"<td>{st['hip']}</td></tr>"
+        )
+    return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{common_css(w, h, page['side'])}
+    table.starcat {{
+      width: 100%; border-collapse: collapse;
+      font-family: "KriegsmarineFraktur1939", "Georgia", serif;
+      font-size: 14.8px; line-height: 1.32;
+      border-top: 2px solid #1c1813; border-bottom: 2px solid #1c1813;
+      margin-top: 8px;
+    }}
+    table.starcat th {{
+      font-size: 14px; padding: 6px 5px;
+      border-bottom: 1.6px solid #1c1813; border-right: 1px solid rgba(40,32,24,0.40);
+      background: rgba(110,92,62,0.11); text-align: center;
+    }}
+    table.starcat td {{
+      padding: 5.5px 6px; text-align: center;
+      border-right: 1px solid rgba(40,32,24,0.28);
+    }}
+    table.starcat td.cnt {{
+      font-weight: bold; border-right: 1.6px solid #1c1813;
+      background: rgba(110,92,62,0.08); width: 46px;
+    }}
+    table.starcat tr.grp-end td {{ border-bottom: 1px solid rgba(40,32,24,0.45); }}
+    table.starcat th:last-child, table.starcat td:last-child {{ border-right: none; }}
+    </style></head><body><div class="page">
+      <div class="running-header">{html.escape(loc[page['headerKey']])}</div>
+      <div class="sonne-head">
+        <div class="sonne-title">{html.escape(loc[page['titleKey']])}</div>
+        <div class="sonne-sub">{html.escape(loc[page['subKey']])}</div>
+      </div>
+      <table class="starcat"><thead><tr>{hdr}</tr></thead><tbody>{''.join(trs)}</tbody></table>
+      <div class="running-footer">{html.escape(page['printedPage'])}</div>
+    </div></body></html>"""
+
+
 def render_convergency_page(page, loc, w, h) -> str:
     lats = [35, 40, 45, 50, 55, 60, 65, 70]
     dlons = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60]
@@ -633,10 +1011,39 @@ def render_convergency_page(page, loc, w, h) -> str:
     </div></body></html>"""
 
 
+PARCHMENT_SRC = REPO_ROOT / "Books" / "morse-notepad" / "src" / "Sol.png"
+# Region of Sol.png inside its printed rules (y=72/1148) and away from its edge vignette,
+# centred on the eagle watermark (x=440) and cut to the 1024x1448 page aspect.
+PARCHMENT_CROP = (66, 80, 815, 1140)
+_parchment_cache = {}
+
+
+def parchment_modulation(w: int, h: int):
+    """Per-pixel paper modulation taken from Sol.png, normalised to mean 1 per channel.
+
+    Multiplying a rendered page by it keeps the page's own paper colour and ink but gives the
+    plain background Sol.png's mottling and its eagle/Kriegsmarine watermark.
+    """
+    key = (w, h)
+    if key not in _parchment_cache:
+        import numpy as np
+        sol = Image.open(PARCHMENT_SRC).convert("RGB").crop(PARCHMENT_CROP)
+        arr = np.asarray(sol.resize((w, h), Image.LANCZOS), dtype=np.float32)
+        _parchment_cache[key] = arr / arr.reshape(-1, 3).mean(axis=0)
+    return _parchment_cache[key]
+
+
+def apply_parchment(rgb: Image.Image) -> Image.Image:
+    import numpy as np
+    page = np.asarray(rgb, dtype=np.float32)
+    out = np.clip(page * parchment_modulation(rgb.width, rgb.height), 0, 255)
+    return Image.fromarray(out.astype(np.uint8), "RGB")
+
+
 def apply_paper_aging(img: Image.Image, side: str, seed: int) -> Image.Image:
-    """Add authentic subtle paper grain, edge warmth, and spine gutter shadow."""
+    """Add the Sol.png parchment, subtle paper grain, edge warmth, and spine gutter shadow."""
     w, h = img.size
-    rgb = img.convert("RGB")
+    rgb = apply_parchment(img.convert("RGB"))
     rng = random.Random(seed)
     # Build coarse grain texture (1/4 res) and upscale for soft organic paper fiber
     gw, gh = w // 4, h // 4
@@ -693,12 +1100,20 @@ def screenshot_html(browser: str, html_path: Path, png_path: Path, w: int, h: in
         f"--screenshot={png_path}",
         html_path.resolve().as_uri(),
     ]
-    res = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
-    if res.returncode != 0 or not png_path.exists():
-        raise RuntimeError(f"Edge screenshot failed ({res.returncode}): {res.stderr}")
+    # Headless Edge occasionally exits 0 without writing the PNG when several instances
+    # start at once (observed with Edge 158); a short retry recovers it.
+    res = None
+    for attempt in range(4):
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        if res.returncode == 0 and png_path.exists():
+            return
+        time.sleep(0.5 + attempt)
+    raise RuntimeError(f"Edge screenshot failed for {html_path.name} ({res.returncode}): {res.stderr}")
 
 
 def load_font(size: int, bold: bool = False):
+    if FRAKTUR_TTF_PATH.exists():
+        return ImageFont.truetype(str(FRAKTUR_TTF_PATH), size)
     win_fonts = Path(r"C:\Windows\Fonts")
     candidates = (
         ["georgiab.ttf", "timesbd.ttf", "arialbd.ttf"]
@@ -712,41 +1127,39 @@ def load_font(size: int, bold: bool = False):
     return ImageFont.load_default()
 
 
-def generate_pbr_textures(out_dir: Path, locales_map: dict):
+def fit_cover_font(draw: ImageDraw.ImageDraw, text: str, max_size: int, max_width: int):
+    size = max_size
+    while size > 18:
+        f = load_font(size, bold=True)
+        bbox = draw.textbbox((0, 0), text, font=f)
+        if (bbox[2] - bbox[0]) <= max_width:
+            return f
+        size -= 2
+    return load_font(18, bold=True)
+
+
+def generate_pbr_textures(out_dir: Path, locales_map: dict, cover_theme: str = "sonne"):
     """Generate authentic 1942 Kriegsmarine hardcover PBR textures (albedo, normal, paper edge)."""
-    rng = random.Random(19420906)
+    rng = random.Random({"astronav": 19420655, "jahrbuch": 19391945, "logbook": 19420301}.get(cover_theme, 19420906))
+    # Distinct Kriegsmarine cloth bindings: slate-navy for M.Dv. 906, deep oxblood-burgundy for M.Dv. 655
+    if cover_theme == "astronav":
+        base_rgb = (56, 24, 26)
+        back_rgb = (50, 21, 23)
+    elif cover_theme == "jahrbuch":
+        # Moss-green Seewarte cloth for the Nautisches Jahrbuch
+        base_rgb = (34, 44, 30)
+        back_rgb = (30, 39, 27)
+    elif cover_theme == "logbook":
+        # Black-brown oilcloth of a working observation book
+        base_rgb = (30, 26, 22)
+        back_rgb = (27, 23, 20)
+    else:
+        base_rgb = (28, 36, 44)
+        back_rgb = (26, 33, 40)
 
-    # 1. Cover normal map (512x512 linen cloth weave + debossed border frame)
-    nw, nh = 512, 512
-    hmap = [[128 for _ in range(nw)] for _ in range(nh)]
-    for y in range(nh):
-        for x in range(nw):
-            weave = (math.sin(x * 1.15) * 0.5 + math.cos(y * 1.15) * 0.5) * 6.0
-            n = rng.uniform(-3.0, 3.0)
-            # Debossed double frame around cover
-            margin = min(x, y, nw - 1 - x, nh - 1 - y)
-            groove = -18.0 if (26 <= margin <= 31 or 37 <= margin <= 40) else 0.0
-            hmap[y][x] = max(0, min(255, int(128 + weave + n + groove)))
+    # 1. Normal and metallic/smoothness maps are derived from the finished albedo by
+    #    Tools/build_cover_pbr.py (called from compile_book), so foil and relief line up exactly.
 
-    normal_img = Image.new("RGB", (nw, nh))
-    npx = []
-    for y in range(nh):
-        ym = max(0, y - 1)
-        yp = min(nh - 1, y + 1)
-        for x in range(nw):
-            xm = max(0, x - 1)
-            xp = min(nw - 1, x + 1)
-            dx = (hmap[y][xp] - hmap[y][xm]) * 0.06
-            dy = (hmap[yp][x] - hmap[ym][x]) * 0.06
-            dz = 1.0
-            inv = 1.0 / math.sqrt(dx * dx + dy * dy + dz * dz)
-            npx.append((
-                int((-dx * inv * 0.5 + 0.5) * 255),
-                int((-dy * inv * 0.5 + 0.5) * 255),
-                int((dz * inv * 0.5 + 0.5) * 255),
-            ))
-    normal_img.putdata(npx)
-    normal_img.save(out_dir / "cover_normal.png")
 
     # 2. Layered paper edge texture (512x256)
     ew, eh = 512, 256
@@ -760,71 +1173,169 @@ def generate_pbr_textures(out_dir: Path, locales_map: dict):
     edge = edge.filter(ImageFilter.GaussianBlur(radius=0.4))
     edge.save(out_dir / "page_edge.png")
 
-    # 3. Localized front hardcover albedo (1024x1024) — dark Kriegsmarine navy-charcoal linen with gold/cream print
+    # 3. Localized front hardcover albedo (1024x1024) — dark Kriegsmarine linen with gold/cream print
     cw, ch = 1024, 1024
+    br, bg, bb = base_rgb
     for lang, loc in locales_map.items():
-        cov = Image.new("RGB", (cw, ch), (28, 36, 44))
+        cov = Image.new("RGB", (cw, ch), (br, bg, bb))
         cdraw = ImageDraw.Draw(cov)
         # Subtle cloth variation + worn spine/edges
         for y in range(0, ch, 4):
             v = rng.randint(-4, 4)
-            cdraw.line([(0, y), (cw, y)], fill=(28 + v, 36 + v, 44 + v), width=4)
+            cdraw.line([(0, y), (cw, y)], fill=(max(0, br + v), max(0, bg + v), max(0, bb + v)), width=4)
         # Worn edge highlights
         for i in range(28):
             t = (1.0 - i / 28.0) ** 2
             lift = int(24 * t)
-            col = (28 + lift, 36 + lift, 42 + lift)
+            col = (min(255, br + lift), min(255, bg + lift), min(255, bb + lift))
             cdraw.rectangle([i, i, cw - 1 - i, ch - 1 - i], outline=col)
         # Spine hinge crease on left
         for x in range(44, 62):
             dark = int(14 * math.sin((x - 44) / 18.0 * math.pi))
-            cdraw.line([(x, 0), (x, ch)], fill=(max(8, 24 - dark), max(12, 30 - dark), max(16, 38 - dark)))
+            cdraw.line([(x, 0), (x, ch)], fill=(max(6, br - 4 - dark), max(6, bg - 4 - dark), max(6, bb - 4 - dark)))
 
         # Embossed gold-cream double frame
-        gold = (206, 184, 126)
-        gold_dim = (154, 136, 94)
+        gold = (212, 188, 128)
+        gold_dim = (158, 138, 92)
         cdraw.rectangle([76, 56, cw - 56, ch - 56], outline=gold, width=4)
         cdraw.rectangle([88, 68, cw - 68, ch - 68], outline=gold_dim, width=2)
 
-        f_top = load_font(34, bold=True)
-        f_main = load_font(62, bold=True)
-        f_sub = load_font(30, bold=True)
-        f_bot = load_font(26, bold=True)
+        max_cover_w = (cw - 68) - 88 - 56  # Inside inner gold border with padding
+        f_top = fit_cover_font(cdraw, loc["cover.top"], 38, max_cover_w)
         cx = (76 + cw - 56) // 2
 
         cdraw.text((cx, 126), loc["cover.top"], fill=gold, font=f_top, anchor="mm")
 
-        # Stylized Kriegsmarine RDF compass rose emblem
         ey = 305
-        cdraw.ellipse([cx - 86, ey - 86, cx + 86, ey + 86], outline=gold, width=3)
-        cdraw.ellipse([cx - 72, ey - 72, cx + 72, ey + 72], outline=gold_dim, width=2)
-        cdraw.polygon([(cx, ey - 76), (cx + 14, ey - 10), (cx, ey), (cx - 14, ey - 10)], fill=gold)
-        cdraw.polygon([(cx, ey + 76), (cx + 14, ey + 10), (cx, ey), (cx - 14, ey + 10)], outline=gold)
-        cdraw.polygon([(cx + 76, ey), (cx + 10, ey - 14), (cx, ey), (cx + 10, ey + 14)], fill=gold)
-        cdraw.polygon([(cx - 76, ey), (cx - 10, ey - 14), (cx, ey), (cx - 10, ey + 14)], outline=gold)
-        cdraw.ellipse([cx - 10, ey - 10, cx + 10, ey + 10], fill=(28, 36, 44), outline=gold, width=3)
+        if cover_theme in ("astronav", "logbook"):
+            # Stylized C. Plath Marine Sextant + Celestial North Star emblem
+            cdraw.ellipse([cx - 88, ey - 88, cx + 88, ey + 88], outline=gold, width=3)
+            cdraw.ellipse([cx - 76, ey - 76, cx + 76, ey + 76], outline=gold_dim, width=1)
+            # Sextant A-frame + graduated limb arc
+            pivot = (cx, ey - 52)
+            left_foot = (cx - 52, ey + 46)
+            right_foot = (cx + 52, ey + 46)
+            cdraw.line([pivot, left_foot], fill=gold, width=4)
+            cdraw.line([pivot, right_foot], fill=gold, width=4)
+            cdraw.line([(cx - 32, ey + 10), (cx + 32, ey + 10)], fill=gold_dim, width=3)
+            cdraw.arc([cx - 98, ey - 106, cx + 98, ey + 64], start=56, end=124, fill=gold, width=6)
+            # Index arm
+            cdraw.line([pivot, (cx + 22, ey + 60)], fill=(236, 214, 152), width=4)
+            # Telescope bar
+            cdraw.line([(cx - 46, ey - 8), (cx + 24, ey + 4)], fill=gold, width=5)
+            # Pivot cap & North Star
+            cdraw.ellipse([cx - 8, ey - 60, cx + 8, ey - 44], fill=(br, bg, bb), outline=gold, width=3)
+            cdraw.polygon([(cx, ey - 84), (cx + 5, ey - 72), (cx + 16, ey - 68), (cx + 5, ey - 64),
+                           (cx, ey - 54), (cx - 5, ey - 64), (cx - 16, ey - 68), (cx - 5, ey - 72)], fill=gold)
+        elif cover_theme == "jahrbuch":
+            # Sun disc with 16 rays over the vernal-equinox sign: the two almanac arguments (Sun, Aries)
+            cdraw.ellipse([cx - 88, ey - 88, cx + 88, ey + 88], outline=gold, width=3)
+            for k in range(16):
+                a = k * math.pi / 8.0
+                r_in, r_out = 40, (78 if k % 2 == 0 else 64)
+                cdraw.line([(cx + r_in * math.cos(a), ey + r_in * math.sin(a)),
+                            (cx + r_out * math.cos(a), ey + r_out * math.sin(a))], fill=gold, width=4)
+            cdraw.ellipse([cx - 32, ey - 32, cx + 32, ey + 32], fill=gold)
+            cdraw.ellipse([cx - 22, ey - 22, cx + 22, ey + 22], fill=(br, bg, bb), outline=gold, width=2)
+            cdraw.arc([cx - 13, ey - 12, cx + 1, ey + 4], start=180, end=360, fill=gold, width=3)
+            cdraw.arc([cx - 1, ey - 12, cx + 13, ey + 4], start=180, end=360, fill=gold, width=3)
+            cdraw.line([(cx, ey - 4), (cx, ey + 14)], fill=gold, width=3)
+        else:
+            # Stylized Kriegsmarine RDF compass rose emblem
+            cdraw.ellipse([cx - 86, ey - 86, cx + 86, ey + 86], outline=gold, width=3)
+            cdraw.ellipse([cx - 72, ey - 72, cx + 72, ey + 72], outline=gold_dim, width=2)
+            cdraw.polygon([(cx, ey - 76), (cx + 14, ey - 10), (cx, ey), (cx - 14, ey - 10)], fill=gold)
+            cdraw.polygon([(cx, ey + 76), (cx + 14, ey + 10), (cx, ey), (cx - 14, ey + 10)], outline=gold)
+            cdraw.polygon([(cx + 76, ey), (cx + 10, ey - 14), (cx, ey), (cx + 10, ey + 14)], fill=gold)
+            cdraw.polygon([(cx - 76, ey), (cx - 10, ey - 14), (cx, ey), (cx - 10, ey + 14)], outline=gold)
+            cdraw.ellipse([cx - 10, ey - 10, cx + 10, ey + 10], fill=(br, bg, bb), outline=gold, width=3)
 
         # Title lines
         lines = loc["cover.main"].split("\n")
+        f_main = load_font(68, bold=True)
+        for line in lines:
+            cand = fit_cover_font(cdraw, line, 68, max_cover_w)
+            if cand.size < f_main.size:
+                f_main = cand
         ty = 485
         for line in lines:
             cdraw.text((cx, ty), line, fill=gold, font=f_main, anchor="mm")
-            ty += 78
+            ty += 80
 
+        f_sub = fit_cover_font(cdraw, loc["cover.sub"], 34, max_cover_w)
+        f_bot = fit_cover_font(cdraw, loc["cover.bottom"], 30, max_cover_w)
         cdraw.line([(cx - 210, ty + 18), (cx + 210, ty + 18)], fill=gold_dim, width=3)
-        cdraw.text((cx, ty + 62), loc["cover.sub"], fill=(218, 204, 162), font=f_sub, anchor="mm")
+        cdraw.text((cx, ty + 64), loc["cover.sub"], fill=(218, 204, 162), font=f_sub, anchor="mm")
         cdraw.text((cx, ch - 122), loc["cover.bottom"], fill=gold_dim, font=f_bot, anchor="mm")
 
         cov.save(out_dir / f"cover_{lang}.png")
 
-    # 4. Back/spine plain dark navy cloth texture (512x512)
-    back = Image.new("RGB", (512, 512), (26, 33, 40))
+    # 4. Back/spine plain cloth texture (512x512)
+    bkr, bkg, bkb = back_rgb
+    back = Image.new("RGB", (512, 512), (bkr, bkg, bkb))
     bdraw = ImageDraw.Draw(back)
     for y in range(0, 512, 4):
         v = rng.randint(-4, 4)
-        bdraw.line([(0, y), (512, y)], fill=(26 + v, 33 + v, 40 + v), width=4)
-    bdraw.rectangle([28, 28, 484, 484], outline=(92, 82, 58), width=2)
+        bdraw.line([(0, y), (512, y)], fill=(max(0, bkr + v), max(0, bkg + v), max(0, bkb + v)), width=4)
+    bdraw.rectangle([28, 28, 484, 484], outline=(112, 96, 66), width=2)
     back.save(out_dir / "cover_back.png")
+
+
+# Observation logbook form geometry. Must match SightLogbookPainter (Source/UI) which writes the
+# live sextant values in graphite at ValueX / FirstRowTopY + row * RowStepY on these pages.
+SIGHT_FORM_VALUE_X = 470
+SIGHT_FORM_FIRST_ROW_TOP = 300
+SIGHT_FORM_ROW_STEP = 72
+SIGHT_FORM_RIGHT_X = 930
+
+
+def render_sight_form_page(page, loc, w, h) -> str:
+    """Blank Rechenformular page: printed labels with ruled answer lines, values filled in-game."""
+    labels = loc[page["rowsKey"]]
+    rows = []
+    for i, label in enumerate(labels):
+        top = SIGHT_FORM_FIRST_ROW_TOP + i * SIGHT_FORM_ROW_STEP
+        rows.append(
+            f'<div class="sf-num" style="top:{top}px;">{i + 1:02d}</div>'
+            f'<div class="sf-label" style="top:{top}px;">{html.escape(label)}</div>'
+            f'<div class="sf-line" style="top:{top + 42}px;left:{SIGHT_FORM_VALUE_X - 8}px;'
+            f'width:{SIGHT_FORM_RIGHT_X - SIGHT_FORM_VALUE_X + 8}px;"></div>'
+        )
+    note_top = SIGHT_FORM_FIRST_ROW_TOP + len(labels) * SIGHT_FORM_ROW_STEP + 30
+    note = loc.get(page.get("noteKey", ""), "")
+    note_html = (f'<div class="callout" style="position:absolute;left:96px;right:84px;top:{note_top}px;">'
+                 f'{md_inline(note)}</div>') if note else ""
+    return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{common_css(w, h, page['side'])}
+    .sf-num, .sf-label {{ position: absolute; height: 48px; line-height: 48px; }}
+    .sf-num {{ left: 96px; width: 40px; font-size: 15px; color: #6c5d4a; }}
+    .sf-label {{ left: 140px; width: {SIGHT_FORM_VALUE_X - 160}px; font-size: 19px; color: #2a241d;
+                 white-space: nowrap; overflow: hidden; }}
+    .sf-line {{ position: absolute; height: 0; border-bottom: 1.4px dotted #6c5d4a; }}
+    .sf-head {{ position: absolute; left: 96px; right: 84px; top: 200px; font-size: 15px; color: #3a3024;
+                border-top: 1.5px solid #3a3126; border-bottom: 1px solid rgba(58,49,38,0.45);
+                padding: 6px 0; letter-spacing: 1.2px; }}
+    </style></head><body><div class="page">
+      <div class="running-header">{html.escape(loc[page['headerKey']])}</div>
+      <h1>{html.escape(loc[page['titleKey']])}</h1>
+      <div class="sf-head">{html.escape(loc[page['subKey']])}</div>
+      {"".join(rows)}
+      {note_html}
+    </div></body></html>"""
+
+
+ALMANAC_PAGE_RENDERERS = (
+    "almanac_increments", "almanac_tafel_f0", "almanac_polaris_main", "almanac_polaris_interp", "almanac_stars58",
+    "almanac_aries", "almanac_sun", "almanac_moon", "almanac_twilight", "almanac_divider",
+)
+
+
+def render_almanac_page(kind, page, loc, w, h) -> str:
+    """Render a printed almanac table with the page-specific layout."""
+    import almanac_book_pages  # lazy: needs pypdf only when a book actually uses these pages
+    fn = getattr(almanac_book_pages, "render_" + kind + "_page")
+    if kind in ("almanac_polaris_interp", "almanac_divider"):
+        return fn(page, loc, w, h, common_css, md_inline)
+    return fn(page, loc, w, h, common_css)
 
 
 def compile_book(book_id: str, languages=None):
@@ -843,11 +1354,21 @@ def compile_book(book_id: str, languages=None):
         locales_map[lang] = json.loads(loc_path.read_text(encoding="utf-8"))
 
     print(f"[build-books] Generating 3D PBR cover & edge textures for '{book_id}'...")
-    generate_pbr_textures(compiled_root, locales_map)
+    generate_pbr_textures(compiled_root, locales_map, book_cfg.get("coverTheme", "sonne"))
+    import build_cover_pbr  # lazy: numpy is only needed for the cover surface maps
+    build_cover_pbr.build_book(book_id)
+
+    # Pages marked "shared": true are language-neutral (numeric almanac tables). They are rendered
+    # once into compiled/common/ and DeskBookRig falls back to that folder, so a 100+ page table
+    # volume is not tripled across ru/de/en.
+    common_out = compiled_root / "common"
+    has_shared = any(p.get("shared") for p in book_cfg["pages"])
+    if has_shared:
+        common_out.mkdir(parents=True, exist_ok=True)
 
     with tempfile.TemporaryDirectory(prefix="rn_book_") as tmp:
         tmp_dir = Path(tmp)
-        for lang in langs:
+        for lang_no, lang in enumerate(langs):
             loc = locales_map[lang]
             lang_out = compiled_root / lang
             lang_out.mkdir(parents=True, exist_ok=True)
@@ -857,6 +1378,18 @@ def compile_book(book_id: str, languages=None):
 
             for idx, page in enumerate(book_cfg["pages"]):
                 kind = page["kind"]
+                shared = bool(page.get("shared"))
+                if shared:
+                    stale = lang_out / f"p{idx:02d}.jpg"
+                    if stale.exists():
+                        stale.unlink()
+                    if lang_no > 0:
+                        continue
+                elif has_shared:
+                    # A page that became language-specific must not linger in common/.
+                    stale = common_out / f"p{idx:02d}.jpg"
+                    if stale.exists():
+                        stale.unlink()
                 if kind == "inside_cover":
                     doc = render_inside_cover(page, loc, w, h)
                 elif kind == "title_page":
@@ -870,12 +1403,24 @@ def compile_book(book_id: str, languages=None):
                     doc = render_sonne_table_page(page, loc, w, h)
                 elif kind == "convergency_page":
                     doc = render_convergency_page(page, loc, w, h)
+                elif kind == "fviii_table":
+                    doc = render_fviii_table_page(page, loc, w, h)
+                elif kind == "ab_table":
+                    doc = render_ab_table_page(page, loc, w, h)
+                elif kind == "dip_refraction_page":
+                    doc = render_dip_refraction_page(page, loc, w, h)
+                elif kind == "star_catalog_page":
+                    doc = render_star_catalog_page(page, loc, w, h)
+                elif kind == "sight_form":
+                    doc = render_sight_form_page(page, loc, w, h)
+                elif kind in ALMANAC_PAGE_RENDERERS:
+                    doc = render_almanac_page(kind, page, loc, w, h)
                 else:
                     raise ValueError(f"Unknown page kind: {kind}")
 
                 html_file = tmp_dir / f"{lang}_p{idx:02d}.html"
                 png_file = tmp_dir / f"{lang}_p{idx:02d}.png"
-                jpg_file = lang_out / f"p{idx:02d}.jpg"
+                jpg_file = (common_out if shared else lang_out) / f"p{idx:02d}.jpg"
                 profile_dir = tmp_dir / f"prof_{lang}_{idx:02d}"
                 html_file.write_text(doc, encoding="utf-8")
                 tasks.append((idx, page["side"], html_file, png_file, jpg_file, profile_dir))
@@ -889,7 +1434,9 @@ def compile_book(book_id: str, languages=None):
                 if im.size != (w, h):
                     im = im.crop((0, 0, min(w, im.width), min(h, im.height)))
                 aged = apply_paper_aging(im, side, seed=1000 + idx * 31)
-                aged.save(jpg_file, format="JPEG", quality=88, optimize=True)
+                tmp_jpg = tmp_dir / f"{lang}_p{idx:02d}.out.jpg"
+                aged.save(tmp_jpg, format="JPEG", quality=88, optimize=True)
+                os.replace(tmp_jpg, jpg_file)
                 return idx
 
             with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
@@ -911,6 +1458,9 @@ def compile_book(book_id: str, languages=None):
             )
             total_kb = sum(p.stat().st_size for p in lang_out.glob("*.jpg")) / 1024.0
             print(f"[build-books]   {lang}: {len(tasks)} pages -> {total_kb:.0f} KB")
+        if has_shared:
+            common_kb = sum(p.stat().st_size for p in common_out.glob("*.jpg")) / 1024.0
+            print(f"[build-books]   common: {common_kb:.0f} KB")
 
     print(f"[build-books] Done: {compiled_root}")
 

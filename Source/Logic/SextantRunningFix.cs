@@ -796,8 +796,9 @@ namespace UBOAT.Mods.RadioNavigation
 
         /// <summary>Hc/Az of the recorded body at an arbitrary position and
         /// the observation's frozen time (fix refinement pass). Uses the
-        /// frozen BodyRa/BodyDec, so it works for any body; the ephemeris
-        /// time is calibrated only for the Sun.</summary>
+        /// frozen GHA and BodyRa/BodyDec, so it works for any body and never
+        /// depends on the current time calibration: a record keeps the sky
+        /// time it was captured under (GHA = GHA γ − RA, so LST = GHA + RA + λ).</summary>
         public static void RecomputeHcAz(SextantObservation observation,
             double latDeg, double lonDeg, out double hcDeg, out double azDeg)
         {
@@ -807,8 +808,7 @@ namespace UBOAT.Mods.RadioNavigation
                     latDeg, lonDeg, out hcDeg, out azDeg);
                 return;
             }
-            double jd = CelestialEphemeris.JdForKind(observation.BodyKind, observation.Utc);
-            double lstDeg = AstroMath.LstDeg(jd, lonDeg);
+            double lstDeg = Normalize360(observation.GhaBodyDeg + observation.BodyRaDeg + lonDeg);
             double raRad = observation.BodyRaDeg * Deg2Rad;
             double decRad = observation.BodyDecDeg * Deg2Rad;
             double altRad, azRad, e, n, u;

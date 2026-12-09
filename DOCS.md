@@ -48,7 +48,7 @@ Production/test/Tools в том проходе не менялись; его г�
 | Состояние убранного CPlath и его регрессия | `docs/cplath-animation.md` — Stowed/Lowering, Evaluate vs OnDisable, явная обработка V3002 и границы офлайн-тестов |
 | Исходные и перенесённые линии положения на карте | `docs/astro-lop-map-lines.md` — O/T, цвета, геометрия первого приближения, native save/load, очистка своей серии |
 | Размеры Солнца/Луны и таблицы 1939–1945 | `docs/celestial-disc-sizes.md` — физические диаметры, PIP-only native isolation, история instrument-only Ho; игровая приёмка открыта |
-| Солнечная навигация SH5 | `docs/sh5-solar-navigation.md` — печатные GHA/δ, F VIII, frozen v3 и безопасные probe-входы; три видимых нижних края и реальный stationary FIX с ошибкой 0.44 NM; независимая редукция/высотные окружности. Ненулевой live-перенос, alpha-край и v3 save/load отдельно |
+| Солнечная навигация по ежегоднику UBOAT | `docs/solar-almanac-navigation.md` — печатные GHA/δ, F VIII, frozen v3 и безопасные probe-входы; три видимых нижних края и реальный stationary FIX с ошибкой 0.44 NM; независимая редукция/высотные окружности. Ненулевой live-перенос, alpha-край и v3 save/load отдельно |
 | Стенд нижнего края Солнца | `docs/solar-sight-tools.md` — альманах/JPL/C#, внешняя Hs→F VIII→Ho, read-only snapshot/residual и проекция; не новый production-режим |
 | Руководство по солнечной навигации (локальное, вне Git) | `docs/manual-solar-navigation/README.md` — учебник и worksheets; каталог целиком в `.gitignore`, на чистом клоне отсутствует |
 | План доведения руководства | `docs/plans/manual-mod-plan.md` — рабочая программа, не production-код |
@@ -127,7 +127,8 @@ F225 и F230 не использованы (пропуски после ревь
 | `PLAN_Phase4_GodObjects.md` | Исторический: 4.1 выполнен, слайсы 4.2+ вытеснены Phase5, не все live-критерии закрыты |
 | `PLAN_InfoPanel_ZoneDebug.md` | Live-валидация перенесена в `LIVE_VALIDATION_CHECKLIST.md`, аудит — в `docs/archive/` |
 | `docs/plans/KEY_EDGE_PLAN.md` | `HeldKeyEdge` реализован; live Z 6/6 PASS; source-дефекты ownership/`OnDisable` открыты |
-| `docs/plans/RELEASE_READINESS_PLAN.md` | Чеклист подготовки к публичному релизу (R1–R5): блокеры прода, упаковка/бандл, локализация EN+RU, живая приёмка |
+| `docs/plans/RELEASE_READINESS_PLAN.md` | Чеклист подготовки к публичному релизу и улучшений (R1–R6, обновлён 2026-12-07): блокеры прода и изоляция dev-проб, сжатие ассетов/бандлов, локализация RU+EN+DE, окно настроек, 3D-книги, кросс-лодочная приёмка и архитектурный техдолг |
+| `docs/plans/FEATURE_ROADMAP.md` | Функциональная дорожная карта (F1–F36, обновлена 2026-12-07): 13 волн — сквозной штурман (`F1–F4`), `Elektra-Sonne`/DF (`F5–F6`), астронавигация/3D-книги (`F7–F8`), светомаскировка/экипаж/журнал (`F9–F12`), РЭБ/прибрежный штурман/3D-ЦП/Арктика/проливы/API (`F13–F18`), *Marinequadrat*/кризисная навигация/*Gezeitentafel*/E6B/`LORAN-A`/`KTB` (`F19–F24`), TDC-течение/`UWG`/КВ+*Enigma*/затмения/сценарии/второй экран (`F25–F30`), *Condor*/*B-Dienst*/дрейф приборов/природа/грунт/хроника `1939–1945`/`Patrol Replay` (`F31–F36`) |
 | `docs/plans/T3PLLA38_PLAN.md` | Этап 0 (удаление 2D-панели MVP) и Этап 1 (батареи H+A, тултип `ResourceGUI`, прогрев/шумы, `Post_Erde`, offline-тесты) выполнены; Этап 2 (`Funkpeil-Tochterkompaß`) ожидает обсуждения |
 | `docs/plans/manual-mod-plan.md` | Рабочая программа руководства по солнечной навигации; не production-код |
 | `docs/plans/OCEAN_CURRENTS_PLAN.md` | План и журнал течений и ветрового сноса: [результаты §13.37](docs/plans/OCEAN_CURRENTS_PLAN.md#1337-результаты-выполнения-1336-2026-11-23), [оставшиеся работы §13.36](docs/plans/OCEAN_CURRENTS_PLAN.md#1336-план-оставшихся-работ), F8 отдельно (`NOT RUN`) |
@@ -227,7 +228,7 @@ F225 и F230 не использованы (пропуски после ревь
    Отдельный реестр ссылок на секции отсутствует.
 5. **Словарь ключей и имена файлов.** `knowledge/catalogs/locale-keys.md` содержит
     236 кандидатов; какие из них реально используются модом, не проверено.
-6. **Табличная астронавигация.** Три видимых SH5 нижних края/реальный stationary
+6. **Табличная астронавигация.** Три наблюдения нижнего края Солнца/реальный stationary
    FIX приняты 2026-10-10 по presented пикселям и независимой редукции. Это не
    универсальная приёмка горизонта/рефракции, физического ввода, ненулевого движения
    или live v3 save/load. PIP draw доказан отдельным GPU-кадром; лунная GHA-конвенция открыта.
@@ -274,14 +275,14 @@ F225 и F230 не использованы (пропуски после ревь
 
 ### 2026-10-09
 
-- SH5 lower-limb pipeline в исходниках: campaign pack, F VIII, apparent disc,
+- Almanac lower-limb pipeline в исходниках: campaign pack, F VIII, apparent disc,
   frozen capture/codec v3. Транскрипция всей F VIII, legacy-серии и повреждения
   v3 проверены offline; итоговый full gate **ALL GREEN**, tests **1555/0/0**,
   SourceCheck **110/0**, csc/PVS/quick clean. Исправлены две общие ошибки
   транскрипции по raw scan: 3°40′/4 м = −0,0′; 60°/4 м = 12,0′.
-  Compiled mutations: SH5 **27/27**, диски **19/19**, no-HIP guard **4/4**;
+  Compiled mutations: almanac **27/27**, диски **19/19**, no-HIP guard **4/4**;
   Python **28 PASS / 14 мутаций пойманы**. Originals **2083** неизменны.
-  `docs/sh5-solar-navigation.md` фиксирует границы доказательств. Разрешены
+  `docs/solar-almanac-navigation.md` фиксирует границы доказательств. Разрешены
   игровой рестарт/компиляция, первоначальная загрузка последнего существующего
   сейва и обратимый render A/B; I/O, калибровка, запись и дальнейшие загрузки
   сейвов остаются вне разрешения. Игровая приёмка не следует из offline PASS.

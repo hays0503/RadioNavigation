@@ -88,7 +88,7 @@ Fixture: `Tools/solar-sight/water-curvature-verified.json`; воспроизве
 ≈2.8′. Не заменять эту таблицу EarthCurvature.cs
 из игровой физики или radius/dip-формулой; не менять глобальный shader/native море.
 Идеальная 250-м knot-модель не удостоверяет wave/fog/land silhouette или mesh;
-пиксельная приёмка открыта. См. `../../docs/sh5-solar-navigation.md`.
+пиксельная приёмка открыта. См. `../../docs/solar-almanac-navigation.md`.
 
 ## Runtime и безопасная приёмка — 2026-10-09
 

@@ -5,8 +5,8 @@
 сейвы. Совместимость «видимый нижний край + игровой горизонт → F VIII» ещё
 не принята. Числовой отчёт не заменяет её проверку.
 
-В production-исходниках теперь отдельно реализован SH5/F VIII путь:
-[sh5-solar-navigation.md](sh5-solar-navigation.md). Утверждения ниже «worksheet
+В production-исходниках теперь отдельно реализован Almanac/F VIII путь:
+[solar-almanac-navigation.md](solar-almanac-navigation.md). Утверждения ниже «worksheet
 не меняется» относятся **к командам этого стенда**, не к более поздней реализации.
 Python `reduce` намеренно сохраняет проверенный поднабор 30–60°; полный fixture
 `fviii-full-verified.json` отдельно проверяет все 810 production-клеток.

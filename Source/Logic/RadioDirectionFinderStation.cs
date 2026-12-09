@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Reflection;
 using DWS.Common.InjectionFramework;
 using UBOAT.Game.Core;
 using UBOAT.Game.Core.AI.Behaviours;
@@ -59,9 +58,6 @@ namespace UBOAT.Mods.RadioNavigation
     /// </summary>
     public sealed class SitAtDirectionFinderAction : SingleCharacterAction
     {
-        private static MethodInfo setExternalCameraControllerMethod;
-        private static bool setExternalLookupDone;
-
         private bool reachedStation;
 
         public SitAtDirectionFinderAction(Activator activator)
@@ -294,26 +290,7 @@ namespace UBOAT.Mods.RadioNavigation
             if (proxy == null)
                 return;
 
-            MethodInfo method = GetSetExternalCameraMethod();
-            method?.Invoke(mainCamera, new object[] { proxy, character, transitionType });
-        }
-
-        private static MethodInfo GetSetExternalCameraMethod()
-        {
-            if (setExternalLookupDone)
-                return setExternalCameraControllerMethod;
-            setExternalLookupDone = true;
-
-            MethodInfo[] methods = typeof(MainCamera).GetMethods(BindingFlags.Public | BindingFlags.Instance);
-            for (int i = 0; i < methods.Length; i++)
-            {
-                if (methods[i].Name == "SetExternalCameraController" && methods[i].GetParameters().Length == 3)
-                {
-                    setExternalCameraControllerMethod = methods[i];
-                    break;
-                }
-            }
-            return setExternalCameraControllerMethod;
+            ExternalCameraProxyFactory.ActivateExternalCamera(mainCamera, proxy, character, transitionType);
         }
 
         private bool IsCameraDrivingThisCharacter(PlayableCharacter character)

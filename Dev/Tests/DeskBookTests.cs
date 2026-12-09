@@ -289,7 +289,10 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             string compiled = Path.Combine(booksRoot, "elektra-sonne", "compiled");
             Assert.True(File.Exists(Path.Combine(compiled, "cover_" + lang + ".png")));
             Assert.True(File.Exists(Path.Combine(compiled, "cover_back.png")));
-            Assert.True(File.Exists(Path.Combine(compiled, "cover_normal.png")));
+            Assert.True(File.Exists(Path.Combine(compiled, "cover_" + lang + "_normal.png")));
+            Assert.True(File.Exists(Path.Combine(compiled, "cover_" + lang + "_metgloss.png")));
+            Assert.True(File.Exists(Path.Combine(compiled, "cover_back_normal.png")));
+            Assert.True(File.Exists(Path.Combine(compiled, "cover_back_metgloss.png")));
             Assert.True(File.Exists(Path.Combine(compiled, "page_edge.png")));
 
             string langDir = Path.Combine(compiled, lang);
@@ -298,10 +301,10 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.NotNull(meta);
             Assert.Equal("elektra-sonne", meta.BookId);
             Assert.Equal(lang, meta.Language);
-            Assert.Equal(20, meta.PageCount);
-            Assert.Equal(10, meta.SpreadCount);
+            Assert.Equal(22, meta.PageCount);
+            Assert.Equal(11, meta.SpreadCount);
             Assert.Equal(2, meta.TocPageIndex);
-            Assert.Equal(12, meta.TocEntries.Count);
+            Assert.Equal(14, meta.TocEntries.Count);
 
             for (int p = 0; p < meta.PageCount; p++)
                 Assert.True(File.Exists(Path.Combine(langDir, "p" + p.ToString("D2") + ".jpg")));

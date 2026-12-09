@@ -1,0 +1,1347 @@
+{
+  "id": "nautisches-jahrbuch",
+  "pageWidth": 1024,
+  "pageHeight": 1448,
+  "coverTheme": "jahrbuch",
+  "languages": [
+    "de",
+    "ru",
+    "en"
+  ],
+  "chapters": [
+    {
+      "id": "title",
+      "titleKey": "toc.title",
+      "targetSpread": 0,
+      "printedPage": "I"
+    },
+    {
+      "id": "use",
+      "titleKey": "toc.use",
+      "targetSpread": 1,
+      "printedPage": "3"
+    },
+    {
+      "id": "moonuse",
+      "titleKey": "toc.moonuse",
+      "targetSpread": 2,
+      "printedPage": "5"
+    },
+    {
+      "id": "aries1",
+      "titleKey": "toc.aries1",
+      "targetSpread": 3,
+      "printedPage": "6"
+    },
+    {
+      "id": "aries2",
+      "titleKey": "toc.aries2",
+      "targetSpread": 8,
+      "printedPage": "17"
+    },
+    {
+      "id": "sun01",
+      "titleKey": "toc.sun01",
+      "targetSpread": 14,
+      "printedPage": "29"
+    },
+    {
+      "id": "sun02",
+      "titleKey": "toc.sun02",
+      "targetSpread": 16,
+      "printedPage": "32"
+    },
+    {
+      "id": "sun03",
+      "titleKey": "toc.sun03",
+      "targetSpread": 18,
+      "printedPage": "36"
+    },
+    {
+      "id": "sun04",
+      "titleKey": "toc.sun04",
+      "targetSpread": 20,
+      "printedPage": "40"
+    },
+    {
+      "id": "sun05",
+      "titleKey": "toc.sun05",
+      "targetSpread": 22,
+      "printedPage": "44"
+    },
+    {
+      "id": "sun06",
+      "titleKey": "toc.sun06",
+      "targetSpread": 24,
+      "printedPage": "48"
+    },
+    {
+      "id": "sun07",
+      "titleKey": "toc.sun07",
+      "targetSpread": 25,
+      "printedPage": "51"
+    },
+    {
+      "id": "sun08",
+      "titleKey": "toc.sun08",
+      "targetSpread": 27,
+      "printedPage": "55"
+    },
+    {
+      "id": "sun09",
+      "titleKey": "toc.sun09",
+      "targetSpread": 29,
+      "printedPage": "59"
+    },
+    {
+      "id": "sun10",
+      "titleKey": "toc.sun10",
+      "targetSpread": 31,
+      "printedPage": "63"
+    },
+    {
+      "id": "sun11",
+      "titleKey": "toc.sun11",
+      "targetSpread": 33,
+      "printedPage": "67"
+    },
+    {
+      "id": "sun12",
+      "titleKey": "toc.sun12",
+      "targetSpread": 35,
+      "printedPage": "70"
+    },
+    {
+      "id": "moon1",
+      "titleKey": "toc.moon1",
+      "targetSpread": 37,
+      "printedPage": "75"
+    },
+    {
+      "id": "moon2",
+      "titleKey": "toc.moon2",
+      "targetSpread": 46,
+      "printedPage": "93"
+    },
+    {
+      "id": "twn",
+      "titleKey": "toc.twn",
+      "targetSpread": 56,
+      "printedPage": "112"
+    },
+    {
+      "id": "tws",
+      "titleKey": "toc.tws",
+      "targetSpread": 66,
+      "printedPage": "132"
+    }
+  ],
+  "pages": [
+    {
+      "kind": "inside_cover",
+      "printedPage": "",
+      "stampKey": "p0.stamp",
+      "noticeTitleKey": "p0.notice_title",
+      "noticeBodyKey": "p0.notice_body",
+      "copyNoteKey": "p0.copy_note",
+      "side": "left"
+    },
+    {
+      "kind": "title_page",
+      "printedPage": "I",
+      "topDocKey": "p1.doc_code",
+      "editionKey": "p1.edition",
+      "authorityKey": "p1.authority",
+      "titleKey": "p1.title",
+      "subtitleKey": "p1.subtitle",
+      "descKey": "p1.desc",
+      "footerKey": "p1.footer",
+      "side": "right"
+    },
+    {
+      "kind": "toc_page",
+      "headerKey": "hdr.book",
+      "titleKey": "toc.heading",
+      "hintKey": "toc.hint",
+      "side": "left",
+      "printedPage": "2"
+    },
+    {
+      "kind": "article",
+      "headerKey": "hdr.use",
+      "titleKey": "p3.title",
+      "blocks": [
+        {
+          "type": "subhead",
+          "key": "p3.s1"
+        },
+        {
+          "type": "numbered",
+          "num": "1",
+          "key": "p3.n1"
+        },
+        {
+          "type": "numbered",
+          "num": "2",
+          "key": "p3.n2"
+        },
+        {
+          "type": "numbered",
+          "num": "3",
+          "key": "p3.n3"
+        },
+        {
+          "type": "example",
+          "titleKey": "p3.ex_title",
+          "rowsKey": "p3.ex_rows"
+        },
+        {
+          "type": "callout",
+          "key": "p3.callout"
+        }
+      ],
+      "side": "right",
+      "printedPage": "3"
+    },
+    {
+      "kind": "article",
+      "headerKey": "hdr.use",
+      "titleKey": "p4.title",
+      "blocks": [
+        {
+          "type": "subhead",
+          "key": "p4.s1"
+        },
+        {
+          "type": "numbered",
+          "num": "4",
+          "key": "p4.n4"
+        },
+        {
+          "type": "numbered",
+          "num": "5",
+          "key": "p4.n5"
+        },
+        {
+          "type": "kv_table",
+          "headersKey": "p4.tz_hdr",
+          "rowsKey": "p4.tz_rows"
+        },
+        {
+          "type": "subhead",
+          "key": "p4.s2"
+        },
+        {
+          "type": "kv_table",
+          "headersKey": "p4.idx_hdr",
+          "rowsKey": "p4.idx_rows"
+        },
+        {
+          "type": "footnote",
+          "key": "p4.footnote"
+        }
+      ],
+      "side": "left",
+      "printedPage": "4"
+    },
+    {
+      "kind": "article",
+      "headerKey": "hdr.use",
+      "titleKey": "p5.title",
+      "blocks": [
+        {
+          "type": "subhead",
+          "key": "p5.s1"
+        },
+        {
+          "type": "numbered",
+          "num": "6",
+          "key": "p5.n6"
+        },
+        {
+          "type": "numbered",
+          "num": "7",
+          "key": "p5.n7"
+        },
+        {
+          "type": "numbered",
+          "num": "8",
+          "key": "p5.n8"
+        },
+        {
+          "type": "example",
+          "titleKey": "p5.ex_title",
+          "rowsKey": "p5.ex_rows"
+        },
+        {
+          "type": "callout",
+          "key": "p5.callout"
+        }
+      ],
+      "side": "right",
+      "printedPage": "5"
+    },
+    {
+      "kind": "almanac_aries",
+      "shared": true,
+      "ariesPageIndex": 0,
+      "side": "left",
+      "printedPage": "6"
+    },
+    {
+      "kind": "almanac_aries",
+      "shared": true,
+      "ariesPageIndex": 1,
+      "side": "right",
+      "printedPage": "7"
+    },
+    {
+      "kind": "almanac_aries",
+      "shared": true,
+      "ariesPageIndex": 2,
+      "side": "left",
+      "printedPage": "8"
+    },
+    {
+      "kind": "almanac_aries",
+      "shared": true,
+      "ariesPageIndex": 3,
+      "side": "right",
+      "printedPage": "9"
+    },
+    {
+      "kind": "almanac_aries",
+      "shared": true,
+      "ariesPageIndex": 4,
+      "side": "left",
+      "printedPage": "10"
+    },
+    {
+      "kind": "almanac_aries",
+      "shared": true,
+      "ariesPageIndex": 5,
+      "side": "right",
+      "printedPage": "11"
+    },
+    {
+      "kind": "almanac_aries",
+      "shared": true,
+      "ariesPageIndex": 6,
+      "side": "left",
+      "printedPage": "12"
+    },
+    {
+      "kind": "almanac_aries",
+      "shared": true,
+      "ariesPageIndex": 7,
+      "side": "right",
+      "printedPage": "13"
+    },
+    {
+      "kind": "almanac_aries",
+      "shared": true,
+      "ariesPageIndex": 8,
+      "side": "left",
+      "printedPage": "14"
+    },
+    {
+      "kind": "almanac_aries",
+      "shared": true,
+      "ariesPageIndex": 9,
+      "side": "right",
+      "printedPage": "15"
+    },
+    {
+      "kind": "almanac_aries",
+      "shared": true,
+      "ariesPageIndex": 10,
+      "side": "left",
+      "printedPage": "16"
+    },
+    {
+      "kind": "almanac_aries",
+      "shared": true,
+      "ariesPageIndex": 11,
+      "side": "right",
+      "printedPage": "17"
+    },
+    {
+      "kind": "almanac_aries",
+      "shared": true,
+      "ariesPageIndex": 12,
+      "side": "left",
+      "printedPage": "18"
+    },
+    {
+      "kind": "almanac_aries",
+      "shared": true,
+      "ariesPageIndex": 13,
+      "side": "right",
+      "printedPage": "19"
+    },
+    {
+      "kind": "almanac_aries",
+      "shared": true,
+      "ariesPageIndex": 14,
+      "side": "left",
+      "printedPage": "20"
+    },
+    {
+      "kind": "almanac_aries",
+      "shared": true,
+      "ariesPageIndex": 15,
+      "side": "right",
+      "printedPage": "21"
+    },
+    {
+      "kind": "almanac_aries",
+      "shared": true,
+      "ariesPageIndex": 16,
+      "side": "left",
+      "printedPage": "22"
+    },
+    {
+      "kind": "almanac_aries",
+      "shared": true,
+      "ariesPageIndex": 17,
+      "side": "right",
+      "printedPage": "23"
+    },
+    {
+      "kind": "almanac_aries",
+      "shared": true,
+      "ariesPageIndex": 18,
+      "side": "left",
+      "printedPage": "24"
+    },
+    {
+      "kind": "almanac_aries",
+      "shared": true,
+      "ariesPageIndex": 19,
+      "side": "right",
+      "printedPage": "25"
+    },
+    {
+      "kind": "almanac_aries",
+      "shared": true,
+      "ariesPageIndex": 20,
+      "side": "left",
+      "printedPage": "26"
+    },
+    {
+      "kind": "almanac_aries",
+      "shared": true,
+      "ariesPageIndex": 21,
+      "side": "right",
+      "printedPage": "27"
+    },
+    {
+      "kind": "almanac_aries",
+      "shared": true,
+      "ariesPageIndex": 22,
+      "side": "left",
+      "printedPage": "28"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 0,
+      "side": "right",
+      "printedPage": "29"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 1,
+      "side": "left",
+      "printedPage": "30"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 2,
+      "side": "right",
+      "printedPage": "31"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 3,
+      "side": "left",
+      "printedPage": "32"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 4,
+      "side": "right",
+      "printedPage": "33"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 5,
+      "side": "left",
+      "printedPage": "34"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 6,
+      "side": "right",
+      "printedPage": "35"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 7,
+      "side": "left",
+      "printedPage": "36"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 8,
+      "side": "right",
+      "printedPage": "37"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 9,
+      "side": "left",
+      "printedPage": "38"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 10,
+      "side": "right",
+      "printedPage": "39"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 11,
+      "side": "left",
+      "printedPage": "40"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 12,
+      "side": "right",
+      "printedPage": "41"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 13,
+      "side": "left",
+      "printedPage": "42"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 14,
+      "side": "right",
+      "printedPage": "43"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 15,
+      "side": "left",
+      "printedPage": "44"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 16,
+      "side": "right",
+      "printedPage": "45"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 17,
+      "side": "left",
+      "printedPage": "46"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 18,
+      "side": "right",
+      "printedPage": "47"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 19,
+      "side": "left",
+      "printedPage": "48"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 20,
+      "side": "right",
+      "printedPage": "49"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 21,
+      "side": "left",
+      "printedPage": "50"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 22,
+      "side": "right",
+      "printedPage": "51"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 23,
+      "side": "left",
+      "printedPage": "52"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 24,
+      "side": "right",
+      "printedPage": "53"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 25,
+      "side": "left",
+      "printedPage": "54"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 26,
+      "side": "right",
+      "printedPage": "55"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 27,
+      "side": "left",
+      "printedPage": "56"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 28,
+      "side": "right",
+      "printedPage": "57"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 29,
+      "side": "left",
+      "printedPage": "58"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 30,
+      "side": "right",
+      "printedPage": "59"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 31,
+      "side": "left",
+      "printedPage": "60"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 32,
+      "side": "right",
+      "printedPage": "61"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 33,
+      "side": "left",
+      "printedPage": "62"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 34,
+      "side": "right",
+      "printedPage": "63"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 35,
+      "side": "left",
+      "printedPage": "64"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 36,
+      "side": "right",
+      "printedPage": "65"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 37,
+      "side": "left",
+      "printedPage": "66"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 38,
+      "side": "right",
+      "printedPage": "67"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 39,
+      "side": "left",
+      "printedPage": "68"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 40,
+      "side": "right",
+      "printedPage": "69"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 41,
+      "side": "left",
+      "printedPage": "70"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 42,
+      "side": "right",
+      "printedPage": "71"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 43,
+      "side": "left",
+      "printedPage": "72"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 44,
+      "side": "right",
+      "printedPage": "73"
+    },
+    {
+      "kind": "almanac_sun",
+      "shared": true,
+      "sunPageIndex": 45,
+      "side": "left",
+      "printedPage": "74"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 0,
+      "side": "right",
+      "printedPage": "75"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 1,
+      "side": "left",
+      "printedPage": "76"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 2,
+      "side": "right",
+      "printedPage": "77"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 3,
+      "side": "left",
+      "printedPage": "78"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 4,
+      "side": "right",
+      "printedPage": "79"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 5,
+      "side": "left",
+      "printedPage": "80"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 6,
+      "side": "right",
+      "printedPage": "81"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 7,
+      "side": "left",
+      "printedPage": "82"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 8,
+      "side": "right",
+      "printedPage": "83"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 9,
+      "side": "left",
+      "printedPage": "84"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 10,
+      "side": "right",
+      "printedPage": "85"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 11,
+      "side": "left",
+      "printedPage": "86"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 12,
+      "side": "right",
+      "printedPage": "87"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 13,
+      "side": "left",
+      "printedPage": "88"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 14,
+      "side": "right",
+      "printedPage": "89"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 15,
+      "side": "left",
+      "printedPage": "90"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 16,
+      "side": "right",
+      "printedPage": "91"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 17,
+      "side": "left",
+      "printedPage": "92"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 18,
+      "side": "right",
+      "printedPage": "93"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 19,
+      "side": "left",
+      "printedPage": "94"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 20,
+      "side": "right",
+      "printedPage": "95"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 21,
+      "side": "left",
+      "printedPage": "96"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 22,
+      "side": "right",
+      "printedPage": "97"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 23,
+      "side": "left",
+      "printedPage": "98"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 24,
+      "side": "right",
+      "printedPage": "99"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 25,
+      "side": "left",
+      "printedPage": "100"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 26,
+      "side": "right",
+      "printedPage": "101"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 27,
+      "side": "left",
+      "printedPage": "102"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 28,
+      "side": "right",
+      "printedPage": "103"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 29,
+      "side": "left",
+      "printedPage": "104"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 30,
+      "side": "right",
+      "printedPage": "105"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 31,
+      "side": "left",
+      "printedPage": "106"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 32,
+      "side": "right",
+      "printedPage": "107"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 33,
+      "side": "left",
+      "printedPage": "108"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 34,
+      "side": "right",
+      "printedPage": "109"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 35,
+      "side": "left",
+      "printedPage": "110"
+    },
+    {
+      "kind": "almanac_moon",
+      "shared": true,
+      "moonPageIndex": 36,
+      "side": "right",
+      "printedPage": "111"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "N",
+      "twilightPageIndex": 0,
+      "side": "left",
+      "printedPage": "112"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "N",
+      "twilightPageIndex": 1,
+      "side": "right",
+      "printedPage": "113"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "N",
+      "twilightPageIndex": 2,
+      "side": "left",
+      "printedPage": "114"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "N",
+      "twilightPageIndex": 3,
+      "side": "right",
+      "printedPage": "115"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "N",
+      "twilightPageIndex": 4,
+      "side": "left",
+      "printedPage": "116"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "N",
+      "twilightPageIndex": 5,
+      "side": "right",
+      "printedPage": "117"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "N",
+      "twilightPageIndex": 6,
+      "side": "left",
+      "printedPage": "118"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "N",
+      "twilightPageIndex": 7,
+      "side": "right",
+      "printedPage": "119"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "N",
+      "twilightPageIndex": 8,
+      "side": "left",
+      "printedPage": "120"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "N",
+      "twilightPageIndex": 9,
+      "side": "right",
+      "printedPage": "121"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "N",
+      "twilightPageIndex": 10,
+      "side": "left",
+      "printedPage": "122"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "N",
+      "twilightPageIndex": 11,
+      "side": "right",
+      "printedPage": "123"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "N",
+      "twilightPageIndex": 12,
+      "side": "left",
+      "printedPage": "124"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "N",
+      "twilightPageIndex": 13,
+      "side": "right",
+      "printedPage": "125"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "N",
+      "twilightPageIndex": 14,
+      "side": "left",
+      "printedPage": "126"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "N",
+      "twilightPageIndex": 15,
+      "side": "right",
+      "printedPage": "127"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "N",
+      "twilightPageIndex": 16,
+      "side": "left",
+      "printedPage": "128"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "N",
+      "twilightPageIndex": 17,
+      "side": "right",
+      "printedPage": "129"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "N",
+      "twilightPageIndex": 18,
+      "side": "left",
+      "printedPage": "130"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "N",
+      "twilightPageIndex": 19,
+      "side": "right",
+      "printedPage": "131"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "S",
+      "twilightPageIndex": 0,
+      "side": "left",
+      "printedPage": "132"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "S",
+      "twilightPageIndex": 1,
+      "side": "right",
+      "printedPage": "133"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "S",
+      "twilightPageIndex": 2,
+      "side": "left",
+      "printedPage": "134"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "S",
+      "twilightPageIndex": 3,
+      "side": "right",
+      "printedPage": "135"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "S",
+      "twilightPageIndex": 4,
+      "side": "left",
+      "printedPage": "136"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "S",
+      "twilightPageIndex": 5,
+      "side": "right",
+      "printedPage": "137"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "S",
+      "twilightPageIndex": 6,
+      "side": "left",
+      "printedPage": "138"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "S",
+      "twilightPageIndex": 7,
+      "side": "right",
+      "printedPage": "139"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "S",
+      "twilightPageIndex": 8,
+      "side": "left",
+      "printedPage": "140"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "S",
+      "twilightPageIndex": 9,
+      "side": "right",
+      "printedPage": "141"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "S",
+      "twilightPageIndex": 10,
+      "side": "left",
+      "printedPage": "142"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "S",
+      "twilightPageIndex": 11,
+      "side": "right",
+      "printedPage": "143"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "S",
+      "twilightPageIndex": 12,
+      "side": "left",
+      "printedPage": "144"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "S",
+      "twilightPageIndex": 13,
+      "side": "right",
+      "printedPage": "145"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "S",
+      "twilightPageIndex": 14,
+      "side": "left",
+      "printedPage": "146"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "S",
+      "twilightPageIndex": 15,
+      "side": "right",
+      "printedPage": "147"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "S",
+      "twilightPageIndex": 16,
+      "side": "left",
+      "printedPage": "148"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "S",
+      "twilightPageIndex": 17,
+      "side": "right",
+      "printedPage": "149"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "S",
+      "twilightPageIndex": 18,
+      "side": "left",
+      "printedPage": "150"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "S",
+      "twilightPageIndex": 19,
+      "side": "right",
+      "printedPage": "151"
+    }
+  ]
+}

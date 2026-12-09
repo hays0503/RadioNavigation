@@ -41,7 +41,7 @@ namespace UBOAT.Mods.RadioNavigation
         // ephemeris is now the Meeus-47 series (±0.1° instead of ±0.3°).
         // "P: справка" opens the on-screen F-Tafel legend.
         private const string FixCardAssumptions =
-            "SH5 LL: F VIII; \u043F\u0440\u043E\u0447\u0438\u0435 \u0431\u0435\u0437 \u0440\u0435\u0444\u0440\u0430\u043A\u0446\u0438\u0438/dip \u00B7 " +
+            "LL: F VIII; \u043F\u0440\u043E\u0447\u0438\u0435 \u0431\u0435\u0437 \u0440\u0435\u0444\u0440\u0430\u043A\u0446\u0438\u0438/dip \u00B7 " +
             "\u041B\u0443\u043D\u0430 \u00B10.1\u00B0 " +
             "(\u043F\u0430\u0440\u0430\u043B\u043B\u0430\u043A\u0441 \u0443\u0447\u0442\u0451\u043D) \u00B7 " +
             "P: \u0441\u043F\u0440\u0430\u0432\u043A\u0430";
@@ -176,7 +176,7 @@ namespace UBOAT.Mods.RadioNavigation
                 sb.Append(" UT ").Append(obs.Utc.ToString("HH:mm:ss", CultureInfo.InvariantCulture));
             sb.Append(" hb ").Append(SextantDmFormat.FormatDm(obs.HoDeg));
             if (obs.SolarReductionVersion == 1)
-                sb.Append(" SH5/FVIII");
+                sb.Append(" F VIII");
             sb.Append(" h1 ").Append(SextantDmFormat.FormatDm(obs.HcDeg));
             sb.Append(" Az ").Append(Format1(obs.AzDeg));
             sb.Append(" a ").Append(obs.InterceptNm >= 0 ? "+" : "\u2212")
@@ -246,7 +246,7 @@ namespace UBOAT.Mods.RadioNavigation
                   .Append(System.Math.Abs(calMinutes).ToString("F1", CultureInfo.InvariantCulture))
                   .Append(' ').Append(FixCardMinutes).Append('\n');
                 if (IsTableSun(obs1) || IsTableSun(obs2))
-                    sb.Append("\u0394t: \u043D\u0435 \u043F\u0440\u0438\u043C\u0435\u043D\u044F\u0435\u0442\u0441\u044F \u043A SH5\n");
+                    sb.Append("\u0394t: \u043D\u0435 \u043F\u0440\u0438\u043C\u0435\u043D\u044F\u0435\u0442\u0441\u044F \u043A табличному Солнцу\n");
             }
 
             if (obs1 == null)
@@ -338,7 +338,7 @@ namespace UBOAT.Mods.RadioNavigation
         {
             if (!IsTableSun(obs))
                 return;
-            sb.Append("SH5 LL Hs ").Append(SextantDmFormat.FormatDm(obs.RawHsDeg));
+            sb.Append("F VIII LL Hs ").Append(SextantDmFormat.FormatDm(obs.RawHsDeg));
             sb.Append(" \u0413\u043B\u0430\u0437 ").Append(Format1(obs.SolarEyeHeightM)).Append(" \u043C\n");
             sb.Append(ComposeIndexError(obs.IndexErrorArcMin));
             sb.Append(" h ").Append(SextantDmFormat.FormatDm(obs.IndexCorrectedHDeg)).Append('\n');

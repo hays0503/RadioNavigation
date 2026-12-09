@@ -335,6 +335,7 @@ namespace UBOAT.Mods.RadioNavigation
 
                 SceneContentBuilder.Build(radio);
                 RadioDirectionFinderInstaller.EnsureRunning();
+                NavigationBookInstaller.EnsureRunning();
 
                 int hCount = radio.GetComponents<MonoBehaviour>().Length;
                 Debug.Log("[RadioNav][DIAG] scene=" + scene.name +

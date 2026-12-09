@@ -255,7 +255,7 @@ namespace UBOAT.Mods.RadioNavigation
             SextantObservation obs;
             if (!TryBuildCapture(body, utc, hoDeg, ho, lat, lon, indexErrorArcMin, disc, out obs))
             {
-                statusLine = "SH5: нужен нижний край, Глаз 0–14 м, h 3–90° и рабочий источник; старую серию начните заново (O)";
+                statusLine = "F VIII: нужен нижний край, Глаз 0–14 м, h 3–90° и рабочий источник; старую серию начните заново (O)";
                 statusTimer = FixStatusSeconds;
                 panelTimer = 0f;
                 return false;

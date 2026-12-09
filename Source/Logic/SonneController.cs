@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using DWS.Common.InjectionFramework;
 using UBOAT.Game.Sandbox;
@@ -31,6 +32,10 @@ namespace UBOAT.Mods.RadioNavigation
         public static SonneController Instance { get; private set; }
         public T3BroadcastAudioBridge BroadcastBridge => broadcastBridge;
         public RadioOscilloscopeOverlay Oscilloscope => oscilloscopeOverlay;
+        public double CurrentCwCycleTimeSec => audioEngine != null ? audioEngine.CurrentCwCycleTimeSec : 0.0;
+
+        internal event Action<int, NavigationElementType, bool, bool> MorseElementAudible;
+        internal event Action<int, bool> MorseSequenceCompleted;
 
         private float currentFrequencyKHz;
         // Main-thread writes (UpdateTuning), audio-thread read
@@ -153,14 +158,16 @@ namespace UBOAT.Mods.RadioNavigation
 
         private void OnStationElementCompleted(int stationIndex, NavigationElementType elemType, bool isCallsign)
         {
-            decoder.AddElement(elemType, isCallsign, BeaconData.Stations[stationIndex],
-                stationManager.IsDominantAudible(stationIndex, IsInSonneZone));
+            bool dominant = stationManager.IsDominantAudible(stationIndex, IsInSonneZone);
+            decoder.AddElement(elemType, isCallsign, BeaconData.Stations[stationIndex], dominant);
+            MorseElementAudible?.Invoke(stationIndex, elemType, isCallsign, dominant);
         }
 
         private void OnStationSequenceFinished(int stationIndex)
         {
-            decoder.FinishSequence(BeaconData.Stations[stationIndex],
-                stationManager.IsDominantAudible(stationIndex, IsInSonneZone));
+            bool dominant = stationManager.IsDominantAudible(stationIndex, IsInSonneZone);
+            decoder.FinishSequence(BeaconData.Stations[stationIndex], dominant);
+            MorseSequenceCompleted?.Invoke(stationIndex, dominant);
         }
 
         public string GetSignalRichText()

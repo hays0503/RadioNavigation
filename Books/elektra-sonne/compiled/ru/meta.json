@@ -4,8 +4,8 @@
   "title": "Наставление: T3PLLa38 и Электра-Зонне",
   "pageWidth": 1024,
   "pageHeight": 1448,
-  "pageCount": 20,
-  "spreadCount": 10,
+  "pageCount": 22,
+  "spreadCount": 11,
   "tocPageIndex": 2,
   "tocEntries": [
     {
@@ -22,99 +22,117 @@
       "label": "1. Приёмник T3PLLa38: питание и настройка",
       "targetSpread": 1,
       "uMin": 0.082,
-      "vMin": 0.7265,
+      "vMin": 0.7314,
       "uMax": 0.918,
-      "vMax": 0.7707
+      "vMax": 0.7756
     },
     {
       "chapterId": "funkpeil",
       "label": "2. Рамочная пеленгация (Peilen) и сторона (Seite)",
       "targetSpread": 2,
       "uMin": 0.082,
-      "vMin": 0.6699,
+      "vMin": 0.6796,
       "uMax": 0.918,
-      "vMax": 0.7141
+      "vMax": 0.7238
     },
     {
       "chapterId": "principle",
       "label": "3. Принцип работы Электра-Зонне (Рис. 1)",
       "targetSpread": 2,
       "uMin": 0.082,
-      "vMin": 0.6133,
+      "vMin": 0.6278,
       "uMax": 0.918,
-      "vMax": 0.6575
+      "vMax": 0.672
     },
     {
       "chapterId": "method",
       "label": "4. Порядок счёта знаков и примеры расчёта",
       "targetSpread": 3,
       "uMin": 0.082,
-      "vMin": 0.5566,
+      "vMin": 0.576,
       "uMax": 0.918,
-      "vMax": 0.6008
+      "vMax": 0.6202
     },
     {
       "chapterId": "stations",
       "label": "5. Дальность, точность и расписание станций",
       "targetSpread": 3,
       "uMin": 0.082,
-      "vMin": 0.5,
+      "vMin": 0.5242,
       "uMax": 0.918,
-      "vMax": 0.5442
+      "vMax": 0.5684
     },
     {
       "chapterId": "stavanger",
       "label": "6. Таблица Ставангер (LEC · 319 кГц)",
       "targetSpread": 4,
       "uMin": 0.082,
-      "vMin": 0.4434,
+      "vMin": 0.4724,
       "uMax": 0.918,
-      "vMax": 0.4876
+      "vMax": 0.5166
     },
     {
       "chapterId": "ploneis",
       "label": "7. Таблица Кемпер / Плонеи (FRQ · 257 кГц)",
       "targetSpread": 5,
       "uMin": 0.082,
-      "vMin": 0.3867,
+      "vMin": 0.4206,
       "uMax": 0.918,
-      "vMax": 0.4309
+      "vMax": 0.4648
     },
     {
       "chapterId": "bushmills",
       "label": "8. Таблица Бушмиллс (MWN · 266 кГц)",
       "targetSpread": 6,
       "uMin": 0.082,
-      "vMin": 0.3301,
+      "vMin": 0.3688,
       "uMax": 0.918,
-      "vMax": 0.3743
+      "vMax": 0.413
     },
     {
       "chapterId": "lugo",
       "label": "9. Таблица Луго (LG · 285 кГц)",
       "targetSpread": 7,
       "uMin": 0.082,
-      "vMin": 0.2735,
+      "vMin": 0.317,
       "uMax": 0.918,
-      "vMax": 0.3177
+      "vMax": 0.3612
     },
     {
       "chapterId": "seville",
       "label": "10. Таблица Севилья (SL · 315 кГц)",
       "targetSpread": 8,
       "uMin": 0.082,
-      "vMin": 0.2169,
+      "vMin": 0.2652,
       "uMax": 0.918,
-      "vMax": 0.261
+      "vMax": 0.3094
     },
     {
       "chapterId": "convergency",
       "label": "11. Поправка полусхождения, пары и ДВ-радио",
       "targetSpread": 9,
       "uMin": 0.082,
-      "vMin": 0.1602,
+      "vMin": 0.2134,
       "uMax": 0.918,
-      "vMax": 0.2044
+      "vMax": 0.2576
+    },
+    {
+      "chapterId": "beacons",
+      "label": "12. Морские радиомаяки и вещательные станции",
+      "targetSpread": 10,
+      "uMin": 0.082,
+      "vMin": 0.1616,
+      "uMax": 0.918,
+      "vMax": 0.2058
+    },
+    {
+      "chapterId": "manual_df",
+      "label": "13. Ручной радиопеленг и обсервация",
+      "targetSpread": 10,
+      "uMin": 0.082,
+      "vMin": 0.1098,
+      "uMax": 0.918,
+      "vMax": 0.154
     }
   ]
 }

@@ -67,7 +67,8 @@ namespace UBOAT.Mods.RadioNavigation
         private double umformerPhase;
         private double bbcCycleTimeSec;
         private double bbcTonePhase;
-        private double cwCycleTimeSec;
+        private long cwElapsedFrames;
+        private long cwElapsedFramesSnapshot;
         private uint brushLcg = 0x12345678u;
         private uint overheatLcg = 0x5EED1234u;
         private uint bandLcg = 0x9E3779B9u;
@@ -91,6 +92,15 @@ namespace UBOAT.Mods.RadioNavigation
             {
                 if (!float.IsNaN(value) && !float.IsInfinity(value))
                     listeningGain = Mathf.Clamp(value, 0f, 1f);
+            }
+        }
+
+        public double CurrentCwCycleTimeSec
+        {
+            get
+            {
+                double sr = sampleRate > 0 ? sampleRate : SampleRate;
+                return Interlocked.Read(ref cwElapsedFramesSnapshot) / sr;
             }
         }
 
@@ -159,7 +169,8 @@ namespace UBOAT.Mods.RadioNavigation
             umformerPhase = 0.0;
             bbcCycleTimeSec = 0.0;
             bbcTonePhase = 0.0;
-            cwCycleTimeSec = 0.0;
+            cwElapsedFrames = 0L;
+            Interlocked.Exchange(ref cwElapsedFramesSnapshot, 0L);
             brushLcg = 0x12345678u;
             overheatLcg = 0x5EED1234u;
             bandLcg = 0x9E3779B9u;
@@ -407,6 +418,7 @@ namespace UBOAT.Mods.RadioNavigation
                 for (int c = 0; c < channels; c++)
                     data[i + c] = sample * masterGain;
             }
+            Interlocked.Exchange(ref cwElapsedFramesSnapshot, cwElapsedFrames);
         }
 
         private static bool HasAudibleBandStation(StationState[] stations, int count)
@@ -427,10 +439,7 @@ namespace UBOAT.Mods.RadioNavigation
             int count,
             bool inSonneZone)
         {
-            double invSr = sampleRate > 0 ? 1.0 / sampleRate : 1.0 / SampleRate;
-            cwCycleTimeSec += invSr;
-            if (cwCycleTimeSec >= 3600.0)
-                cwCycleTimeSec -= 3600.0;
+            cwElapsedFrames++;
 
             float sample = 0f;
             float externalBroadcastCarrier = 0f;
@@ -474,8 +483,10 @@ namespace UBOAT.Mods.RadioNavigation
         private float SampleNavalCwStation(StationState station, CarrierGenerator carrier)
         {
             float tone = carrier.NextSample();
+            double sr = sampleRate > 0 ? sampleRate : SampleRate;
+            double elapsedSec = cwElapsedFrames / sr;
             float env = CwBeaconAudioMath.EvaluateEnvelope(
-                station.CwPatternUnits, cwCycleTimeSec, CwBeaconAudioMath.DefaultDotDurationSec);
+                station.CwPatternUnits, elapsedSec, CwBeaconAudioMath.DefaultDotDurationSec);
             return 0.72f * env * tone;
         }
 

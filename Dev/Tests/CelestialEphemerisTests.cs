@@ -4,9 +4,10 @@ using Xunit;
 namespace UBOAT.Mods.RadioNavigation.Tests
 {
     /// <summary>
-    /// CelestialEphemeris routing (SEXTANT_PLAN v2.2, ADR-033 v2.4): the Sun
-    /// AND Moon use the calibrated (SUNDRIFT) sky time, the stars use plain
-    /// UTC; each body resolves through the right AstroMath/catalog source.
+    /// CelestialEphemeris routing (SEXTANT_PLAN v2.2, ADR-033 v2.4): the legacy
+    /// Sun uses the calibrated (SUNDRIFT) sky time; the Moon follows plain GMT
+    /// like the printed Moon tables, as do the stars; each body resolves
+    /// through the right AstroMath/catalog source.
     /// </summary>
     public sealed class CelestialEphemerisTests
     {
@@ -14,11 +15,11 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             new DateTime(1942, 6, 15, 0, 0, 0, DateTimeKind.Utc);
 
         [Fact]
-        public void JdFor_SunAndMoonCalibrated_StarPlain()
+        public void JdFor_SunCalibrated_MoonAndStarPlain()
         {
             Assert.Equal(SunEphemerisCalibration.CalibratedJd(T0),
                 CelestialEphemeris.JdFor(CelestialBody.Sun(), T0), 9);
-            Assert.Equal(SunEphemerisCalibration.CalibratedJd(T0),
+            Assert.Equal(AstroMath.ToJulianDay(T0),
                 CelestialEphemeris.JdFor(CelestialBody.Moon(), T0), 9);
             Assert.Equal(AstroMath.ToJulianDay(T0),
                 CelestialEphemeris.JdFor(CelestialBody.Star(91262, "Vega"), T0), 9);
@@ -38,11 +39,11 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         }
 
         [Fact]
-        public void Compute_Moon_MatchesMoonRaDec_AtCalibratedJd()
+        public void Compute_Moon_MatchesMoonRaDec_AtPlainGmt()
         {
-            // The Moon shares the sky time shift: its ephemeris is evaluated
-            // at the calibrated jd, not plain UTC.
-            double jd = CelestialEphemeris.JdFor(CelestialBody.Moon(), T0);
+            // The Moon follows the printed almanac: plain GMT, never the
+            // sky time shift.
+            double jd = AstroMath.ToJulianDay(T0);
             AstroMath.MoonRaDec(jd, out double expectedRa, out double expectedDec);
 
             Assert.True(CelestialEphemeris.Compute(CelestialBody.Moon(), T0,
@@ -80,10 +81,10 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         }
 
         [Fact]
-        public void UsesCalibration_SunAndMoon_NotStar()
+        public void UsesCalibration_SunOnly()
         {
             Assert.True(CelestialEphemeris.UsesCalibration(CelestialBody.Sun()));
-            Assert.True(CelestialEphemeris.UsesCalibration(CelestialBody.Moon()));
+            Assert.False(CelestialEphemeris.UsesCalibration(CelestialBody.Moon()));
             Assert.False(CelestialEphemeris.UsesCalibration(CelestialBody.Star(1, "x")));
         }
 

@@ -289,6 +289,7 @@ namespace UBOAT.Mods.RadioNavigation
         private bool flipForward;
         private float flipProgress01;
         private float activeFlipDuration = NormalFlipDurationSec;
+        private bool openAfterMovingToReader;
 
         internal BookNavigationState(int totalSpreads)
         {
@@ -390,6 +391,19 @@ namespace UBOAT.Mods.RadioNavigation
         {
             if (state != DeskBookState.RestingClosed)
                 return false;
+            openAfterMovingToReader = false;
+            state = DeskBookState.MovingToReader;
+            return true;
+        }
+
+        internal bool PickUpAndOpen()
+        {
+            if (state != DeskBookState.RestingClosed)
+                return false;
+            openAfterMovingToReader = true;
+            // Reopens at the spread the reader left (bookmark), not the title page.
+            pendingGoalSpread = currentSpread;
+            isFlipping = false;
             state = DeskBookState.MovingToReader;
             return true;
         }
@@ -399,8 +413,7 @@ namespace UBOAT.Mods.RadioNavigation
             if (state != DeskBookState.ClosedInHand)
                 return false;
             state = DeskBookState.OpeningCover;
-            currentSpread = 0;
-            pendingGoalSpread = 0;
+            pendingGoalSpread = currentSpread;
             isFlipping = false;
             return true;
         }
@@ -495,6 +508,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         internal bool RequestClose()
         {
+            openAfterMovingToReader = false;
             if (state == DeskBookState.RestingClosed || state == DeskBookState.ReturningToDesk)
                 return false;
             if (state == DeskBookState.RestingOpenOnDesk || state == DeskBookState.ClosingCoverOnDesk)
@@ -520,11 +534,27 @@ namespace UBOAT.Mods.RadioNavigation
             state = DeskBookState.RestingClosed;
             poseLerp01 = 0f;
             coverOpen01 = 0f;
-            currentSpread = 0;
-            pendingGoalSpread = 0;
+            pendingGoalSpread = currentSpread;
             remainingChapterFlips = 0;
             isFlipping = false;
             flipProgress01 = 0f;
+            openAfterMovingToReader = false;
+        }
+
+        /// <summary>Snaps a closed volume straight to lying open on its desk spot at the remembered spread.</summary>
+        internal bool ForceOpenOnDesk()
+        {
+            if (state != DeskBookState.RestingClosed)
+                return false;
+            state = DeskBookState.RestingOpenOnDesk;
+            poseLerp01 = 0f;
+            coverOpen01 = 1f;
+            pendingGoalSpread = currentSpread;
+            remainingChapterFlips = 0;
+            isFlipping = false;
+            flipProgress01 = 0f;
+            openAfterMovingToReader = false;
+            return true;
         }
 
         internal BookStepResult Step(float dt)
@@ -547,7 +577,10 @@ namespace UBOAT.Mods.RadioNavigation
         {
             if (state == DeskBookState.MovingToReader)
             {
-                StepMove(dt, true, DeskBookState.ClosedInHand);
+                DeskBookState next = openAfterMovingToReader ? DeskBookState.OpeningCover : DeskBookState.ClosedInHand;
+                StepMove(dt, true, next);
+                if (state == DeskBookState.OpeningCover)
+                    openAfterMovingToReader = false;
                 return true;
             }
             if (state == DeskBookState.ReturningToDesk)

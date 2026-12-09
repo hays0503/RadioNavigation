@@ -1,0 +1,201 @@
+{
+  "bookTitle": "Nautisches Jahrbuch 1939–1945",
+  "cover.top": "DEUTSCHE SEEWARTE",
+  "cover.main": "NAUTISCHES\nJAHRBUCH",
+  "cover.sub": "1939 – 1945 · SONNE · MOND · FRÜHLINGSPUNKT · DÄMMERUNG",
+  "cover.bottom": "KRIEGSMARINE · BORDEXEMPLAR",
+  "hdr.book": "NAUTISCHES JAHRBUCH 1939–1945",
+  "hdr.use": "GEBRAUCHSANWEISUNG",
+  "p0.stamp": "NUR FÜR DEN DIENSTGEBRAUCH",
+  "p0.notice_title": "Bordexemplar des Navigationsoffiziers",
+  "p0.notice_body": "Das Jahrbuch liegt am Kartentisch der Zentrale neben M.Dv. Nr. 655. Alle Zeiten sind Weltzeit (GMT). Die Tafeln gelten für die Jahre 1939 bis 1945 nebeneinander; die Spalte des laufenden Jahres benutzen.",
+  "p0.copy_note": "Bordexemplar · Zentrale · Unterseebootswaffe",
+  "p1.doc_code": "Nautisches Jahrbuch",
+  "p1.edition": "Siebenjahresausgabe 1939–1945",
+  "p1.authority": "DEUTSCHE SEEWARTE · HAMBURG",
+  "p1.title": "NAUTISCHES JAHRBUCH",
+  "p1.subtitle": "SONNE · MOND · FRÜHLINGSPUNKT γ · NAUTISCHE DÄMMERUNG",
+  "p1.desc": "Greenwicher Stundenwinkel des Frühlingspunktes, Greenwicher Stundenwinkel und Abweichung der Sonne in vierstündigen Abständen, Ort und Horizontalparallaxe des Mondes alle sechs Stunden sowie Beginn und Ende der nautischen Dämmerung für nördliche und südliche Breiten.",
+  "p1.footer": "HAMBURG · DEUTSCHE SEEWARTE · 1939",
+  "toc.heading": "INHALTSVERZEICHNIS",
+  "toc.hint": "Kapitel anklicken zum Aufschlagen · Linke/Rechte Seite blättern · Esc schließt das Buch",
+  "toc.title": "Titelblatt",
+  "toc.use": "Gebrauchsanweisung und Beispiel",
+  "toc.aries1": "Frühlingspunkt γ · Januar – Juni",
+  "toc.aries2": "Frühlingspunkt γ · Juli – Dezember",
+  "toc.twn": "Nautische Dämmerung · nördliche Breiten",
+  "toc.tws": "Nautische Dämmerung · südliche Breiten",
+  "toc.moonuse": "Mond: Gebrauch und Beispiel",
+  "toc.moon1": "Mond · Januar – Juni",
+  "toc.moon2": "Mond · Juli – Dezember",
+  "p5.title": "III. Mond",
+  "p5.s1": "Stundenwinkel, Abweichung und Horizontalparallaxe",
+  "p5.n6": "**Mond** (S. 75–111): GHA und Abweichung δ um 00, 06, 12 und 18 Uhr GMT, je eine Spalte für 1939 bis 1945, darunter die Horizontalparallaxe **HP** des Tages. Der Mond läuft ungleichmäßig (14°19′ bis 14°33′ je Stunde), darum keine Zuwachstafel benutzen, sondern zwischen den beiden Zeilen um die Beobachtung linear einschalten: **GHA = GHA₀ + f × (GHA₁ − GHA₀)**, f = Zeit seit der Zeile / 6 h, ebenso δ.",
+  "p5.n7": "Gemessen wird die **Mitte der Mondscheibe** an der Kimm. Ho = Hs + IB/60; Kimmtiefe, Strahlenbrechung und Halbmesser werden nicht angebracht. Die Tafel gibt den Mondort für den Erdmittelpunkt; deshalb die **Parallaxe P = HP × cos Ho** zu Ho addieren und mit dieser Höhe gegen Hc rechnen.",
+  "p5.n8": "Hc und Azimut wie bei der Sonne mit Tafel A/B nach M.Dv. Nr. 655, S. 26–29: LHA = GHA + λ Ost (− λ West). Höhenunterschied **a = (Ho + P) − Hc**.",
+  "p5.ex_title": "Beispiel: Mond am 1. März 1942, 22h30m GMT, Koppelort 47°00′ N 20°00′ W (S. 81)",
+  "p5.ex_rows": [
+    [
+      "GHA ☾ 18h / 00h (2. März)",
+      "282°10,5′ / 9°10,4′"
+    ],
+    [
+      "δ ☾ 18h / 00h · HP",
+      "+11°36,5′ / +10°46,2′ · 56,7′"
+    ],
+    [
+      "f = 4h30m / 6h = 0,75",
+      "ΔGHA 86°59,9′ · Δδ −50,3′"
+    ],
+    [
+      "GHA ☾ = 282°10,5′ + 65°14,9′",
+      "347°25,4′"
+    ],
+    [
+      "δ ☾ = 11°36,5′ − 37,7′",
+      "+10°58,8′"
+    ],
+    [
+      "LHA = 347°25,4′ − 20° W",
+      "327°25,4′"
+    ],
+    [
+      "Hc · Az (Tafel A/B)",
+      "44°42,4′ · 132,0°"
+    ],
+    [
+      "Hs = Ho (IB 0) · P = 56,7′ × cos Ho",
+      "43°55,5′ · +40,8′"
+    ],
+    [
+      "a = (Ho + P) − Hc",
+      "44°36,3′ − 44°42,4′ = −6,1 sm (vom Mond weg)"
+    ]
+  ],
+  "p5.callout": "Die Mondtafeln sind aus derselben Ephemeride berechnet, mit der das Bordgerät den Mond auswertet. Die Handrechnung nach dieser Tafel stimmt mit dem Beobachtungsbuch auf etwa 1′ überein.",
+  "p3.title": "I. Frühlingspunkt und Sonne",
+  "p3.s1": "Stundenwinkel und Abweichung",
+  "p3.n1": "**Frühlingspunkt γ** (S. 6–28): GHA γ für 00, 04, 08, 12, 16 und 20 Uhr GMT, je eine Spalte für 1939 bis 1945. Für die Zwischenzeit den Zuwachs **15°02,5′ je Stunde** aus M.Dv. Nr. 655, Anlage IX, addieren. **LHA Stern = GHA γ + λ Ost (− λ West) + SHA Stern.**",
+  "p3.n2": "**Sonne** (S. 29–74): GHA und Abweichung δ alle 4 Stunden, rechts die Änderung **d je 4 Stunden** und oben der Halbmesser SD. GHA wächst um **15°00′ je Stunde**; δ [°] = δ₀ [°] + d [′] × τ [h] / 240.",
+  "p3.n3": "Das Vorzeichen von d gibt an, ob die Abweichung zunimmt (+) oder abnimmt (−). LHA Sonne = GHA + λ Ost (− λ West); Höhe und Azimut danach mit Tafel A/B nach M.Dv. Nr. 655, S. 26–29.",
+  "p3.ex_title": "Beispiel: Sonne am 15. Juni 1942, 14h37m00s GMT, λ = 25° W",
+  "p3.ex_rows": [
+    [
+      "GHA um 12 Uhr (S. 49, Spalte 1942)",
+      "359°57.1′"
+    ],
+    [
+      "Zuwachs 2 Stunden",
+      "30°00.0′"
+    ],
+    [
+      "Zuwachs 37 Minuten",
+      "9°15.0′"
+    ],
+    [
+      "GHA ☉ 14h37m",
+      "39°12.1′"
+    ],
+    [
+      "LHA = GHA − 25° W",
+      "14°12.1′"
+    ],
+    [
+      "δ um 12 Uhr · d je 4 h",
+      "+22°39.6′ · +0.4′"
+    ],
+    [
+      "Beschickung d × 2h37m / 4 h",
+      "+0.3′"
+    ],
+    [
+      "δ ☉ 14h37m",
+      "+22°39.9′"
+    ]
+  ],
+  "p3.callout": "Für eine Beobachtung nach Mitternacht Datum und Jahr am GMT-Chronometer ablesen. Die erste Tageszeile gehört zu 00 Uhr GMT.",
+  "p4.title": "II. Dämmerung und Zeit",
+  "p4.s1": "Nautische Dämmerung",
+  "p4.n4": "**Dämmerung** (N S. 112–131, S S. 132–151). Datum (TT.MM) und Breite aufsuchen. AM bezeichnet das Morgenfenster, PM das Abendfenster. Die Richtzeiten dienen zur Planung. Mit der Beobachtung beginnen, sobald Stern und Kimm zugleich sichtbar sind.",
+  "p4.n5": "Zwischen den Breitenspalten interpolieren. Ein Strich bedeutet, dass keine Zeit angegeben ist. Für die Auswertung die GMT des tatsächlichen Kontakts am Chronometer ablesen.",
+  "p4.tz_hdr": [
+    "Länge",
+    "LMT → GMT",
+    "Beispiel AM 05:12 LMT"
+  ],
+  "p4.tz_rows": [
+    [
+      "15° W",
+      "+1h00m",
+      "06:12 GMT"
+    ],
+    [
+      "30° W",
+      "+2h00m",
+      "07:12 GMT"
+    ],
+    [
+      "45° W",
+      "+3h00m",
+      "08:12 GMT"
+    ],
+    [
+      "10° O",
+      "−0h40m",
+      "04:32 GMT"
+    ],
+    [
+      "20° O",
+      "−1h20m",
+      "03:52 GMT"
+    ]
+  ],
+  "p4.s2": "Aufbau des Jahrbuchs",
+  "p4.idx_hdr": [
+    "Tafel",
+    "Seiten",
+    "Inhalt"
+  ],
+  "p4.idx_rows": [
+    [
+      "Frühlingspunkt γ",
+      "6–28",
+      "GHA γ · 16 Tage je Seite"
+    ],
+    [
+      "Sonne",
+      "29–74",
+      "GHA, δ, d, SD · 8 Tage je Seite"
+    ],
+    [
+      "Mond",
+      "75–111",
+      "GHA, δ alle 6 h, HP · 10 Tage je Seite"
+    ],
+    [
+      "Dämmerung N",
+      "112–131",
+      "AM/PM LMT · 0° – 65° N"
+    ],
+    [
+      "Dämmerung S",
+      "132–151",
+      "AM/PM LMT · 0° – 65° S"
+    ]
+  ],
+  "p4.footnote": "Die Vorlage nennt für bestimmte Auslaufhäfen LMT = Tafelzeit + 1 h. Diese Hafenregel ist für UBOAT ungeprüft. Die Uhrzeit der Beobachtung stets am GMT-Chronometer ablesen.",
+  "pEnd.title": "Notizen",
+  "pEnd.body": "Leerseite für Bordnotizen.",
+  "toc.sun01": "Sonne · Januar",
+  "toc.sun02": "Sonne · Februar",
+  "toc.sun03": "Sonne · März",
+  "toc.sun04": "Sonne · April",
+  "toc.sun05": "Sonne · Mai",
+  "toc.sun06": "Sonne · Juni",
+  "toc.sun07": "Sonne · Juli",
+  "toc.sun08": "Sonne · August",
+  "toc.sun09": "Sonne · September",
+  "toc.sun10": "Sonne · Oktober",
+  "toc.sun11": "Sonne · November",
+  "toc.sun12": "Sonne · Dezember"
+}

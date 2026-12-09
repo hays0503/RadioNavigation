@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 520" width="860" height="520">
+  <style>
+    .frame { stroke: #1c1813; stroke-width: 1.8; fill: #f1e9d4; }
+    .grid { stroke: #8a7f6d; stroke-width: 0.8; stroke-dasharray: 4,4; fill: none; opacity: 0.65; }
+    .az-line { stroke: #3a3126; stroke-width: 1.7; fill: none; stroke-dasharray: 7,4; }
+    .lop { stroke: #1c1813; stroke-width: 2.3; fill: none; }
+    .lop-adv { stroke: #7d1f16; stroke-width: 2.4; fill: none; }
+    .lop-old { stroke: #7d1f16; stroke-width: 1.5; stroke-dasharray: 6,5; fill: none; opacity: 0.72; }
+    .course { stroke: #22445c; stroke-width: 2.2; fill: none; }
+    .lbl { font-family: "KriegsmarineFraktur1939", "Georgia", serif; font-size: 14px; font-weight: bold; fill: #1c1813; }
+    .lbl-sm { font-family: "KriegsmarineFraktur1939", "Georgia", serif; font-size: 12.5px; fill: #2f271e; }
+    .lbl-red { font-family: "KriegsmarineFraktur1939", "Georgia", serif; font-size: 13.5px; font-weight: bold; fill: #7d1f16; }
+    .lbl-blue { font-family: "KriegsmarineFraktur1939", "Georgia", serif; font-size: 13px; font-weight: bold; fill: #22445c; }
+  </style>
+  <defs>
+    <marker id="arr-k" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1c1813"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#7d1f16"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#22445c"/>
+    </marker>
+  </defs>
+
+  <!-- Left Panel: Marcq St. Hilaire Intercept (x=18..418) -->
+  <rect class="frame" x="18" y="34" width="400" height="456"/>
+  <text class="lbl" x="218" y="22" text-anchor="middle">{{fig2.left_title}}</text>
+  <!-- Grid -->
+  <line class="grid" x1="18" y1="148" x2="418" y2="148"/>
+  <line class="grid" x1="18" y1="262" x2="418" y2="262"/>
+  <line class="grid" x1="18" y1="376" x2="418" y2="376"/>
+  <line class="grid" x1="118" y1="34" x2="118" y2="490"/>
+  <line class="grid" x1="218" y1="34" x2="218" y2="490"/>
+  <line class="grid" x1="318" y1="34" x2="318" y2="490"/>
+
+  <!-- North arrow -->
+  <line x1="56" y1="126" x2="56" y2="56" stroke="#1c1813" stroke-width="2" marker-end="url(#arr-k)"/>
+  <text class="lbl" x="56" y="49" text-anchor="middle">N</text>
+
+  <!-- Assumed Position AP (190, 265) -->
+  <line x1="190" y1="265" x2="190" y2="160" stroke="#3a3126" stroke-width="1.2" stroke-dasharray="3,3"/>
+  <!-- Azimuth angle arc (Az = 135 deg SE) -->
+  <path d="M 190,218 A 47,47 0 0,1 223,298" fill="none" stroke="#7d1f16" stroke-width="1.6"/>
+  <text class="lbl-red" x="234" y="242">Az</text>
+
+  <!-- Azimuth line passing through AP (190,265) towards SE (angle +45 deg from +X) -->
+  <line class="az-line" x1="88" y1="163" x2="352" y2="427" marker-end="url(#arr-k)"/>
+  <text class="lbl-sm" x="406" y="458" text-anchor="end">{{fig2.to_body}}</text>
+
+  <!-- Positive intercept (+a Toward): foot at (262, 337) -->
+  <line x1="190" y1="265" x2="262" y2="337" stroke="#7d1f16" stroke-width="3.2" marker-end="url(#arr-r)"/>
+  <text class="lbl-red" x="242" y="294" text-anchor="start">+a (Ho &gt; Hc)</text>
+  <!-- LOP perpendicular to Az at (262, 337) -->
+  <line class="lop-adv" x1="158" y1="441" x2="366" y2="233"/>
+  <!-- Right angle mark at (262, 337) -->
+  <path d="M 252,327 L 262,317 L 272,327" fill="none" stroke="#7d1f16" stroke-width="1.4"/>
+  <text class="lbl-red" style="font-size:12.5px;" x="408" y="220" text-anchor="end">{{fig2.lop_toward}}</text>
+
+  <!-- Negative intercept (-a Away): foot at (128, 203) -->
+  <line class="lop" x1="56" y1="275" x2="200" y2="131" stroke-dasharray="5,4" opacity="0.68"/>
+  <text class="lbl-sm" x="112" y="138" text-anchor="middle">-a (Ho &lt; Hc)</text>
+
+  <!-- AP Dot -->
+  <circle cx="190" cy="265" r="5.5" fill="#1c1813" stroke="#f1e9d4" stroke-width="1.8"/>
+  <text class="lbl" x="168" y="286" text-anchor="end">AP (φg, λg)</text>
+
+  <!-- Right Panel: Running Fix + 3-LOP Cocked Hat (x=442..842) -->
+  <rect class="frame" x="442" y="34" width="400" height="456"/>
+  <text class="lbl" x="642" y="22" text-anchor="middle">{{fig2.right_title}}</text>
+  <line class="grid" x1="442" y1="148" x2="842" y2="148"/>
+  <line class="grid" x1="442" y1="262" x2="842" y2="262"/>
+  <line class="grid" x1="442" y1="376" x2="842" y2="376"/>
+  <line class="grid" x1="542" y1="34" x2="542" y2="490"/>
+  <line class="grid" x1="642" y1="34" x2="642" y2="490"/>
+  <line class="grid" x1="742" y1="34" x2="742" y2="490"/>
+
+  <!-- Original LOP 1 at t1 (dashed red) -->
+  <line class="lop-old" x1="478" y1="358" x2="636" y2="116"/>
+  <text class="lbl-red" x="518" y="168" opacity="0.82">LOP 1 (t1)</text>
+
+  <!-- Ship Course & Run Advection Arrow (t1 -> t3) -->
+  <line class="course" x1="556" y1="238" x2="674" y2="206" marker-end="url(#arr-b)"/>
+  <text class="lbl-blue" x="606" y="198" text-anchor="middle">{{fig2.advect}}</text>
+
+  <!-- Advanced LOP 1' at t3 -->
+  <line class="lop-adv" x1="596" y1="326" x2="754" y2="84"/>
+  <text class="lbl-red" x="760" y="96" text-anchor="start">LOP 1'</text>
+
+  <!-- LOP 2 at t2/t3 -->
+  <line class="lop" x1="474" y1="224" x2="814" y2="316"/>
+  <text class="lbl" x="792" y="336" text-anchor="middle">LOP 2</text>
+
+  <!-- LOP 3 at t3 -->
+  <line class="lop" x1="566" y1="386" x2="748" y2="178"/>
+  <text class="lbl" x="572" y="368" text-anchor="end">LOP 3</text>
+
+  <!-- Shaded Cocked Hat Triangle -->
+  <polygon points="635,267 668,276 654,238" fill="rgba(125,31,22,0.22)" stroke="#7d1f16" stroke-width="1.8"/>
+  <!-- FIX Centroid -->
+  <circle cx="652" cy="260" r="5.5" fill="#7d1f16" stroke="#f1e9d4" stroke-width="1.6"/>
+  <circle cx="652" cy="260" r="11" fill="none" stroke="#7d1f16" stroke-width="1.3"/>
+  <line x1="664" y1="256" x2="736" y2="218" class="red-line" marker-start="url(#arr-r)"/>
+  <text class="lbl-red" x="832" y="210" text-anchor="end">FIX</text>
+  <text class="lbl-sm" style="font-size:11.5px;" x="832" y="228" text-anchor="end">{{fig2.cocked_hat}}</text>
+
+  <!-- Geometry quality legend inside bottom of right frame -->
+  <rect x="462" y="394" width="360" height="80" fill="rgba(241,233,212,0.92)" stroke="#3a3126" stroke-width="1.2"/>
+  <text class="lbl" x="642" y="416" text-anchor="middle">{{fig2.geom_title}}</text>
+  <text class="lbl-sm" x="478" y="439">{{fig2.geom_good}}</text>
+  <text class="lbl-sm" x="478" y="462">{{fig2.geom_weak}}</text>
+</svg>

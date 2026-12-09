@@ -493,6 +493,9 @@ namespace UBOAT.Mods.RadioNavigation
             DeskBookRig deskBook = DeskBookRig.InstallOnRadioDesk(radioRoom, boxes, bookFrontSignZ);
             if (deskBook != null)
                 dfController.AttachDeskBook(deskBook);
+            DeskNotepadRig deskNotepad = DeskNotepadRig.InstallOnRadioDesk(radioRoom, boxes, bookFrontSignZ, receiverRig);
+            if (deskNotepad != null)
+                dfController.AttachDeskNotepad(deskNotepad);
             ConfigureActivator(seatGo, stool);
             ConfigureSelectable(seatGo, highlight);
 
@@ -533,6 +536,7 @@ namespace UBOAT.Mods.RadioNavigation
             DestroyChildIfExists(radioRoom, CamAnchorName);
             DestroyChildIfExists(radioRoom, DofAnchorName);
             DeskBookRig.DestroyExisting(radioRoom, DeskBookRig.ElektraSonneObjectName);
+            DeskNotepadRig.DestroyExisting(radioRoom, DeskNotepadRig.NotepadObjectName);
         }
 
         private static void RemoveLegacySaveObjects(Transform radioRoom, Transform stool)

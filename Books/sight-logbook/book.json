@@ -1,0 +1,77 @@
+{
+  "id": "sight-logbook",
+  "pageWidth": 1024,
+  "pageHeight": 1448,
+  "coverTheme": "logbook",
+  "titleEmblem": "sextant",
+  "languages": [
+    "de",
+    "ru",
+    "en"
+  ],
+  "chapters": [],
+  "pages": [
+    {
+      "kind": "inside_cover",
+      "side": "left",
+      "printedPage": "",
+      "stampKey": "p0.stamp",
+      "noticeTitleKey": "p0.notice_title",
+      "noticeBodyKey": "p0.notice_body",
+      "copyNoteKey": "p0.copy_note"
+    },
+    {
+      "kind": "title_page",
+      "side": "right",
+      "printedPage": "I",
+      "emblem": "sextant",
+      "topDocKey": "p1.doc_code",
+      "editionKey": "p1.edition",
+      "authorityKey": "p1.authority",
+      "titleKey": "p1.title",
+      "subtitleKey": "p1.subtitle",
+      "descKey": "p1.desc",
+      "footerKey": "p1.footer"
+    },
+    {
+      "kind": "sight_form",
+      "side": "left",
+      "printedPage": "2",
+      "headerKey": "hdr.form",
+      "titleKey": "obs1.title",
+      "subKey": "obs.sub",
+      "rowsKey": "obs.rows",
+      "noteKey": "obs.note"
+    },
+    {
+      "kind": "sight_form",
+      "side": "right",
+      "printedPage": "3",
+      "headerKey": "hdr.form",
+      "titleKey": "obs2.title",
+      "subKey": "obs.sub",
+      "rowsKey": "obs.rows",
+      "noteKey": "obs.note"
+    },
+    {
+      "kind": "sight_form",
+      "side": "left",
+      "printedPage": "4",
+      "headerKey": "hdr.form",
+      "titleKey": "obs3.title",
+      "subKey": "obs.sub",
+      "rowsKey": "obs.rows",
+      "noteKey": "obs.note"
+    },
+    {
+      "kind": "sight_form",
+      "side": "right",
+      "printedPage": "5",
+      "headerKey": "hdr.form",
+      "titleKey": "fix.title",
+      "subKey": "fix.sub",
+      "rowsKey": "fix.rows",
+      "noteKey": "fix.note"
+    }
+  ]
+}

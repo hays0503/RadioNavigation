@@ -403,7 +403,7 @@ namespace UBOAT.Mods.RadioNavigation
             double centre, bearing;
             if (!Sh5SolarNavigation.TryCentre(utc, lat, lonDeg, out centre, out bearing))
             {
-                status.Append(ru ? "\nСолнце SH5: таблица недоступна" : "\nSun SH5: table unavailable");
+                status.Append(ru ? "\nСолнце: таблица недоступна" : "\nSun: table unavailable");
                 return;
             }
 
@@ -421,7 +421,7 @@ namespace UBOAT.Mods.RadioNavigation
                 status.Append(FormatUnavailableSunStatus(belowTableFloor, ru));
                 return;
             }
-            status.Append(ru ? "\nSH5 LL: нижний край" : "\nSH5 LL: lower limb");
+            status.Append(ru ? "\nF VIII: нижний край" : "\nF VIII: lower limb");
 
             string name = CelestialBody.Sun().Name;
             rows.Add(new KeyValuePair<string, string>(name,
@@ -441,11 +441,11 @@ namespace UBOAT.Mods.RadioNavigation
         {
             if (belowTableFloor)
                 return ru
-                    ? "\n\u0421\u043E\u043B\u043D\u0446\u0435 SH5: \u043D\u0438\u0436\u0435 3\u00B0 (\u0432\u043D\u0435 F VIII)"
-                    : "\nSun SH5: below 3\u00B0 (outside F VIII)";
+                    ? "\n\u0421\u043E\u043B\u043D\u0446\u0435: \u043D\u0438\u0436\u0435 3\u00B0 (\u0432\u043D\u0435 F VIII)"
+                    : "\nSun: below 3\u00B0 (outside F VIII)";
             return ru
-                ? "\n\u0421\u043E\u043B\u043D\u0446\u0435 SH5: \u0438\u0441\u0442\u043E\u0447\u043D\u0438\u043A/\u0433\u043E\u0440\u0438\u0437\u043E\u043D\u0442 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D"
-                : "\nSun SH5: source/horizon unavailable";
+                ? "\n\u0421\u043E\u043B\u043D\u0446\u0435: \u0438\u0441\u0442\u043E\u0447\u043D\u0438\u043A/\u0433\u043E\u0440\u0438\u0437\u043E\u043D\u0442 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D"
+                : "\nSun: source/horizon unavailable";
         }
 
         /// <summary>The Sun row/arrows follow the configured SH5 apparent disc.

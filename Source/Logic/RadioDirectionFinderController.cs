@@ -53,11 +53,6 @@ namespace UBOAT.Mods.RadioNavigation
     /// </summary>
     public sealed partial class RadioDirectionFinderController : MonoBehaviour
     {
-        private const string ExternalInterfaceName = "UBOAT.Game.Scene.Camera.ExternalControllers.IExternalController";
-
-        private static Type proxyType;
-        private static bool proxyBuildAttempted;
-
         private Transform cameraAnchor;
         private Transform dofTargetAnchor;
         private Quaternion baseLocalRotation = Quaternion.identity;
@@ -75,6 +70,7 @@ namespace UBOAT.Mods.RadioNavigation
         internal static bool IsPlayerAtChair => seatedInstance.IsNotNull() && seatedInstance.isSeated;
 
         private bool hasRestoredFov;
+        private readonly ReadingNearClipLease nearClipLease = new ReadingNearClipLease();
         private bool isSeated;
         private bool pendingHandoffRestore;
         private bool rmbLooking;
@@ -99,10 +95,15 @@ namespace UBOAT.Mods.RadioNavigation
         private readonly HeldKeyEdge helpKeyEdge = new HeldKeyEdge();
         private readonly RadioDFHelpPanel dfHelpPanel = new RadioDFHelpPanel();
         private readonly DeskBookActionBar bookActionBar = new DeskBookActionBar();
+        private readonly DeskNotepadActionBar notepadActionBar = new DeskNotepadActionBar();
         private readonly BookRmbDragTracker bookRmbDrag = new BookRmbDragTracker();
+        private readonly DeskLampTapTracker<DeskLampRig> lampTap = new DeskLampTapTracker<DeskLampRig>();
+        private DeskLampRig hoveredLamp;
         private DeskBookRig deskBook;
+        private DeskNotepadRig deskNotepad;
         private string hoveredBookTooltip;
         private bool isPointerOverBook;
+        private bool isPointerOverNotepad;
         private float hotkeyFeedbackTimer;
         private string hotkeyFeedbackText;
 
@@ -174,9 +175,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         internal static bool IsKnownDfExternalProxy(object externalController)
         {
-            if (externalController == null || proxyType == null)
-                return false;
-            return externalController.GetType() == proxyType;
+            return ExternalCameraProxyFactory.IsKnownProxy(externalController);
         }
 
         internal object ExternalControllerProxy
@@ -184,7 +183,7 @@ namespace UBOAT.Mods.RadioNavigation
             get
             {
                 if (externalProxy == null)
-                    externalProxy = CreateExternalProxy(this);
+                    externalProxy = ExternalCameraProxyFactory.CreateProxy(this);
                 return externalProxy;
             }
         }
@@ -238,6 +237,8 @@ namespace UBOAT.Mods.RadioNavigation
         internal void AttachReceiverRig(T3PLLa38Rig rig)
         {
             receiverRig = rig;
+            if (deskNotepad.IsNotNull())
+                deskNotepad.AttachControllerCallbacks(rig, ShowHotkeyFeedback);
             if (!isSeated || rig == null)
                 return;
             rig.SetCollidersEnabled(true);
@@ -248,9 +249,21 @@ namespace UBOAT.Mods.RadioNavigation
             deskBook = book;
         }
 
+        internal void AttachDeskNotepad(DeskNotepadRig notepad)
+        {
+            deskNotepad = notepad;
+            if (deskNotepad.IsNotNull())
+                deskNotepad.AttachControllerCallbacks(receiverRig, ShowHotkeyFeedback);
+        }
+
         private bool IsBookFocused()
         {
             return deskBook.IsNotNull() && deskBook.IsReadingOrTransitioning;
+        }
+
+        private bool IsNotepadFocused()
+        {
+            return deskNotepad.IsNotNull() && deskNotepad.IsReadingOrTransitioning;
         }
 
         public bool CanBeUsedByCharacter(PlayableCharacter character)
@@ -340,8 +353,7 @@ namespace UBOAT.Mods.RadioNavigation
             if (!isSeated || !IsSeatReady || anchor == null)
                 return;
 
-            CursorManager cursorManager = GetService<CursorManager>();
-            cursorManager?.AddCursorVisibilityFlag(this);
+            AddCursorVisibilitySafe(GetService<CursorManager>());
 
             if (controller == null)
                 return;
@@ -368,6 +380,7 @@ namespace UBOAT.Mods.RadioNavigation
             {
                 pendingHandoffRestore = false;
                 hasRestoredFov = false;
+                nearClipLease.Release();
                 return;
             }
 
@@ -411,6 +424,7 @@ namespace UBOAT.Mods.RadioNavigation
             controller.MainCamera?.DisruptZoom();
             TickCrewVisibilityPoll();
 
+            StepLampTap();
             UpdateLookMode();
             float scroll = Input.GetAxis("Mouse ScrollWheel");
 
@@ -419,6 +433,7 @@ namespace UBOAT.Mods.RadioNavigation
                 HideTooltip();
                 dfHelpPanel.HideAll();
                 bookActionBar.Hide();
+                notepadActionBar.Hide();
                 StepCameraLook(controller);
                 if (!controller.IsFullInterfaceVisible)
                     StepWheelZoom(scroll);
@@ -432,20 +447,37 @@ namespace UBOAT.Mods.RadioNavigation
             UnityEngine.Camera rayCam = ResolveRaycastCamera(controller);
             if (deskBook.IsNotNull())
                 deskBook.StepBook(Time.unscaledDeltaTime, rayCam);
-            bookActionBar.SyncAndLayout(
-                transform,
-                deskBook,
-                rayCam,
-                isSeated && !bookRmbDrag.IsHeld && !controller.IsFullInterfaceVisible,
-                isPointerOverBook,
-                Input.mousePosition,
-                Time.unscaledDeltaTime);
+            if (deskNotepad.IsNotNull())
+                deskNotepad.StepHandPose(Time.unscaledDeltaTime, rayCam);
+            SyncDeskActionBars(controller, rayCam);
             HandleChartPlotHotkey(controller);
             HandleHelpHotkey(controller);
             RadioBearingLopMapLines.Shared.TryFlushPending();
             HandleSeatedWheelScroll(controller, scroll);
             AdvanceZoomSmoothing(controller);
             UpdateControllerTooltip();
+        }
+
+        private void SyncDeskActionBars(GenericCameraController controller, UnityEngine.Camera rayCam)
+        {
+            bool allowDeskUi = isSeated && !bookRmbDrag.IsHeld && !controller.IsFullInterfaceVisible;
+            bookActionBar.SyncAndLayout(
+                transform,
+                deskBook,
+                rayCam,
+                allowDeskUi && !IsNotepadFocused(),
+                isPointerOverBook,
+                Input.mousePosition,
+                Time.unscaledDeltaTime);
+            notepadActionBar.SyncAndLayout(
+                transform,
+                deskNotepad,
+                rayCam,
+                allowDeskUi && !IsBookFocused(),
+                isPointerOverNotepad,
+                Input.mousePosition,
+                Time.unscaledDeltaTime,
+                ResolveCurrentLanguage());
         }
 
         private void TickCrewVisibilityPoll()
@@ -472,6 +504,11 @@ namespace UBOAT.Mods.RadioNavigation
         {
             if (controller.IsFullInterfaceVisible)
                 return;
+            if (IsNotepadFocused())
+            {
+                deskNotepad.AdjustReadingZoom(scroll);
+                return;
+            }
             if (IsBookFocused())
             {
                 deskBook.AdjustReadingZoom(scroll);
@@ -494,6 +531,11 @@ namespace UBOAT.Mods.RadioNavigation
 
         public bool OnUserExitRequest()
         {
+            if (IsNotepadFocused())
+            {
+                deskNotepad.RequestPutDown();
+                return false;
+            }
             if (IsBookFocused())
             {
                 deskBook.RequestClose();
@@ -542,6 +584,7 @@ namespace UBOAT.Mods.RadioNavigation
             CheckPendingHandoffRestoreFallback();
             ExitStationState(activeController, true, true);
             ClearMapSuspendedSession(true);
+            nearClipLease.Release();
         }
 
         public void OnDestroy()
@@ -550,6 +593,7 @@ namespace UBOAT.Mods.RadioNavigation
             CheckPendingHandoffRestoreFallback();
             ExitStationState(activeController, true, true);
             ClearMapSuspendedSession(true);
+            nearClipLease.Release();
         }
 
         internal bool IsOperatorSuspendedForMap(PlayableCharacter character)

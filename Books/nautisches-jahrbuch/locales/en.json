@@ -1,0 +1,201 @@
+{
+  "bookTitle": "Nautical Almanac 1939–1945",
+  "cover.top": "DEUTSCHE SEEWARTE",
+  "cover.main": "NAUTICAL\nALMANAC",
+  "cover.sub": "1939 – 1945 · SUN · MOON · ARIES · TWILIGHT",
+  "cover.bottom": "KRIEGSMARINE · SHIPBOARD COPY",
+  "hdr.book": "NAUTISCHES JAHRBUCH 1939–1945",
+  "hdr.use": "EXPLANATION",
+  "p0.stamp": "FOR OFFICIAL USE ONLY",
+  "p0.notice_title": "Navigating Officer's Shipboard Copy",
+  "p0.notice_body": "The almanac is kept at the control-room chart table next to M.Dv. Nr. 655. All times are GMT. The tables give 1939 to 1945 side by side; use the column of the current year.",
+  "p0.copy_note": "Shipboard copy · Control room · U-boat arm",
+  "p1.doc_code": "Nautisches Jahrbuch",
+  "p1.edition": "Seven-year edition 1939–1945",
+  "p1.authority": "DEUTSCHE SEEWARTE · HAMBURG",
+  "p1.title": "NAUTICAL ALMANAC",
+  "p1.subtitle": "SUN · MOON · FIRST POINT OF ARIES γ · NAUTICAL TWILIGHT",
+  "p1.desc": "Greenwich hour angle of Aries, Greenwich hour angle and declination of the Sun at four-hour intervals, the Moon’s place and horizontal parallax every six hours, and the beginning and end of nautical twilight for northern and southern latitudes.",
+  "p1.footer": "HAMBURG · DEUTSCHE SEEWARTE · 1939",
+  "toc.heading": "CONTENTS",
+  "toc.hint": "Click a chapter to open it · Click left/right page to turn · Esc closes the book",
+  "toc.title": "Title page",
+  "toc.use": "Explanation and worked example",
+  "toc.aries1": "First Point of Aries γ · January – June",
+  "toc.aries2": "First Point of Aries γ · July – December",
+  "toc.twn": "Nautical Twilight · northern latitudes",
+  "toc.tws": "Nautical Twilight · southern latitudes",
+  "toc.moonuse": "Moon: Use and Worked Example",
+  "toc.moon1": "Moon · January – June",
+  "toc.moon2": "Moon · July – December",
+  "p5.title": "III. Moon",
+  "p5.s1": "Hour angle, declination and horizontal parallax",
+  "p5.n6": "**Moon** (pp. 75–111): GHA and declination δ at 00, 06, 12 and 18 h GMT, one column for each year 1939–1945, with the day's horizontal parallax **HP** below. The Moon moves unevenly (14°19′ to 14°33′ per hour), so do not use an increment table: interpolate linearly between the two rows around the sight. **GHA = GHA₀ + f × (GHA₁ − GHA₀)**, f = time since the row / 6 h; the same for δ.",
+  "p5.n7": "Measure the **centre of the Moon’s disc** on the horizon. Ho = Hs + IE/60; no dip, refraction or semi-diameter is applied. The table gives the Moon’s place for the Earth’s centre, so add the **parallax P = HP × cos Ho** to Ho and compare that altitude with Hc.",
+  "p5.n8": "Find Hc and azimuth as for the Sun with Table A/B, M.Dv. Nr. 655, pp. 26–29: LHA = GHA + λ E (− λ W). Intercept **a = (Ho + P) − Hc**.",
+  "p5.ex_title": "Example: Moon on 1 March 1942, 22h30m GMT, DR 47°00′ N 20°00′ W (p. 81)",
+  "p5.ex_rows": [
+    [
+      "GHA ☾ 18h / 00h (2 March)",
+      "282°10.5′ / 9°10.4′"
+    ],
+    [
+      "δ ☾ 18h / 00h · HP",
+      "+11°36.5′ / +10°46.2′ · 56.7′"
+    ],
+    [
+      "f = 4h30m / 6h = 0.75",
+      "ΔGHA 86°59.9′ · Δδ −50.3′"
+    ],
+    [
+      "GHA ☾ = 282°10.5′ + 65°14.9′",
+      "347°25.4′"
+    ],
+    [
+      "δ ☾ = 11°36.5′ − 37.7′",
+      "+10°58.8′"
+    ],
+    [
+      "LHA = 347°25.4′ − 20° W",
+      "327°25.4′"
+    ],
+    [
+      "Hc · Az (Table A/B)",
+      "44°42.4′ · 132.0°"
+    ],
+    [
+      "Hs = Ho (IE 0) · P = 56.7′ × cos Ho",
+      "43°55.5′ · +40.8′"
+    ],
+    [
+      "a = (Ho + P) − Hc",
+      "44°36.3′ − 44°42.4′ = −6.1 NM (AWAY)"
+    ]
+  ],
+  "p5.callout": "The Moon tables are computed from the same ephemeris the ship’s reduction uses for the Moon. A hand reduction from them agrees with the sight logbook to about 1′.",
+  "p3.title": "I. Aries and the Sun",
+  "p3.s1": "Hour Angle and Declination",
+  "p3.n1": "**Aries γ** (pp. 6–28): GHA γ for 00, 04, 08, 12, 16 and 20 h GMT, one column for each year 1939 to 1945. For the time in between add the increment **15°02.5′ per hour** from M.Dv. Nr. 655, Appendix IX. **LHA star = GHA γ + λ E (− λ W) + SHA star.**",
+  "p3.n2": "**Sun** (pp. 29–74): GHA and declination δ every 4 hours, the change **d per 4 hours** on the right and the semi-diameter SD at the top. GHA grows **15°00′ per hour**; δ [°] = δ₀ [°] + d [′] × τ [h] / 240.",
+  "p3.n3": "The sign of d shows whether declination increases (+) or decreases (−). LHA Sun = GHA + λ E (− λ W); then find altitude and azimuth with Table A/B, M.Dv. Nr. 655, pp. 26–29.",
+  "p3.ex_title": "Example: Sun on 15 June 1942, 14h37m00s GMT, λ = 25° W",
+  "p3.ex_rows": [
+    [
+      "GHA at 12 h (p. 49, column 1942)",
+      "359°57.1′"
+    ],
+    [
+      "Increment for 2 hours",
+      "30°00.0′"
+    ],
+    [
+      "Increment for 37 minutes",
+      "9°15.0′"
+    ],
+    [
+      "GHA ☉ 14h37m",
+      "39°12.1′"
+    ],
+    [
+      "LHA = GHA − 25° W",
+      "14°12.1′"
+    ],
+    [
+      "δ at 12 h · d per 4 h",
+      "+22°39.6′ · +0.4′"
+    ],
+    [
+      "Correction d × 2h37m / 4 h",
+      "+0.3′"
+    ],
+    [
+      "δ ☉ 14h37m",
+      "+22°39.9′"
+    ]
+  ],
+  "p3.callout": "After midnight, read the date and year from the GMT chronometer. The first row of each date is for 00:00 GMT.",
+  "p4.title": "II. Twilight and Time",
+  "p4.s1": "Nautical Twilight",
+  "p4.n4": "**Twilight** (north pp. 112–131, south pp. 132–151). Find the date (day.month) and latitude. AM is the morning window and PM the evening window. Use these times to plan the watch. Take the sight when both body and sea horizon are visible.",
+  "p4.n5": "Interpolate between latitude columns. A dash means no time is tabulated. For sight reduction, record the actual GMT of contact from the chronometer.",
+  "p4.tz_hdr": [
+    "Longitude",
+    "LMT → GMT",
+    "Example AM 05:12 LMT"
+  ],
+  "p4.tz_rows": [
+    [
+      "15° W",
+      "+1h00m",
+      "06:12 GMT"
+    ],
+    [
+      "30° W",
+      "+2h00m",
+      "07:12 GMT"
+    ],
+    [
+      "45° W",
+      "+3h00m",
+      "08:12 GMT"
+    ],
+    [
+      "10° E",
+      "−0h40m",
+      "04:32 GMT"
+    ],
+    [
+      "20° E",
+      "−1h20m",
+      "03:52 GMT"
+    ]
+  ],
+  "p4.s2": "Arrangement of the Almanac",
+  "p4.idx_hdr": [
+    "Table",
+    "Pages",
+    "Contents"
+  ],
+  "p4.idx_rows": [
+    [
+      "Aries γ",
+      "6–28",
+      "GHA γ · 16 days per page"
+    ],
+    [
+      "Sun",
+      "29–74",
+      "GHA, δ, d, SD · 8 days per page"
+    ],
+    [
+      "Moon",
+      "75–111",
+      "GHA, δ every 6 h, HP · 10 days per page"
+    ],
+    [
+      "Twilight N",
+      "112–131",
+      "AM/PM LMT · 0° – 65° N"
+    ],
+    [
+      "Twilight S",
+      "132–151",
+      "AM/PM LMT · 0° – 65° S"
+    ]
+  ],
+  "p4.footnote": "The source gives LMT = table time + 1 h for certain departure ports. This port offset is unverified in UBOAT. Read the actual sight time from the GMT chronometer.",
+  "pEnd.title": "Notes",
+  "pEnd.body": "Blank page for shipboard notes.",
+  "toc.sun01": "Sun · January",
+  "toc.sun02": "Sun · February",
+  "toc.sun03": "Sun · March",
+  "toc.sun04": "Sun · April",
+  "toc.sun05": "Sun · May",
+  "toc.sun06": "Sun · June",
+  "toc.sun07": "Sun · July",
+  "toc.sun08": "Sun · August",
+  "toc.sun09": "Sun · September",
+  "toc.sun10": "Sun · October",
+  "toc.sun11": "Sun · November",
+  "toc.sun12": "Sun · December"
+}

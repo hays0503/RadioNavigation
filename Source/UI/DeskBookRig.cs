@@ -17,13 +17,25 @@ namespace UBOAT.Mods.RadioNavigation
     internal sealed class DeskBookRig : MonoBehaviour
     {
         internal const string ElektraSonneObjectName = "RadioNav_ElektraSonneBook";
+        internal const string AstroNavObjectName = "RadioNav_AstroNavBook";
+        internal const string AlmanacObjectName = "RadioNav_NautischesJahrbuch";
+        internal const string LogbookObjectName = "RadioNav_SightLogbook";
         private const int InteriorLayer = 23;
         private const float DefaultReadingDistanceM = 0.255f;
-        private const float MinReadingDistanceM = 0.20f;
-        private const float MaxReadingDistanceM = 0.31f;
+        /// <summary>
+        /// Closest reading distance. At ~0.13 m a 0.165 m page spans about the full screen height,
+        /// i.e. the 1024 px page texture is shown roughly 1:1 - closer would only magnify blur.
+        /// </summary>
+        private const float MinReadingDistanceM = 0.13f;
+        private const float MaxReadingDistanceM = 0.34f;
+        /// <summary>Fraction of the distance one wheel notch (axis 0.1) moves the book.</summary>
+        private const float ReadingZoomPerNotch = 0.12f;
+        /// <summary>Extra height of a volume while it is being dragged across the desk.</summary>
+        private const float DragLiftM = 0.012f;
         private const float ReadingDownOffsetM = 0.032f;
 
         private float readingDistanceM = DefaultReadingDistanceM;
+        private float smoothReadingDistanceM = DefaultReadingDistanceM;
         private float handPanRightM;
         private float handPanUpM;
         private float smoothPanRightM;
@@ -33,6 +45,16 @@ namespace UBOAT.Mods.RadioNavigation
         private readonly List<Material> ownedMaterials = new List<Material>();
         private readonly List<Texture2D> ownedTextures = new List<Texture2D>();
         private readonly Dictionary<int, Texture2D> pageTexCache = new Dictionary<int, Texture2D>();
+        private readonly List<int> evictScratch = new List<int>();
+        private const string SharedPagesFolder = "common";
+        private const int MaxCachedPages = 12;
+        private const int CacheKeepRadiusPages = 4;
+
+        /// <summary>
+        /// Optional painter applied to a page right after it is loaded from disk (readable RGBA32).
+        /// The observation logbook writes the current sextant series onto its blank forms this way.
+        /// </summary>
+        internal Action<int, Texture2D> PageDecorator;
 
         private string bookId;
         private string compiledDir;
@@ -44,6 +66,31 @@ namespace UBOAT.Mods.RadioNavigation
         private Quaternion restLocalRot;
         private Vector3 restOpenLocalPos;
         private Quaternion restOpenLocalRot;
+        private int switchHotkey;
+
+        // Table desk (Navigation Table volumes). Elektra-Sonne never configures it: no stacking, no drag.
+        private Vector3 closedDeskLocalPos;
+        private Quaternion closedDeskLocalRot;
+        private Vector3[] openSpots = new Vector3[0];
+        private bool openPlacementPinned;
+        private bool hasTableBounds;
+        private float tableMinX;
+        private float tableMaxX;
+        private float tableMinZ;
+        private float tableMaxZ;
+        private int pileSlot;
+        private float pileStepY;
+        private int stackOrder;
+        private static int stackCounter = 100;
+        private float targetLiftY;
+        private float smoothLiftY;
+        private bool snapLift;
+        private bool isDragged;
+        private bool hasRememberedLayout;
+        private bool rememberOpen;
+        private Vector3 rememberClosedPos;
+        private Quaternion rememberClosedRot;
+        private int rememberOrder;
         private Transform innerRoot;
         private Transform frontCoverPivot;
         private GameObject closedSpineGo;
@@ -59,6 +106,7 @@ namespace UBOAT.Mods.RadioNavigation
         private Collider closedBookCollider;
         private MeshCollider leftPageCollider;
         private MeshCollider rightPageCollider;
+        private Renderer[] coverHighlightRenderers;
         private Mesh leftPageMesh;
         private Mesh rightPageMesh;
         private Vector3[] leftPageScratch;
@@ -108,6 +156,258 @@ namespace UBOAT.Mods.RadioNavigation
             get { return nav?.IsLyingOpenOnDesk == true; }
         }
 
+        internal bool IsOpeningToReader
+        {
+            get
+            {
+                return nav != null
+                    && (nav.State == DeskBookState.MovingToReader || nav.State == DeskBookState.OpeningCover);
+            }
+        }
+
+        /// <summary>True while the book lies closed in its rest pose (on the pile).</summary>
+        internal bool IsRestingClosed
+        {
+            get { return nav != null && nav.State == DeskBookState.RestingClosed; }
+        }
+
+        /// <summary>
+        /// True while the book is out on the desk: lying open, or in hands / in transit between
+        /// hands and its open place (it returns there when laid down).
+        /// </summary>
+        internal bool OccupiesDeskSpot
+        {
+            get
+            {
+                if (nav == null)
+                    return false;
+                DeskBookState st = nav.State;
+                return st != DeskBookState.RestingClosed
+                    && st != DeskBookState.ReturningToDesk
+                    && st != DeskBookState.ClosingCover
+                    && st != DeskBookState.ClosingCoverOnDesk;
+            }
+        }
+
+        /// <summary>
+        /// Makes this a Navigation Table volume: it starts in pile <paramref name="slot"/> (one
+        /// <paramref name="stepY"/> per slot above the base pose), offers <paramref name="spots"/>
+        /// as default open places and may be dragged within the tabletop bounds.
+        /// </summary>
+        internal void ConfigureTableDesk(int slot, float stepY, Vector3[] spots, float minX, float maxX, float minZ, float maxZ)
+        {
+            pileSlot = Math.Max(0, slot);
+            pileStepY = stepY;
+            openSpots = spots ?? new Vector3[0];
+            hasTableBounds = maxX > minX && maxZ > minZ;
+            tableMinX = minX;
+            tableMaxX = maxX;
+            tableMinZ = minZ;
+            tableMaxZ = maxZ;
+            ResetToDeskImmediate();
+        }
+
+        internal DeskBookState State
+        {
+            get { return nav != null ? nav.State : DeskBookState.RestingClosed; }
+        }
+
+        internal int CurrentSpread
+        {
+            get { return nav != null ? nav.CurrentSpread : 0; }
+        }
+
+        /// <summary>
+        /// World point on the spread (or closed cover): <paramref name="u"/> -1..1 across, <paramref name="v"/>
+        /// -1..1 bottom to top of the page.
+        /// </summary>
+        internal Vector3 GetSpreadPoint(float u, float v)
+        {
+            float spreadW = BookMeshBuilder.PageWidthM + BookMeshBuilder.CoverOverhangM;
+            float coverT = nav != null ? BookNavigationState.SmoothStep(nav.CoverOpen01) : 0f;
+            float innerX = innerRoot != null ? innerRoot.localPosition.x : 0f;
+            float lo = innerX - spreadW * coverT;
+            float hi = innerX + spreadW;
+            float x = Mathf.Lerp(lo, hi, (u + 1f) * 0.5f);
+            float z = v * BookMeshBuilder.PageHeightM * 0.5f;
+            return transform.TransformPoint(new Vector3(x, BookMeshBuilder.CoverThicknessM * 2f, z));
+        }
+
+        internal int StackOrder
+        {
+            get { return stackOrder; }
+        }
+
+        /// <summary>Puts the volume on top of the desk stacking order (it lands over anything it overlaps).</summary>
+        internal void BringToTop()
+        {
+            stackOrder = ++stackCounter;
+        }
+
+        /// <summary>Default places for the open spread, in preference order.</summary>
+        internal Vector3[] OpenSpots
+        {
+            get { return openSpots; }
+        }
+
+        /// <summary>True once the reader has dragged the open spread somewhere: it keeps that place.</summary>
+        internal bool OpenPlacementPinned
+        {
+            get { return openPlacementPinned; }
+        }
+
+        /// <summary>Chooses where the spread will lie once opened (only while the book rests closed).</summary>
+        internal void SetOpenPlacement(Vector3 localPos)
+        {
+            if (IsRestingClosed)
+                restOpenLocalPos = localPos;
+        }
+
+        /// <summary>
+        /// Tabletop footprint (four x/z corners, parent space) where the book lies or will lie, the
+        /// height it adds to a book stacked on it, and whether it supports others right now
+        /// (only while resting on the desk, not while held or moving).
+        /// </summary>
+        internal void GetDeskFootprint(float[] corners, out float thickness, out bool support)
+        {
+            bool open = nav?.CoverOpen01 >= 0.5f;
+            if (open)
+                FillFootprint(restOpenLocalPos, restOpenLocalRot, OpenHalfSpanM, corners);
+            else
+                FillFootprint(closedDeskLocalPos, closedDeskLocalRot, ClosedHalfSpanM, corners);
+            thickness = open ? NavigationTableBookMath.OpenStackStepY : NavigationTableBookMath.RestPileStepY;
+            DeskBookState st = State;
+            support = nav != null && !isDragged
+                && (st == DeskBookState.RestingClosed || st == DeskBookState.RestingOpenOnDesk);
+        }
+
+        /// <summary>Footprint the open spread would have at <paramref name="pivot"/>.</summary>
+        internal void GetOpenFootprintAt(Vector3 pivot, float[] corners)
+        {
+            FillFootprint(pivot, restOpenLocalRot, OpenHalfSpanM, corners);
+        }
+
+        /// <summary>Height above the base desk pose the stacking order puts this volume at.</summary>
+        internal void SetStackLift(float liftY)
+        {
+            targetLiftY = liftY;
+        }
+
+        internal bool CanDragOnDesk
+        {
+            get { return hasTableBounds && (IsRestingClosed || IsLyingOpenOnDesk); }
+        }
+
+        /// <summary>Current desk pivot (parent space) of the closed volume or of the open spread.</summary>
+        internal Vector3 DeskPivotLocal
+        {
+            get
+            {
+                Vector3 p = IsRestingClosed ? closedDeskLocalPos : restOpenLocalPos;
+                p.y = transform.localPosition.y;
+                return p;
+            }
+        }
+
+        /// <summary>Moves the lying volume's pivot (x/z only) to <paramref name="desired"/>, kept on the tabletop.</summary>
+        internal void MoveDeskPivot(Vector3 desired)
+        {
+            if (!CanDragOnDesk)
+                return;
+            bool closed = IsRestingClosed;
+            Quaternion rot = closed ? closedDeskLocalRot : restOpenLocalRot;
+            float hx = closed ? ClosedHalfSpanM : OpenHalfSpanM;
+            Vector3 ax = rot * new Vector3(hx, 0f, 0f);
+            Vector3 az = rot * new Vector3(0f, 0f, PageHalfLengthM);
+            float ex = Mathf.Abs(ax.x) + Mathf.Abs(az.x);
+            float ez = Mathf.Abs(ax.z) + Mathf.Abs(az.z);
+            Vector3 target = closed ? closedDeskLocalPos : restOpenLocalPos;
+            target.x = NavigationTableBookMath.ClampPivotToSpan(desired.x, -ex, ex, tableMinX, tableMaxX);
+            target.z = NavigationTableBookMath.ClampPivotToSpan(desired.z, -ez, ez, tableMinZ, tableMaxZ);
+            if (closed)
+            {
+                closedDeskLocalPos = target;
+            }
+            else
+            {
+                restOpenLocalPos = target;
+                openPlacementPinned = true;
+            }
+        }
+
+        /// <summary>Lifts the volume a little while it is carried across the desk.</summary>
+        internal void SetDragged(bool dragged)
+        {
+            isDragged = dragged;
+            if (dragged)
+                BringToTop();
+        }
+
+        private static float ClosedHalfSpanM
+        {
+            get { return (BookMeshBuilder.PageWidthM + BookMeshBuilder.CoverOverhangM) * 0.5f; }
+        }
+
+        private static float OpenHalfSpanM
+        {
+            get { return BookMeshBuilder.PageWidthM + BookMeshBuilder.CoverOverhangM; }
+        }
+
+        private static float PageHalfLengthM
+        {
+            get { return BookMeshBuilder.PageHeightM * 0.5f + BookMeshBuilder.CoverRimM; }
+        }
+
+        /// <summary>Book-local rectangle +-halfX (across the spread) by +-page half length, as parent-space x/z corners.</summary>
+        private static void FillFootprint(Vector3 pivot, Quaternion rot, float halfX, float[] c)
+        {
+            Vector3 ax = rot * new Vector3(halfX, 0f, 0f);
+            Vector3 az = rot * new Vector3(0f, 0f, PageHalfLengthM);
+            c[0] = pivot.x + ax.x + az.x; c[1] = pivot.z + ax.z + az.z;
+            c[2] = pivot.x - ax.x + az.x; c[3] = pivot.z - ax.z + az.z;
+            c[4] = pivot.x - ax.x - az.x; c[5] = pivot.z - ax.z - az.z;
+            c[6] = pivot.x + ax.x - az.x; c[7] = pivot.z + ax.z - az.z;
+        }
+
+        /// <summary>Digit shown in the pile tooltip for switching to this volume at the station (0 = none).</summary>
+        internal int SwitchHotkey
+        {
+            get { return switchHotkey; }
+            set { switchHotkey = value; }
+        }
+
+        /// <summary>
+        /// Leaving the station: back to the pile, remembering whether the volume was out on the desk
+        /// (in hands or lying open) so the next visit lays it out again at the same spot and spread.
+        /// </summary>
+        internal void ReturnToPileRememberingLayout()
+        {
+            hasRememberedLayout = true;
+            rememberOpen = OccupiesDeskSpot;
+            rememberClosedPos = closedDeskLocalPos;
+            rememberClosedRot = closedDeskLocalRot;
+            rememberOrder = stackOrder;
+            ResetToDeskImmediate();
+        }
+
+        /// <summary>
+        /// Puts a remembered volume back where it lay when the station was left (closed place,
+        /// stacking order, open on its spread place) without animation; false when nothing to restore.
+        /// </summary>
+        internal bool RestoreDeskLayout()
+        {
+            if (!hasRememberedLayout || nav == null)
+                return false;
+            hasRememberedLayout = false;
+            closedDeskLocalPos = rememberClosedPos;
+            closedDeskLocalRot = rememberClosedRot;
+            stackOrder = rememberOrder;
+            snapLift = true;
+            if (rememberOpen && nav.ForceOpenOnDesk())
+                ApplyVisualState(true);
+            return true;
+        }
+
         internal string ActiveLangCode
         {
             get { return activeLangCode ?? "en"; }
@@ -119,12 +419,6 @@ namespace UBOAT.Mods.RadioNavigation
             float t3FrontSignZ)
         {
             if (radioRoom == null)
-                return null;
-
-            DestroyExisting(radioRoom, ElektraSonneObjectName);
-
-            string compiledRoot = ResolveCompiledDirectory("elektra-sonne");
-            if (string.IsNullOrEmpty(compiledRoot))
                 return null;
 
             Vector3 wallDir = new Vector3(0f, 0f, t3FrontSignZ < 0f ? 1f : -1f);
@@ -153,21 +447,55 @@ namespace UBOAT.Mods.RadioNavigation
             openPos.y = deskY + BookMeshBuilder.CoverThicknessM + 0.0015f;
             Quaternion openRot = Quaternion.LookRotation(wallDir, Vector3.up) * Quaternion.Euler(0f, 8f, 0f);
 
-            GameObject go = new GameObject(ElektraSonneObjectName);
+            return InstallOnParent(radioRoom, "elektra-sonne", ElektraSonneObjectName, pos, rot, openPos, openRot);
+        }
+
+        internal static DeskBookRig InstallOnParent(
+            Transform parent,
+            string targetBookId,
+            string objectName,
+            Vector3 restPos,
+            Quaternion restRot,
+            Vector3 openPos,
+            Quaternion openRot)
+        {
+            if (parent == null || string.IsNullOrEmpty(targetBookId) || string.IsNullOrEmpty(objectName))
+                return null;
+
+            DestroyExisting(parent, objectName);
+
+            string compiledRoot = ResolveCompiledDirectory(targetBookId);
+            if (string.IsNullOrEmpty(compiledRoot))
+                return null;
+
+            GameObject go = new GameObject(objectName);
             go.hideFlags |= HideFlags.DontSaveInBuild;
             go.layer = InteriorLayer;
-            go.transform.SetParent(radioRoom, false);
-            go.transform.localPosition = pos;
-            go.transform.localRotation = rot;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = restPos;
+            go.transform.localRotation = restRot;
 
             DeskBookRig rig = go.AddComponent<DeskBookRig>();
-            if (!rig.Build("elektra-sonne", compiledRoot, pos, rot, openPos, openRot))
+            if (!rig.Build(targetBookId, compiledRoot, restPos, restRot, openPos, openRot))
             {
                 go.SetActive(false);
                 Object.Destroy(go);
                 return null;
             }
             return rig;
+        }
+
+        internal Renderer[] GetCoverHighlightRenderers()
+        {
+            if (coverHighlightRenderers == null || coverHighlightRenderers.Length == 0)
+                return new Renderer[0];
+            List<Renderer> live = new List<Renderer>(coverHighlightRenderers.Length);
+            for (int i = 0; i < coverHighlightRenderers.Length; i++)
+            {
+                if (coverHighlightRenderers[i].IsNotNull())
+                    live.Add(coverHighlightRenderers[i]);
+            }
+            return live.ToArray();
         }
 
         internal static void DestroyExisting(Transform parent, string objectName)
@@ -204,6 +532,8 @@ namespace UBOAT.Mods.RadioNavigation
             compiledDir = compiledRoot;
             restLocalPos = deskPos;
             restLocalRot = deskRot;
+            closedDeskLocalPos = deskPos;
+            closedDeskLocalRot = deskRot;
             restOpenLocalPos = openDeskPos;
             restOpenLocalRot = openDeskRot;
 
@@ -246,6 +576,7 @@ namespace UBOAT.Mods.RadioNavigation
                 Texture2D coverTex = LoadTexture(Path.Combine(compiledDir, "cover_" + langCode + ".png"), false, true);
                 if (coverTex != null)
                     frontCoverMat.mainTexture = coverTex;
+                ApplyCoverSurfaceMaps(frontCoverMat, "cover_" + langCode);
             }
             lastAppliedLeftPage = -1;
             lastAppliedRightPage = -1;
@@ -261,9 +592,12 @@ namespace UBOAT.Mods.RadioNavigation
             Texture2D backTex = LoadTexture(Path.Combine(compiledDir, "cover_back.png"), false, true);
             Texture2D edgeTex = LoadTexture(Path.Combine(compiledDir, "page_edge.png"), false, true);
 
-            // Runtime PNG LoadImage does not DXT5nm-swizzle normal maps; cloth grain is baked into albedo.
-            frontCoverMat = MakeStandardMat(std, frontTex, 0.14f, 0.02f);
-            backCoverMat = MakeStandardMat(std, backTex, 0.14f, 0.02f);
+            // Cloth + hot-foil covers: Tools/build_cover_pbr.py derives a normal map (weave and
+            // debossed foil) and a metallic/smoothness map (foil = metal) from each cover albedo.
+            frontCoverMat = MakeStandardMat(std, frontTex, CoverClothSmoothness, 0f);
+            backCoverMat = MakeStandardMat(std, backTex, CoverClothSmoothness, 0f);
+            ApplyCoverSurfaceMaps(frontCoverMat, "cover_" + activeLangCode);
+            ApplyCoverSurfaceMaps(backCoverMat, "cover_back");
             spineCreaseMat = MakeStandardMat(std, null, 0.05f, 0f);
             spineCreaseMat.color = new Color(0.24f, 0.19f, 0.15f);
             pageEdgeMat = MakeStandardMat(std, edgeTex, 0.10f, 0f);
@@ -288,15 +622,64 @@ namespace UBOAT.Mods.RadioNavigation
             return mat;
         }
 
+        /// <summary>Plain book-cloth smoothness used when a cover has no generated metallic/smoothness map.</summary>
+        private const float CoverClothSmoothness = 0.27f;
+
+        /// <summary>Uncoated paper: roughness ~0.9, a dielectric with no self-illumination.</summary>
+        private const float PaperSmoothness = 0.10f;
+
+        private static readonly Color PageTint = new Color(0.92f, 0.90f, 0.87f);
+
+        /// <summary>
+        /// Binds the cover's generated normal (RGB + opaque alpha, linear) and metallic/smoothness maps, the same
+        /// Standard (DWS) keyword set the Funkpeil housing uses in game. Missing files keep plain cloth.
+        /// </summary>
+        private void ApplyCoverSurfaceMaps(Material mat, string coverName)
+        {
+            Texture2D normal = LoadSurfaceMap(Path.Combine(compiledDir, coverName + "_normal.png"), true);
+            if (normal != null)
+            {
+                mat.EnableKeyword("_NORMALMAP");
+                mat.SetTexture("_BumpMap", normal);
+                mat.SetFloat("_BumpScale", 1f);
+            }
+            Texture2D metGloss = LoadSurfaceMap(Path.Combine(compiledDir, coverName + "_metgloss.png"), false);
+            if (metGloss != null)
+            {
+                mat.EnableKeyword("_METALLICGLOSSMAP");
+                mat.SetTexture("_MetallicGlossMap", metGloss);
+                mat.SetFloat("_GlossMapScale", 1f);
+            }
+        }
+
+        /// <summary>Linear data map, block-compressed on the GPU after load.</summary>
+        private Texture2D LoadSurfaceMap(string path, bool highQuality)
+        {
+            Texture2D tex = LoadTexture(path, true, true);
+            if (tex == null)
+                return null;
+            tex.Compress(highQuality);
+            tex.Apply(false, true);
+            return tex;
+        }
+
+        /// <summary>
+        /// Paper brightness factor at full reading pose. Held under the station lamp the page
+        /// rendered at 244/255 with the pale print at ~175-215 (measured 2026-12-08), i.e. squeezed
+        /// into the tonemapper shoulder; dimming the paper in hands brings the print back out.
+        /// </summary>
+        internal const float HeldPageBrightness = 0.68f;
+
+        private float appliedPageBrightness = -1f;
+
         private Material MakePageMat(Shader shader)
         {
             Material mat = new Material(shader);
-            mat.color = new Color(0.92f, 0.90f, 0.87f);
-            mat.SetFloat("_Glossiness", 0.06f);
+            mat.color = PageTint;
+            mat.SetFloat("_Glossiness", PaperSmoothness);
             mat.SetFloat("_Metallic", 0f);
-            // Gentle self-illumination keeps Sonne tables legible in dim red/night lighting without blooming.
-            mat.EnableKeyword("_EMISSION");
-            mat.SetColor("_EmissionColor", new Color(0.055f, 0.052f, 0.048f));
+            mat.DisableKeyword("_EMISSION");
+            mat.SetColor("_EmissionColor", Color.black);
             FunkpeilCompassRig.ApplyDwsDefaults(mat);
             ownedMaterials.Add(mat);
             return mat;
@@ -337,14 +720,21 @@ namespace UBOAT.Mods.RadioNavigation
             spineCreaseGo.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
 
             Mesh backMesh = RegisterMesh(BookMeshBuilder.CreateCoverMesh(pw, ph, sideOh, vertOh, ct, false));
-            _ = CreateMeshPart(innerRoot, "CoverBack", backMesh, backCoverMat, false);
+            GameObject backGo = CreateMeshPart(innerRoot, "CoverBack", backMesh, backCoverMat, false);
 
             GameObject frontPivotGo = CreateChild(innerRoot, "FrontCoverPivot");
             frontCoverPivot = frontPivotGo.transform;
             Mesh frontMesh = RegisterMesh(BookMeshBuilder.CreateCoverMesh(pw, ph, sideOh, vertOh, ct, true));
             GameObject frontGo = CreateMeshPart(frontCoverPivot, "CoverFront", frontMesh, frontCoverMat, true);
-            frontGo.GetComponent<MeshRenderer>().sharedMaterials = new[] { frontCoverMat, backCoverMat };
+            MeshRenderer frontRenderer = frontGo.GetComponent<MeshRenderer>();
+            frontRenderer.sharedMaterials = new[] { frontCoverMat, backCoverMat };
             closedBookCollider = frontGo.GetComponent<Collider>();
+            coverHighlightRenderers = new Renderer[]
+            {
+                frontRenderer,
+                backGo.GetComponent<MeshRenderer>(),
+                closedSpineGo.GetComponent<MeshRenderer>()
+            };
 
             leftBlockMesh = RegisterMesh(BookMeshBuilder.CreateFannedPageBlockMesh(pw, ph, true, out leftBlockScratch));
             leftBlockTf = CreateMeshPart(innerRoot, "PageBlockLeft", leftBlockMesh, pageEdgeMat, false).transform;
@@ -433,6 +823,10 @@ namespace UBOAT.Mods.RadioNavigation
             float panLerp = 1f - Mathf.Exp(-24f * clampedDt);
             smoothPanRightM = Mathf.Lerp(smoothPanRightM, handPanRightM, panLerp);
             smoothPanUpM = Mathf.Lerp(smoothPanUpM, handPanUpM, panLerp);
+            smoothReadingDistanceM = Mathf.Lerp(smoothReadingDistanceM, readingDistanceM, 1f - Mathf.Exp(-14f * clampedDt));
+            float liftGoal = targetLiftY + (isDragged ? DragLiftM : 0f);
+            smoothLiftY = snapLift ? liftGoal : Mathf.Lerp(smoothLiftY, liftGoal, 1f - Mathf.Exp(-16f * clampedDt));
+            snapLift = false;
             BookStepResult step = nav.Step(clampedDt);
             if (step.StartedCoverOpen || step.StartedCoverClose)
                 PlayClip(coverClip);
@@ -441,6 +835,68 @@ namespace UBOAT.Mods.RadioNavigation
 
             UpdatePoseTransform(readerCam);
             ApplyVisualState(step.VisualPagesChanged || step.CompletedPageFlip);
+        }
+
+        /// <summary>
+        /// Distance at which this volume blocks <paramref name="ray"/> while it is out of the pile
+        /// (in hands, moving, or lying open), including the spine gap that the page colliders miss.
+        /// </summary>
+        internal bool TryOccluderDistance(Ray ray, out float distance)
+        {
+            distance = float.MaxValue;
+            if (nav == null || nav.State == DeskBookState.RestingClosed || innerRoot == null)
+                return false;
+            float spreadW = BookMeshBuilder.PageWidthM + BookMeshBuilder.CoverOverhangM;
+            float innerX = innerRoot.localPosition.x;
+            float coverT = BookNavigationState.SmoothStep(nav.CoverOpen01);
+            Vector3 o = transform.InverseTransformPoint(ray.origin);
+            Vector3 d = transform.InverseTransformDirection(ray.direction);
+            float t;
+            if (!NavigationTableBookMath.TryHitBookFootprint(
+                    o.x, o.y, o.z, d.x, d.y, d.z,
+                    innerX - spreadW * coverT, innerX + spreadW,
+                    BookMeshBuilder.PageHeightM * 0.5f + BookMeshBuilder.CoverRimM,
+                    out t))
+                return false;
+            distance = Vector3.Distance(ray.origin, transform.TransformPoint(o + d * t));
+            return true;
+        }
+
+        internal bool TryRaycastDistance(Ray ray, out float hitDistance)
+        {
+            hitDistance = float.MaxValue;
+            if (nav == null)
+                return false;
+
+            if (nav.State == DeskBookState.RestingClosed || nav.State == DeskBookState.ClosedInHand)
+            {
+                RaycastHit hit;
+                if (closedBookCollider.IsNotNull() && closedBookCollider.Raycast(ray, out hit, 2.5f))
+                {
+                    hitDistance = hit.distance;
+                    return true;
+                }
+                return false;
+            }
+
+            if (!nav.IsOpenInteractive)
+                return false;
+
+            bool any = false;
+            RaycastHit leftHit;
+            if (leftPageCollider.IsNotNull() && leftPageCollider.Raycast(ray, out leftHit, 2.5f))
+            {
+                hitDistance = leftHit.distance;
+                any = true;
+            }
+            RaycastHit rightHit;
+            if (rightPageCollider.IsNotNull() && rightPageCollider.Raycast(ray, out rightHit, 2.5f)
+                && rightHit.distance < hitDistance)
+            {
+                hitDistance = rightHit.distance;
+                any = true;
+            }
+            return any;
         }
 
         internal bool TryHover(Ray ray, out string tooltipText)
@@ -506,6 +962,20 @@ namespace UBOAT.Mods.RadioNavigation
             return nav.IsActiveForReader;
         }
 
+        internal bool PickUpAndOpen()
+        {
+            if (nav == null)
+                return false;
+            ClearTocHighlight();
+            handPanRightM = 0f;
+            handPanUpM = 0f;
+            if (!nav.PickUpAndOpen())
+                return false;
+            BringToTop();
+            PlayClip(coverClip);
+            return true;
+        }
+
         internal bool PlaceOpenOnDesk()
         {
             if (nav == null)
@@ -515,6 +985,7 @@ namespace UBOAT.Mods.RadioNavigation
             handPanUpM = 0f;
             if (!nav.PlaceOpenOnDesk())
                 return false;
+            BringToTop();
             PlayClip(coverClip);
             return true;
         }
@@ -539,6 +1010,7 @@ namespace UBOAT.Mods.RadioNavigation
             handPanUpM = 0f;
             if (!nav.CloseOnDesk())
                 return false;
+            BringToTop();
             PlayClip(coverClip);
             return true;
         }
@@ -568,7 +1040,10 @@ namespace UBOAT.Mods.RadioNavigation
             handPanUpM = 0f;
             bool closed = nav.RequestClose();
             if (closed)
+            {
+                BringToTop();
                 PlayClip(coverClip);
+            }
             return closed;
         }
 
@@ -597,7 +1072,9 @@ namespace UBOAT.Mods.RadioNavigation
         {
             if (Mathf.Abs(scrollDelta) <= 0.0001f)
                 return;
-            readingDistanceM = Mathf.Clamp(readingDistanceM - scrollDelta * 0.10f, MinReadingDistanceM, MaxReadingDistanceM);
+            // Multiplicative: each notch moves the same share of the distance, fine control up close.
+            float factor = 1f - Mathf.Clamp(scrollDelta * 10f, -3f, 3f) * ReadingZoomPerNotch;
+            readingDistanceM = Mathf.Clamp(readingDistanceM * factor, MinReadingDistanceM, MaxReadingDistanceM);
         }
 
         internal void ResetToDeskImmediate()
@@ -606,12 +1083,19 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
             ClearTocHighlight();
             readingDistanceM = DefaultReadingDistanceM;
+            smoothReadingDistanceM = DefaultReadingDistanceM;
             handPanRightM = 0f;
             handPanUpM = 0f;
             smoothPanRightM = 0f;
             smoothPanUpM = 0f;
             nav.ForceResetToDesk();
-            transform.localPosition = restLocalPos;
+            closedDeskLocalPos = restLocalPos;
+            closedDeskLocalRot = restLocalRot;
+            stackOrder = pileSlot;
+            isDragged = false;
+            targetLiftY = pileSlot * pileStepY;
+            smoothLiftY = targetLiftY;
+            transform.localPosition = restLocalPos + new Vector3(0f, smoothLiftY, 0f);
             transform.localRotation = restLocalRot;
             ApplyVisualState(true);
         }
@@ -730,10 +1214,11 @@ namespace UBOAT.Mods.RadioNavigation
         private void UpdatePoseTransform(UnityEngine.Camera readerCam)
         {
             float coverT = BookNavigationState.SmoothStep(nav.CoverOpen01);
-            Vector3 deskPos = Vector3.Lerp(restLocalPos, restOpenLocalPos, coverT);
-            Quaternion deskRot = Quaternion.Slerp(restLocalRot, restOpenLocalRot, coverT);
+            Vector3 deskPos = Vector3.Lerp(closedDeskLocalPos, restOpenLocalPos, coverT) + new Vector3(0f, smoothLiftY, 0f);
+            Quaternion deskRot = Quaternion.Slerp(closedDeskLocalRot, restOpenLocalRot, coverT);
 
             float t = BookNavigationState.SmoothStep(nav.PoseLerp01);
+            ApplyPageBrightness(Mathf.Lerp(1f, HeldPageBrightness, t));
             if (t <= 0.0001f || !readerCam.IsNotNull() || transform.parent == null)
             {
                 transform.localPosition = deskPos;
@@ -743,7 +1228,7 @@ namespace UBOAT.Mods.RadioNavigation
 
             Transform camTf = readerCam.transform;
             Vector3 readWorldPos = camTf.position
-                + camTf.forward * readingDistanceM
+                + camTf.forward * smoothReadingDistanceM
                 + camTf.right * smoothPanRightM
                 - camTf.up * (ReadingDownOffsetM - smoothPanUpM);
             // Book +Y (page normal) faces reader (-camTf.forward); Book +Z (page top) aligns with camTf.up.
@@ -754,6 +1239,25 @@ namespace UBOAT.Mods.RadioNavigation
 
             transform.localPosition = Vector3.Lerp(deskPos, readLocalPos, t);
             transform.localRotation = Quaternion.Slerp(deskRot, readLocalRot, t);
+        }
+
+        private void ApplyPageBrightness(float brightness)
+        {
+            if (Mathf.Abs(brightness - appliedPageBrightness) < 0.002f)
+                return;
+            appliedPageBrightness = brightness;
+            Color tint = PageTint * brightness;
+            tint.a = 1f;
+            SetPageTint(leftPageMat, tint);
+            SetPageTint(rightPageMat, tint);
+            SetPageTint(turnFrontMat, tint);
+            SetPageTint(turnBackMat, tint);
+        }
+
+        private static void SetPageTint(Material mat, Color tint)
+        {
+            if (mat.IsNotNull())
+                mat.color = tint;
         }
 
         private void ApplyVisualState(bool forcePages)
@@ -786,10 +1290,8 @@ namespace UBOAT.Mods.RadioNavigation
 
             if (closedBookCollider.IsNotNull())
                 closedBookCollider.enabled = !showRightOpen;
-            if (leftPageCollider.IsNotNull())
-                leftPageCollider.enabled = nav.IsOpenInteractive;
-            if (rightPageCollider.IsNotNull())
-                rightPageCollider.enabled = nav.IsOpenInteractive;
+            SetPageColliderEnabled(leftPageCollider, leftPageMesh, nav.IsOpenInteractive);
+            SetPageColliderEnabled(rightPageCollider, rightPageMesh, nav.IsOpenInteractive);
 
             bool showTurning = nav.IsOpenInteractive && nav.IsFlipping;
             turningPageTf.gameObject.SetActive(showTurning);
@@ -831,12 +1333,28 @@ namespace UBOAT.Mods.RadioNavigation
             RefreshPageCollider(rightPageCollider, rightPageMesh);
         }
 
+        /// <summary>
+        /// Re-cooks a page collider after its mesh changed. A disabled MeshCollider drops a mesh
+        /// assigned to it (sharedMesh reads back null, verified in game 2026-12-08), and the pages
+        /// re-mesh during the cover animation while their colliders are off - so a disabled
+        /// collider is skipped here and re-bound by <see cref="SetPageColliderEnabled"/>.
+        /// </summary>
         private static void RefreshPageCollider(MeshCollider collider, Mesh mesh)
         {
-            if (!collider.IsNotNull() || mesh == null)
+            if (!collider.IsNotNull() || mesh == null || !collider.enabled)
                 return;
             collider.sharedMesh = null;
             collider.sharedMesh = mesh;
+        }
+
+        private static void SetPageColliderEnabled(MeshCollider collider, Mesh mesh, bool enabledState)
+        {
+            if (!collider.IsNotNull())
+                return;
+            bool wasEnabled = collider.enabled;
+            collider.enabled = enabledState;
+            if (enabledState && (!wasEnabled || collider.sharedMesh == null))
+                RefreshPageCollider(collider, mesh);
         }
 
         private void BindPageTextures(bool showTurning)
@@ -890,11 +1408,48 @@ namespace UBOAT.Mods.RadioNavigation
             if (pageTexCache.TryGetValue(pageIndex, out cached) && cached.IsNotNull())
                 return cached;
 
-            string path = Path.Combine(compiledDir, activeLangCode, "p" + pageIndex.ToString("D2") + ".jpg");
+            string fileName = "p" + pageIndex.ToString("D2") + ".jpg";
+            string path = Path.Combine(compiledDir, activeLangCode, fileName);
+            // Language-neutral table pages are compiled once into compiled/common/ (build_books.py "shared").
+            if (!File.Exists(path))
+                path = Path.Combine(Path.Combine(compiledDir, SharedPagesFolder), fileName);
             Texture2D tex = LoadTexture(path, false, false);
             if (tex != null)
+            {
+                if (PageDecorator != null)
+                    PageDecorator(pageIndex, tex);
+                EvictDistantPages(pageIndex);
                 pageTexCache[pageIndex] = tex;
+            }
             return tex;
+        }
+
+        /// <summary>
+        /// Bounds page-texture memory for long volumes (Nautisches Jahrbuch: 114 pages of ~8 MB each):
+        /// drops cached pages far from the requested one unless a page material still shows them.
+        /// </summary>
+        private void EvictDistantPages(int centerIndex)
+        {
+            if (pageTexCache.Count < MaxCachedPages)
+                return;
+            evictScratch.Clear();
+            foreach (KeyValuePair<int, Texture2D> kv in pageTexCache)
+            {
+                int idx = kv.Key;
+                if (Math.Abs(idx - centerIndex) <= CacheKeepRadiusPages)
+                    continue;
+                if (idx == lastAppliedLeftPage || idx == lastAppliedRightPage
+                    || idx == lastAppliedTurnFront || idx == lastAppliedTurnBack)
+                    continue;
+                evictScratch.Add(idx);
+            }
+            for (int i = 0; i < evictScratch.Count; i++)
+            {
+                Texture2D tex = pageTexCache[evictScratch[i]];
+                if (tex.IsNotNull())
+                    Object.Destroy(tex);
+                pageTexCache.Remove(evictScratch[i]);
+            }
         }
 
         private Texture2D LoadTexture(string path, bool linear, bool trackInOwned)
@@ -949,12 +1504,20 @@ namespace UBOAT.Mods.RadioNavigation
 
         private string FormatCoverTooltip(bool onDesk)
         {
-            string title = metadata != null ? metadata.Title : "Elektra-Sonne";
+            string fallbackTitle = "Elektra-Sonne";
+            if (string.Equals(bookId, "astronav-ftafel", StringComparison.Ordinal))
+                fallbackTitle = "M.Dv. Nr. 655";
+            else if (string.Equals(bookId, "nautisches-jahrbuch", StringComparison.Ordinal))
+                fallbackTitle = "Nautisches Jahrbuch";
+            else if (string.Equals(bookId, "sight-logbook", StringComparison.Ordinal))
+                fallbackTitle = "Beobachtungsbuch";
+            string title = metadata != null ? metadata.Title : fallbackTitle;
+            string key = switchHotkey > 0 ? " · " + switchHotkey : string.Empty;
             if (activeLangCode == "ru")
-                return title + (onDesk ? " [ЛКМ: взять]" : " [ЛКМ: открыть · ПКМ-удерж.: двигать · Esc: положить]");
+                return title + (onDesk ? " [ЛКМ: взять" + key + "]" : " [ЛКМ: открыть · ПКМ-удерж.: двигать · Esc: положить]");
             if (activeLangCode == "de")
-                return title + (onDesk ? " [LMB: aufnehmen]" : " [LMB: aufschlagen · RMB halten: verschieben · Esc: ablegen]");
-            return title + (onDesk ? " [LMB: pick up]" : " [LMB: open · Hold RMB: move · Esc: put down]");
+                return title + (onDesk ? " [LMB: aufnehmen" + key + "]" : " [LMB: aufschlagen · RMB halten: verschieben · Esc: ablegen]");
+            return title + (onDesk ? " [LMB: pick up" + key + "]" : " [LMB: open · Hold RMB: move · Esc: put down]");
         }
 
         private string FormatPageNavTooltip(bool isLeft)
@@ -1009,6 +1572,16 @@ namespace UBOAT.Mods.RadioNavigation
             if (withCollider)
                 go.AddComponent<MeshCollider>().sharedMesh = mesh;
             return go;
+        }
+
+        /// <summary>Drops every cached page so the next bind reloads (and re-decorates) them.</summary>
+        internal void RefreshPages()
+        {
+            ClearPageTextureCache();
+            lastAppliedLeftPage = -1;
+            lastAppliedRightPage = -1;
+            lastAppliedTurnFront = -1;
+            lastAppliedTurnBack = -1;
         }
 
         private void ClearPageTextureCache()

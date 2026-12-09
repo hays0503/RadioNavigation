@@ -13,12 +13,16 @@ namespace UBOAT.Mods.RadioNavigation
     {
         private const double Deg2Rad = Math.PI / 180.0;
 
-        /// <summary>The game-rendered Sun and Moon carry the sky time shift Δt
-        /// (a single game clock drives both, so one Δt fits both — measured
-        /// 2026-09-16: 6.6 min × 15.04°/h ≈ the 1.6° moon gap).</summary>
+        /// <summary>Only the legacy Sun path carries the sky time shift Δt.
+        /// The game sky drifts by Δt for both discs (measured 2026-09-16:
+        /// 6.6 min × 15.04°/h ≈ the 1.6° moon gap), but since the printed
+        /// Nautisches Jahrbuch carries Moon tables (MoonAlmanac) the sextant's
+        /// Moon follows plain GMT like the almanac Sun, so a hand reduction from
+        /// the book matches the ship's reduction. The main-view native Moon is
+        /// left where the game draws it; the sextant view hides it.</summary>
         public static bool KindUsesCalibration(CelestialBodyKind kind)
         {
-            return kind == CelestialBodyKind.Sun || kind == CelestialBodyKind.Moon;
+            return kind == CelestialBodyKind.Sun;
         }
 
         public static bool UsesCalibration(CelestialBody body)
@@ -27,7 +31,7 @@ namespace UBOAT.Mods.RadioNavigation
         }
 
         /// <summary>Julian day of the body's ephemeris: calibrated for the
-        /// Sun and Moon, plain UTC for the stars.</summary>
+        /// legacy Sun, plain UTC for the Moon and the stars.</summary>
         public static double JdForKind(CelestialBodyKind kind, DateTime utc)
         {
             return KindUsesCalibration(kind)

@@ -3,8 +3,8 @@
     .line { stroke: #1f1b16; stroke-width: 1.5; fill: none; }
     .line-bold { stroke: #1f1b16; stroke-width: 2.3; fill: none; }
     .arc { stroke: #2b241c; stroke-width: 1.8; fill: none; }
-    .lbl { font-family: "Georgia", "Times New Roman", serif; font-size: 14px; fill: #1c1813; font-weight: bold; }
-    .lbl-sm { font-family: "Georgia", "Times New Roman", serif; font-size: 13px; fill: #2a241d; }
+    .lbl { font-family: "KriegsmarineFraktur1939", "Georgia", serif; font-size: 13.5px; fill: #1c1813; font-weight: bold; }
+    .lbl-sm { font-family: "KriegsmarineFraktur1939", "Georgia", serif; font-size: 13px; fill: #2a241d; }
     .dot { fill: #1c1813; }
   </style>
   <defs>

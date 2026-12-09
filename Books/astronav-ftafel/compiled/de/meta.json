@@ -1,0 +1,174 @@
+{
+  "bookId": "astronav-ftafel",
+  "language": "de",
+  "title": "Astronomische Navigation & F-Tafel (M.Dv. 655)",
+  "pageWidth": 1024,
+  "pageHeight": 1448,
+  "pageCount": 30,
+  "spreadCount": 15,
+  "tocPageIndex": 2,
+  "tocEntries": [
+    {
+      "chapterId": "title",
+      "label": "Titelblatt und Dienstvermerk",
+      "targetSpread": 0,
+      "uMin": 0.082,
+      "vMin": 0.7894,
+      "uMax": 0.918,
+      "vMax": 0.8273
+    },
+    {
+      "chapterId": "sextant",
+      "label": "1. Sextant C. Plath: Optik & Bedienung",
+      "targetSpread": 1,
+      "uMin": 0.082,
+      "vMin": 0.7486,
+      "uMax": 0.918,
+      "vMax": 0.7866
+    },
+    {
+      "chapterId": "filters",
+      "label": "2. Schattengläser, Blendung & Sternspreizglas",
+      "targetSpread": 2,
+      "uMin": 0.082,
+      "vMin": 0.7079,
+      "uMax": 0.918,
+      "vMax": 0.7459
+    },
+    {
+      "chapterId": "sighting",
+      "label": "3. Kimmberührung & Okularbild (Abb. 1)",
+      "targetSpread": 2,
+      "uMin": 0.082,
+      "vMin": 0.6671,
+      "uMax": 0.918,
+      "vMax": 0.7051
+    },
+    {
+      "chapterId": "solar_almanac",
+      "label": "4. Sonnenreduktion, F VIII & Rechenbeispiel",
+      "targetSpread": 3,
+      "uMin": 0.082,
+      "vMin": 0.6264,
+      "uMax": 0.918,
+      "vMax": 0.6644
+    },
+    {
+      "chapterId": "intercept",
+      "label": "5. Höhenunterschied, Versegelung & Fehlerdreieck (Abb. 2)",
+      "targetSpread": 3,
+      "uMin": 0.082,
+      "vMin": 0.5856,
+      "uMax": 0.918,
+      "vMax": 0.6236
+    },
+    {
+      "chapterId": "fviii_low",
+      "label": "6. Tafel F VIII: Höhen 3°–14° (Augeshöhe 0–14 m)",
+      "targetSpread": 4,
+      "uMin": 0.082,
+      "vMin": 0.5449,
+      "uMax": 0.918,
+      "vMax": 0.5829
+    },
+    {
+      "chapterId": "fviii_high",
+      "label": "7. Tafel F VIII: Höhen 15°–90° & Monatswerte",
+      "targetSpread": 5,
+      "uMin": 0.082,
+      "vMin": 0.5041,
+      "uMax": 0.918,
+      "vMax": 0.5421
+    },
+    {
+      "chapterId": "dip_refr",
+      "label": "8. Kimmtiefe, Refraktion & F-Tafel-Legende",
+      "targetSpread": 6,
+      "uMin": 0.082,
+      "vMin": 0.4634,
+      "uMax": 0.918,
+      "vMax": 0.5014
+    },
+    {
+      "chapterId": "starcharts",
+      "label": "9. Sternkarten für Nordatlantik 1942 (Abb. 3–4)",
+      "targetSpread": 7,
+      "uMin": 0.082,
+      "vMin": 0.4227,
+      "uMax": 0.918,
+      "vMax": 0.4606
+    },
+    {
+      "chapterId": "starcatalog",
+      "label": "10. Verzeichnis der 57 Navigationssterne (SHA, δ)",
+      "targetSpread": 8,
+      "uMin": 0.082,
+      "vMin": 0.3819,
+      "uMax": 0.918,
+      "vMax": 0.4199
+    },
+    {
+      "chapterId": "twilight_dr",
+      "label": "11. Dämmerung, Mittagsbreite, Polarstern & Strom",
+      "targetSpread": 9,
+      "uMin": 0.082,
+      "vMin": 0.3412,
+      "uMax": 0.918,
+      "vMax": 0.3791
+    },
+    {
+      "chapterId": "tafel_f0",
+      "label": "12. Tafel F-0: LHA → t_a und Δt",
+      "targetSpread": 10,
+      "uMin": 0.082,
+      "vMin": 0.3004,
+      "uMax": 0.918,
+      "vMax": 0.3384
+    },
+    {
+      "chapterId": "gha_inc",
+      "label": "13. GHA-Zuwachs und d-Beschickung",
+      "targetSpread": 10,
+      "uMin": 0.082,
+      "vMin": 0.2597,
+      "uMax": 0.918,
+      "vMax": 0.2977
+    },
+    {
+      "chapterId": "polaris",
+      "label": "14. Polarstern und Meridianhöhe",
+      "targetSpread": 11,
+      "uMin": 0.082,
+      "vMin": 0.2189,
+      "uMax": 0.918,
+      "vMax": 0.2569
+    },
+    {
+      "chapterId": "stars58",
+      "label": "15. 58 Navigationssterne in zwei Listen",
+      "targetSpread": 12,
+      "uMin": 0.082,
+      "vMin": 0.1782,
+      "uMax": 0.918,
+      "vMax": 0.2162
+    },
+    {
+      "chapterId": "manual_reduction",
+      "label": "16. Höhenrechnung mit Tafel A/B und Arbeitsblatt",
+      "targetSpread": 13,
+      "uMin": 0.082,
+      "vMin": 0.1374,
+      "uMax": 0.918,
+      "vMax": 0.1754
+    },
+    {
+      "chapterId": "ab_table",
+      "label": "17. Tafel A/B: log cosec und log sec",
+      "targetSpread": 14,
+      "uMin": 0.082,
+      "vMin": 0.0967,
+      "uMax": 0.918,
+      "vMax": 0.1347
+    }
+  ]
+}

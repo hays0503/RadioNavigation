@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Offline instrument: exports the Moon pages of the Nautisches Jahrbuch from the
+       mod's own ephemeris (AstroMath), so the printed tables and the sextant agree.
+       No Unity, game DLL or live process required. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>7.0</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="..\..\Source\Logic\AstroMath.cs" Link="AstroMath.cs" />
+    <Compile Include="..\..\Source\Logic\MoonAlmanac.cs" Link="MoonAlmanac.cs" />
+  </ItemGroup>
+</Project>

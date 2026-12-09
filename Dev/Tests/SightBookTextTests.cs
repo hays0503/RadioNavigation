@@ -42,6 +42,27 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             };
         }
 
+        [Theory]
+        [InlineData("ru")]
+        [InlineData("de")]
+        [InlineData("en")]
+        public void PrintedSolarExampleAgreesWithTheRecordedSight(string language)
+        {
+            var obs = Sun();
+            string file = Path.Combine("Books", "astronav-ftafel", "locales", language + ".json");
+            using (var page = System.Text.Json.JsonDocument.Parse(File.ReadAllText(file)))
+            {
+                var rows = page.RootElement.GetProperty("p6.ex1_rows");
+                var culture = CultureInfo.InvariantCulture;
+                Assert.EndsWith(obs.SolarFviiiArcMin.ToString("F4", culture) + "′", rows[3][1].GetString());
+                Assert.Contains(obs.HoDeg.ToString("F5", culture) + "°", rows[4][1].GetString());
+                var almanac = page.RootElement.GetProperty("p6.ex2_rows");
+                Assert.Equal("08:00 GMT", almanac[0][0].GetString());
+                Assert.StartsWith(obs.Utc.ToString("HH:mm:ss", culture), almanac[1][0].GetString());
+                Assert.Contains(Math.Abs(obs.InterceptNm).ToString("F2", culture), almanac[4][1].GetString());
+            }
+        }
+
         [Fact]
         public void SightBook_SolarExampleUsesRealCellsAndAlmanacRatherThanChatConstants()
         {
@@ -378,12 +399,12 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         }
 
         [Fact]
-        public void SightBook_MoonAndStarKeepTheirOwnCalibrationConvention()
+        public void SightBook_OnlyTheLegacySunCarriesTheSeriesCalibration()
         {
             var state = new SextantSaveSnapshot
             {
                 CalibrationMinutes = -6.47,
-                Observation1 = RunningFixCalculator.BuildObservation(Time, 30, 55, 6, CelestialBody.Moon()),
+                Observation1 = RunningFixCalculator.BuildObservation(Time, 30, 55, 6, CelestialBody.Sun()),
                 Observation2 = RunningFixCalculator.BuildObservation(Time, 30, 55, 6, CelestialBody.Star(11767, "Polaris"))
             };
             string text = SightBookText.Compose(state, null);

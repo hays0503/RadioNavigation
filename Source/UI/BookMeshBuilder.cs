@@ -104,6 +104,7 @@ namespace UBOAT.Mods.RadioNavigation
             mesh.uv = uvs;
             mesh.triangles = tris;
             mesh.RecalculateNormals();
+            mesh.RecalculateTangents(); // cover normal maps need tangent frames
             mesh.RecalculateBounds();
             return mesh;
         }
@@ -532,6 +533,7 @@ namespace UBOAT.Mods.RadioNavigation
                 mesh.triangles = t;
             }
             mesh.RecalculateNormals();
+            mesh.RecalculateTangents(); // cover normal maps need tangent frames
             mesh.RecalculateBounds();
             return mesh;
         }

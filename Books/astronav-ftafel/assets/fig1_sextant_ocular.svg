@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 540" width="860" height="540">
+  <style>
+    .ink { stroke: #1c1813; fill: none; }
+    .ink-thin { stroke: #3a3126; stroke-width: 1.1; fill: none; }
+    .ink-med { stroke: #1c1813; stroke-width: 1.8; fill: none; }
+    .ink-bold { stroke: #1c1813; stroke-width: 2.8; fill: none; }
+    .red-line { stroke: #7d1f16; stroke-width: 1.8; fill: none; }
+    .lbl { font-family: "KriegsmarineFraktur1939", "Georgia", serif; font-size: 14px; font-weight: bold; fill: #1c1813; }
+    .lbl-sm { font-family: "KriegsmarineFraktur1939", "Georgia", serif; font-size: 12.5px; fill: #2f271e; }
+    .lbl-red { font-family: "KriegsmarineFraktur1939", "Georgia", serif; font-size: 13.5px; font-weight: bold; fill: #7d1f16; }
+  </style>
+  <defs>
+    <clipPath id="oc-left"><path d="M 95,260 A 180,180 0 0,1 275,80 L 275,440 A 180,180 0 0,1 95,260 Z"/></clipPath>
+    <clipPath id="oc-right"><path d="M 275,80 A 180,180 0 0,1 275,440 Z"/></clipPath>
+    <clipPath id="inset-clip"><circle cx="675" cy="390" r="96"/></clipPath>
+    <pattern id="sea-hatch" width="14" height="7" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="3.5" x2="10" y2="3.5" stroke="#5a5042" stroke-width="0.9" opacity="0.55"/>
+    </pattern>
+    <marker id="arr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#7d1f16"/>
+    </marker>
+    <marker id="arr-k" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1c1813"/>
+    </marker>
+  </defs>
+
+  <!-- Main C. Plath Split-Field Ocular (centered at 270,260 r=185) -->
+  <!-- Left Half: Direct Horizon View -->
+  <g clip-path="url(#oc-left)">
+    <rect x="85" y="75" width="185" height="190" fill="#efe6d0"/>
+    <rect x="85" y="265" width="185" height="180" fill="#d4c7ad"/>
+    <rect x="85" y="265" width="185" height="180" fill="url(#sea-hatch)"/>
+    <!-- Sea Horizon Line -->
+    <line x1="85" y1="265" x2="270" y2="265" stroke="#1c1813" stroke-width="2.2"/>
+    <!-- Subtle wave ripples -->
+    <path d="M 105,288 Q 130,283 155,288 T 205,288 T 255,288" class="ink-thin" opacity="0.5"/>
+    <path d="M 118,318 Q 148,313 178,318 T 238,318" class="ink-thin" opacity="0.45"/>
+    <path d="M 135,355 Q 170,349 205,355 T 260,355" class="ink-thin" opacity="0.4"/>
+  </g>
+
+  <!-- Right Half: Index Mirror View (Shade Filter 1-3 tinted + Sun Lower Limb) -->
+  <g clip-path="url(#oc-right)">
+    <rect x="270" y="75" width="185" height="370" fill="#ddd2ba"/>
+    <!-- Dashed horizon extension reference -->
+    <line x1="270" y1="265" x2="455" y2="265" stroke="#7d1f16" stroke-width="1.4" stroke-dasharray="6,4"/>
+    <!-- Sun Disc brought down so LOWER LIMB kisses y=265 -->
+    <circle cx="348" cy="215" r="50" fill="#e8c878" stroke="#7d1f16" stroke-width="2.4"/>
+    <circle cx="348" cy="215" r="44" fill="none" stroke="#9e5a24" stroke-width="0.9" stroke-dasharray="3,3"/>
+    <!-- Sun centre crosshair & SD arrow -->
+    <line x1="340" y1="215" x2="356" y2="215" class="red-line"/>
+    <line x1="348" y1="207" x2="348" y2="223" class="red-line"/>
+    <!-- Vertical arrow showing Semi-Diameter SD (~16') -->
+    <line x1="408" y1="215" x2="408" y2="263" class="red-line" marker-start="url(#arr)" marker-end="url(#arr)"/>
+    <text class="lbl-red" x="415" y="244" text-anchor="start">SD</text>
+    <!-- Lower limb tangent contact highlight dot -->
+    <circle cx="348" cy="265" r="3.6" fill="#7d1f16"/>
+  </g>
+
+  <!-- Split mirror seam & brass eyecup bezel -->
+  <line x1="275" y1="80" x2="275" y2="440" stroke="#1c1813" stroke-width="2.4"/>
+  <circle cx="275" cy="260" r="180" stroke="#1c1813" stroke-width="5" fill="none"/>
+  <circle cx="275" cy="260" r="191" stroke="#2f271e" stroke-width="1.6" fill="none"/>
+  <circle cx="275" cy="260" r="187" stroke="#5a5042" stroke-width="0.8" stroke-dasharray="4,4" fill="none"/>
+
+  <!-- Left/Right field headers (cleanly separated) -->
+  <text class="lbl" style="font-size:12.5px;" x="150" y="34" text-anchor="middle">{{fig1.left_half}}</text>
+  <line x1="168" y1="42" x2="195" y2="96" class="ink-thin" marker-end="url(#arr-k)"/>
+  <text class="lbl" style="font-size:12.5px;" x="405" y="34" text-anchor="middle">{{fig1.right_half}}</text>
+  <line x1="390" y1="42" x2="362" y2="96" class="ink-thin" marker-end="url(#arr-k)"/>
+
+  <!-- Lower-limb contact callout (routed cleanly into open middle-right lane above inset) -->
+  <line x1="354" y1="265" x2="504" y2="255" class="red-line" marker-start="url(#arr)"/>
+  <text class="lbl-red" x="514" y="251" text-anchor="start">{{fig1.tangent}}</text>
+  <text class="lbl-sm" x="514" y="270" text-anchor="start">{{fig1.tangent_sub}}</text>
+
+  <!-- Horizon label on left (clear of outer bezel) -->
+  <line x1="94" y1="265" x2="24" y2="265" class="ink-med" marker-start="url(#arr-k)"/>
+  <text class="lbl" style="font-size:12.5px;" x="8" y="252" text-anchor="start">{{fig1.horizon}}</text>
+
+  <!-- Swing/rock arc hint below ocular -->
+  <path d="M 195,476 Q 275,504 355,476" class="ink-med" stroke-dasharray="5,4" marker-start="url(#arr-k)" marker-end="url(#arr-k)"/>
+  <text class="lbl-sm" x="275" y="518" text-anchor="middle">{{fig1.arc_hint}}</text>
+
+  <!-- Top-Right Optical Reduction Box -->
+  <rect x="510" y="56" width="324" height="156" fill="rgba(120,98,64,0.08)" stroke="#3a3126" stroke-width="1.5"/>
+  <text class="lbl" x="672" y="82" text-anchor="middle">{{fig1.box_title}}</text>
+  <line x1="530" y1="92" x2="814" y2="92" class="ink-thin"/>
+  <text class="lbl-sm" x="526" y="116">{{fig1.box_l1}}</text>
+  <text class="lbl-sm" x="526" y="142">{{fig1.box_l2}}</text>
+  <text class="lbl-sm" x="526" y="168">{{fig1.box_l3}}</text>
+  <text class="lbl-red" x="526" y="196">{{fig1.box_l4}}</text>
+
+  <!-- Bottom-Right Inset: Sternspreizglas Streak Lens (Key 4) -->
+  <g clip-path="url(#inset-clip)">
+    <rect x="578" y="292" width="194" height="100" fill="#2a2d34"/>
+    <rect x="578" y="392" width="194" height="96" fill="#181b21"/>
+    <!-- Night twilight horizon -->
+    <line x1="578" y1="392" x2="772" y2="392" stroke="#c8bc9e" stroke-width="1.8"/>
+    <!-- Mirror seam -->
+    <line x1="675" y1="292" x2="675" y2="488" stroke="#7a7262" stroke-width="1.2"/>
+    <!-- Stretched horizontal star streak kissing horizon on right half -->
+    <line x1="684" y1="390" x2="758" y2="390" stroke="#f6e6b4" stroke-width="4.2" stroke-linecap="round"/>
+    <line x1="696" y1="390" x2="746" y2="390" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+    <!-- Faint unstretched background stars on left -->
+    <circle cx="618" cy="340" r="2.0" fill="#e8dcc0"/>
+    <circle cx="648" cy="324" r="1.5" fill="#d4c7a8"/>
+    <circle cx="634" cy="366" r="1.4" fill="#d4c7a8"/>
+  </g>
+  <circle cx="675" cy="390" r="96" stroke="#1c1813" stroke-width="3.2" fill="none"/>
+  <circle cx="675" cy="390" r="102" stroke="#3a3126" stroke-width="1.1" fill="none"/>
+  <text class="lbl" x="675" y="510" text-anchor="middle">{{fig1.streak_title}}</text>
+  <text class="lbl-sm" x="675" y="530" text-anchor="middle">{{fig1.streak_sub}}</text>
+</svg>

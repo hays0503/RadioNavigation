@@ -31,9 +31,14 @@ namespace UBOAT.Mods.RadioNavigation
             hoveredKind = T3ControlKind.None;
             activeDragKind = T3ControlKind.None;
             hoveredBookTooltip = null;
+            isPointerOverBook = false;
+            isPointerOverNotepad = false;
             HideTooltip();
             dfHelpPanel.HideAll();
             bookActionBar.Hide();
+            notepadActionBar.Hide();
+            if (deskNotepad.IsNotNull())
+                deskNotepad.ResetToDeskImmediate();
             if (deskBook.IsNotNull())
                 deskBook.ResetToDeskImmediate();
             receiverRig?.SetCollidersEnabled(false);
@@ -67,6 +72,7 @@ namespace UBOAT.Mods.RadioNavigation
                 if (restoreSharedCamera)
                     SetCameraFov(controller, restoredFovDeg);
                 hasRestoredFov = false;
+                nearClipLease.Release();
             }
 
             CursorManager cursorManager = GetService<CursorManager>();
@@ -116,6 +122,7 @@ namespace UBOAT.Mods.RadioNavigation
             {
                 SetCameraFov(controller, restoredFovDeg);
                 hasRestoredFov = false;
+                nearClipLease.Release();
             }
 
             CursorManager cursorManager = GetService<CursorManager>();
@@ -440,11 +447,12 @@ namespace UBOAT.Mods.RadioNavigation
                 mainCam.SetMode(CameraMode.FreeFly, CameraTransitionType.Instant);
         }
 
-        private static bool IsSittingAtDfAction(PlayableCharacter character)
+        internal static bool IsSittingAtDfAction(PlayableCharacter character)
         {
             if (character == null)
                 return false;
-            return character.Action is SitAtDirectionFinderAction;
+            return character.Action is SitAtDirectionFinderAction
+                || character.Action is ReadNavigationBookAction;
         }
 
         private static void TryStopCharacterAction(PlayableCharacter character)

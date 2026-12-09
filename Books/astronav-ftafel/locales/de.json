@@ -1,0 +1,722 @@
+{
+  "lang": "de",
+  "bookTitle": "Astronomische Navigation & F-Tafel (M.Dv. 655)",
+  "cover.top": "M.Dv. Nr. 655",
+  "cover.main": "ASTRONOMISCHE\nNAVIGATION",
+  "cover.sub": "SEXTANT C. PLATH · F-TAFEL F VIII",
+  "cover.bottom": "OBERKOMMANDO DER KRIEGSMARINE",
+  "p0.stamp": "GEHEIM · KARTENTISCH ZENTRALE",
+  "p0.notice_title": "Verschlußsache des Navigationsoffiziers",
+  "p0.notice_body": "Diese Dienstvorschrift ist am Kartentisch der Zentrale griffbereit aufzubewahren. Bei drohender Feindberührung oder Aufgabe des Bootes zusammen mit Sonne-Tafeln und Schlüsselmitteln vernichten. Alle Standlinien sind mit dem Chronometer (GMT) und der Koppelnavigation abzugleichen.",
+  "p0.copy_note": "Bordexemplar · Zentrale · U-Boot-Waffe · Stand 1942",
+  "p1.doc_code": "M.Dv. Nr. 655",
+  "p1.edition": "Bordausgabe · Sextant C. Plath & F-Tafel",
+  "p1.authority": "OBERKOMMANDO DER KRIEGSMARINE",
+  "p1.title": "ASTRONAVIGATION",
+  "p1.subtitle": "SEXTANT C. PLATH · F-TAFEL F VIII · FIXSTERNE",
+  "p1.desc": "Handhabung des Marine-Sextanten C. Plath, vollständige Gesamtbeschickungstafel F VIII für den Sonnen-Unterrand (0–14 m), Höhenmethode nach Marcq St. Hilaire, Sternkarten Epoche 1942.0 sowie Strom- und Koppelbeschickung.",
+  "p1.footer": "BERLIN · REICHSDRUCKEREI · 1942",
+  "hdr.manual": "M.Dv. Nr. 655 — ASTRONAVIGATION & F-TAFEL",
+  "hdr.sextant": "ABSCHNITT I — MARINE-SEXTANT C. PLATH",
+  "hdr.filters": "ABSCHNITT II — SCHATTENGLÄSER & STERNSPREIZGLAS",
+  "hdr.sighting": "ABSCHNITT III — MESSVERFAHREN & KIMMBERÜHRUNG",
+  "hdr.solar": "ABSCHNITT IV — SONNENBESCHICKUNG & F VIII",
+  "hdr.intercept": "ABSCHNITT V — HÖHENSTANDLINIE & VERSEGELUNG",
+  "hdr.fviii": "ANLAGE I — TAFEL F VIII (SONNEN-UNTERRAND)",
+  "hdr.dip": "ANLAGE II — KIMMTIEFE, REFRAKTION & PARALLAXE",
+  "hdr.worksheet": "ANLAGE III — F-TAFEL-RECHENBLATT & LOGBUCH",
+  "hdr.starchart": "ANLAGE IV — STERNKARTEN EPOCHE 1942.0",
+  "hdr.catalog": "ANLAGE V — VERZEICHNIS DER 57 NAVIGATIONSSTERNE",
+  "hdr.twilight": "ANLAGE VI — DÄMMERUNG, MITTAGSBREITE & POLARSTERN",
+  "hdr.dr": "ANLAGE VII — KOPPELN, STRÖMUNG & BORDDIENST",
+  "toc.heading": "INHALTSVERZEICHNIS",
+  "toc.hint": "Kapitel anklicken zum Aufschlagen · Linke/Rechte Seite blättern · Esc schließt das Buch",
+  "toc.ch0": "Titelblatt und Dienstvermerk",
+  "toc.ch1": "1. Sextant C. Plath: Optik & Bedienung",
+  "toc.ch2": "2. Schattengläser, Blendung & Sternspreizglas",
+  "toc.ch3": "3. Kimmberührung & Okularbild (Abb. 1)",
+  "toc.ch4": "4. Sonnenreduktion, F VIII & Rechenbeispiel",
+  "toc.ch5": "5. Höhenunterschied, Versegelung & Fehlerdreieck (Abb. 2)",
+  "toc.ch6": "6. Tafel F VIII: Höhen 3°–14° (Augeshöhe 0–14 m)",
+  "toc.ch7": "7. Tafel F VIII: Höhen 15°–90° & Monatswerte",
+  "toc.ch8": "8. Kimmtiefe, Refraktion & F-Tafel-Legende",
+  "toc.ch9": "9. Sternkarten für Nordatlantik 1942 (Abb. 3–4)",
+  "toc.ch10": "10. Verzeichnis der 57 Navigationssterne (SHA, δ)",
+  "toc.ch11": "11. Dämmerung, Mittagsbreite, Polarstern & Strom",
+  "p3.title": "1. Sextant C. Plath",
+  "p3.s1": "Optischer Aufbau und Vorbereitung",
+  "p3.n1": "Auf der Brücke bei aufgetauchtem Boot den Sextanten mit Taste **Z** öffnen (Shift+Z schaltet Sternbildlinien ein). Das geteilte Fernrohrokular zeigt **links** stets die freie Meereskimm und **rechts** das über die Alhidade (0°–130°) eingespiegelte Gestirn.",
+  "p3.n2": "Das Gestirn **2,5 s** im Zielfenster halten, bis sein Name erscheint. Die Beobachtungszeit am **Chronometer (GMT)** ablesen: schon **4 Sekunden** Fehler entsprechen **1 Seemeile** Längenfehler am Äquator. Das Bordchronometer zeigt genaue GMT; Stand und täglicher Gang sind null.",
+  "p3.s2": "Tastenbelegung des Sextanten (1:1 Bordbetrieb)",
+  "p3.key_hdr": [
+    "Taste",
+    "Funktion",
+    "Feinabstimmung / Hinweis"
+  ],
+  "p3.key_rows": [
+    [
+      "Z / Shift+Z",
+      "Sextant öffnen / Sternbilder",
+      "Einsatz auf Brücke über Wasser"
+    ],
+    [
+      "↑ / ↓",
+      "Alhidade / Meßwinkel Hs",
+      "Shift = schnell · Strg = fein 0,1′"
+    ],
+    [
+      "← / →",
+      "Seitenausrichtung (Azimut)",
+      "Shift = schnell · Strg = fein 0,05°"
+    ],
+    [
+      "1–3 / Strg+1–3",
+      "Schattengläser rechts / links",
+      "0 = alle Schattengläser wegklappen"
+    ],
+    [
+      "4",
+      "Sternspreizglas-Linse",
+      "Zieht Sternpunkt zum horizontalen Strich"
+    ],
+    [
+      "+ / −",
+      "Fernrohr-Vergrößerung",
+      "Zoom für exakte Kimmberührung"
+    ],
+    [
+      "R",
+      "Nullstellung 0° & Mitte",
+      "Setzt Bogen und Seitentrimm zurück"
+    ],
+    [
+      "I / O",
+      "Messung speichern / Neue Serie",
+      "2 Messungen = Ort · 3 = Dreieck"
+    ],
+    [
+      "P",
+      "F-Tafel Kurzlegende",
+      "Einblendung im Sextantbetrieb"
+    ]
+  ],
+  "p3.callout": "Vor Beginn der Reihe das gewählte Gestirn auf die Kimm bringen. Solange es im Zielfeld bleibt, mit C die Indexberichtigung bestimmen. Umschalt+C setzt sie zurück.",
+  "p4.title": "2. Schattengläser & Sternspreizglas",
+  "p4.s1": "Blendschutz und Dunkeladaption",
+  "p4.n3": "Vor dem Anvisieren der Sonne stets **rechte Schattengläser (1–3)** einschwenken; bei greller Spiegelung auf der See zusätzlich **linke Kimmgläser (Strg+1–3)** verwenden. Ungeschütztes Sonnenlicht blendet das Auge sofort.",
+  "p4.n4": "In der Dämmerung schützen eingeschwenkte Filter die **Nachtadaption des Auges**. Vor einer Sternbeobachtung sämtliche Schattengläser mit Taste **0** entfernen.",
+  "p4.s2": "Sternspreizglas (Taste 4)",
+  "p4.n5": "Die zylindrische Astigmatismus-Linse (**Sternspreizglas**) dehnt den punktförmigen Fixstern zu einem feinen **waagerechten Lichtstrich**. Bei stampfendem Boot läßt sich ein waagerechter Strich wesentlich sicherer auf die Kimm legen als ein einzelner Punkt.",
+  "p4.s3": "Himmelskörper-Modelle der Bordausrüstung",
+  "p4.body_hdr": [
+    "Gestirn",
+    "Meßpunkt",
+    "Beschickung & Ephemeriden"
+  ],
+  "p4.body_rows": [
+    [
+      "Sonne",
+      "Unterrand auf Meereskimm",
+      "Bordjahrbuch (GMT) und F VIII"
+    ],
+    [
+      "Mond",
+      "Scheibenmitte (±0,1°)",
+      "Bordephemeride; das Jahrbuch hat keine Mondtafeln, daher keine Handrechnung"
+    ],
+    [
+      "57 Sterne",
+      "Sternpunkt / Lichtstrich",
+      "SHA und δ der Drucktafel für J1942.0"
+    ],
+    [
+      "Planeten",
+      "Venus, Mars, Jupiter, Saturn",
+      "Am Himmel sichtbar; nicht im Rechenfix"
+    ]
+  ],
+  "p4.callout": "Vor dem Wechsel einer älteren Sonnenreihe zur Jahrbuchrechnung benötigte Beobachtungen abschreiben. Mit O eine neue Reihe beginnen.",
+  "p5.title": "3. Meßverfahren & Okularbild",
+  "p5.n6": "Den Beobachter genau unter das Gestirn ausrichten (**← / →**) und mit der Alhidade (**↑ / ↓**) das gespiegelte Bild in der rechten Okularhälfte bis auf die Kimm herunterholen.",
+  "p5.n7": "Bei der **Sonne** den **Unterrand** ohne Spalt und ohne Eintauchen an die Kimm legen. Nach **2,5 s** Identifikation im Augenblick klarer Berührung mit Taste **I** abstoppen.",
+  "p5.n8": "Bei **Fixsternen** das **Sternspreizglas (4)** einschwenken und den Lichtstrich bündig auf die Dämmerungskimm legen. Für einen sicheren Ort **2–3 Gestirne** mit **60°–120°** Azimutdifferenz messen.",
+  "p5.fig1_caption": "Abb. 1 — Geteiltes Okular des C. Plath-Sextanten: Sonnen-Unterrand und Sternspreizglas-Strich.",
+  "fig1.left_half": "LINKE HÄLFTE (KIMM)",
+  "fig1.right_half": "RECHTE HÄLFTE (SPIEGEL)",
+  "fig1.horizon": "KIMM",
+  "fig1.tangent": "SONNEN-UNTERRAND",
+  "fig1.tangent_sub": "Hs → IB → h → F VIII → Ho Mitte",
+  "fig1.arc_hint": "Durchschwingen (←/→) und Feintrommel Strg+↑/↓ (0,1′)",
+  "fig1.box_title": "BESCHICKUNGSKETTE SONNE",
+  "fig1.box_l1": "1. Trommelablesung: Hs (Unterrand)",
+  "fig1.box_l2": "2. Indexberichtigung: h = Hs + IB / 60",
+  "fig1.box_l3": "3. Tafel F VIII: SD − R − Dip + Monat",
+  "fig1.box_l4": "4. Wahre Mittelpunkthöhe: Ho",
+  "fig1.streak_title": "STERNSPREIZGLAS (TASTE 4)",
+  "fig1.streak_sub": "Waagerechter Sternstrich auf der Kimm",
+  "p6.title": "4. Sonnenbeschickung",
+  "p6.n9": "Aus der rohen Ablesung **Hs** ergibt sich mit der Indexberichtigung **IB** (±5′) die Höhe **h = Hs + IB/60**. Tafel **F VIII** (S. 8–11) liefert die **Gesamtbeschickung** nach Höhe **h**, Augeshöhe **0–14 m** und Monat: **Ho = h + F VIII / 60**.",
+  "p6.n10": "Im Jahrbuch Datum, Jahr und vorhergehende Zeile 00/04/08/12/16/20 GMT aufsuchen. τ ist die verstrichene Zeit in Stunden. Zu GHA₀ 15° × τ addieren. Zu δ₀ kommen d × τ / 4 Bogenminuten mit dem Vorzeichen von d.",
+  "p6.n11": "Der Ortsstundenwinkel ist **LHA = GHA + λO** (für Westlänge **− λW**). Aus dem nautischen Dreieck am Koppelort **(φg, λg)** folgen Rechenhöhe **Hc (h1)**, Azimut **Az** und der Höhenunterschied **a = 60 × (Ho − Hc)** sm.",
+  "p6.ex1_title": "Geprüftes Beispiel A — Eingänge & Tafel F VIII",
+  "p6.ex1_rows": [
+    [
+      "Datum und Zeit UT (GMT)",
+      "1939-09-02 · 10:03:07 UT"
+    ],
+    [
+      "Koppelort AP (φg, λg)",
+      "55°00.0′ N · 06°12.15′ E"
+    ],
+    [
+      "Ablesung Hs / IB / Augeshöhe",
+      "39°13.4′ / 0.0′ / 5.5 m"
+    ],
+    [
+      "Tafel F VIII + September (−0.1′)",
+      "+10.7612′ − 0.1000′ = +10.6612′"
+    ],
+    [
+      "Wahre Mittelpunkthöhe Ho",
+      "39°24.0612′ (39.40102°)"
+    ]
+  ],
+  "p6.ex2_title": "Beispiel A — Jahrbuch und Höhenunterschied",
+  "p6.ex2_rows": [
+    [
+      "08:00 GMT",
+      "GHA₀ 300°01.1′ · δ₀ +8°11.1′"
+    ],
+    [
+      "10:03:07 GMT · d = −3.6′/4h",
+      "GHA 330°47.85′ · δ +8°09.253′"
+    ],
+    [
+      "Ortsstundenwinkel LHA",
+      "330°47.85′ + 6°12.15′ = 337°00.00′"
+    ],
+    [
+      "Rechenhöhe Hc & Azimut Az",
+      "Hc = 39°42.3′ · Az = 149.8°"
+    ],
+    [
+      "Höhenunterschied a = 60 × (Ho − Hc)",
+      "−18.21 sm (VOM Gestirn weg, 329.8°)"
+    ]
+  ],
+  "p6.callout": "Wichtig: Tafel F VIII enthält bereits Halbmesser SD, Kimmtiefe und Refraktion. Niemals ein zweites Mal anbringen!",
+  "p7.title": "5. Standlinie & Versegelung",
+  "p7.n12": "Vom Koppelort **AP (φg, λg)** das Azimut **Az** absetzen. Bei **a > 0 (Ho > Hc)** wird **zum Gestirn hin**, bei **a < 0 (Ho < Hc)** **vom Gestirn weg** abgetragen. Die Senkrechte (Az ± 90°) ist die **Höhenstandlinie (LOP)**.",
+  "p7.n13": "Fährt das Boot zwischen zwei Messungen mit Kurs **K** und Fahrt **V**, wird die erste Standlinie um den Versegelungsvektor **V × Δt** verschoben. Drei Standlinien bilden ein **Fehlerdreieck (Cocked Hat)**, dessen Schwerpunkt als **FIX** ausgegeben wird.",
+  "p7.fig2_caption": "Abb. 2 — Methode Marcq St. Hilaire: Abtragen von ±a, Versegelung LOP 1→1′ und Fehlerdreieck.",
+  "p7.footnote": "Jede gültige Messung (I) schreibt automatisch die vollständigen Rechenkarten in sight-book.txt; Taste O startet eine neue Serie.",
+  "fig2.left_title": "HÖHENSTANDLINIE (MARCQ ST. HILAIRE)",
+  "fig2.right_title": "VERSEGELUNG & FEHLERDREIECK (3 LOP)",
+  "fig2.to_body": "Richtung zum Gestirn (Az)",
+  "fig2.lop_toward": "Standlinie (Az ± 90°)",
+  "fig2.advect": "Versegelung (K, V × Δt)",
+  "fig2.cocked_hat": "Schwerpunkt FIX",
+  "fig2.geom_title": "SCHNITTWINKEL DER STANDLINIEN θ",
+  "fig2.geom_good": "θ > 30° — gut (optimal 60°–120°)",
+  "fig2.geom_weak": "15°–30° — mäßig · < 15° — unsicher",
+  "p8.title": "F VIII — SONNEN-UNTERRAND (3°–14°)",
+  "p8.sub": "Gesamtbeschickung (SD − R − Dip) in Bogenminuten · Augeshöhe 0–7 m",
+  "p9.title": "F VIII — SONNEN-UNTERRAND (3°–14°)",
+  "p9.sub": "Gesamtbeschickung (SD − R − Dip) in Bogenminuten · Augeshöhe 8–14 m",
+  "p10.title": "F VIII — SONNEN-UNTERRAND (15°–90°)",
+  "p10.sub": "Gesamtbeschickung in Bogenminuten · Augeshöhe 0–7 m & Monatszuschlag",
+  "p11.title": "F VIII — SONNEN-UNTERRAND (15°–90°)",
+  "p11.sub": "Gesamtbeschickung in Bogenminuten · Augeshöhe 8–14 m",
+  "p11.interp_note": "Bilineare Interpolation (1:1 wie im Bordprogramm):\n1. Mit Gewicht w = Augeshöhe − floor(Augeshöhe) erst c₀ (untere Zeile) und c₁ (obere Zeile) bilden.\n2. Mit Höhengewicht v = (h − h₀) / (h₁ − h₀) Grundwert b = c₀ + v × (c₁ − c₀) berechnen.\n3. Monatswert m (S. 10) addieren: F VIII = b + m. Wahre Höhe Ho = h + F VIII / 60.\nAußerhalb h = 3°–90° oder Augeshöhe 0–14 m wird die Unterrand-Messung abgewiesen.",
+  "fviii.col_h": "Höhe h",
+  "fviii.col_eye": "Augeshöhe über der Meeresoberfläche (Meter)",
+  "fviii.month_title": "Monatsberichtigung (Bogenminuten, mit Vorzeichen zur Grundtafel F VIII addieren)",
+  "fviii.months": [
+    "Jan",
+    "Feb",
+    "Mär",
+    "Apr",
+    "Mai",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Okt",
+    "Nov",
+    "Dez"
+  ],
+  "p12.title": "Kimmtiefe und Refraktion",
+  "dip.s1": "Kimmtiefe (Dip = −1.76′ × √e)",
+  "dip.hdr": [
+    "Auge (m)",
+    "Dip (′)",
+    "Kimmdist. (sm)",
+    "Beobachtungsstand"
+  ],
+  "dip.posts": {
+    "2": "Oberdeck",
+    "4": "Brücke Typ II",
+    "5": "Turm Typ VII (unten)",
+    "6": "Brücke Typ VII / IX",
+    "8": "Hohe Brücke / Seegang",
+    "10": "Aufbau",
+    "12": "Sehrohr / Hoher Freibord",
+    "14": "Obergrenze Tafel F VIII"
+  },
+  "dip.s2": "Astronomische Refraktion nach Bennett (R = −1′ / tan(h + 7.31/(h+4.4)))",
+  "dip.rhdr": [
+    "Höhe h",
+    "Refraktion R",
+    "Höhe h",
+    "Refraktion R"
+  ],
+  "dip.s3": "Sonnenhalbmesser und Mondparallaxe",
+  "dip.extra_hdr": [
+    "Berichtigung",
+    "Größenordnung",
+    "Verhalten im Bordmodell"
+  ],
+  "dip.extra_rows": [
+    [
+      "Sonnenhalbmesser SD",
+      "+15.8′ (Jul) … +16.3′ (Jan)",
+      "Bereits in F VIII enthalten (nicht doppelt!)"
+    ],
+    [
+      "Mond-Horizontalparallaxe",
+      "+54′ … +61′ (P = HP × cos h)",
+      "Topozentrisch im Mondort berücksichtigt"
+    ],
+    [
+      "Indexberichtigung IB",
+      "±5.0′ (Schritt 0.1′)",
+      "Einmalig anbringen: h = Hs + IB / 60"
+    ]
+  ],
+  "p13.title": "F-Tafel-Rechenblatt & Logbuch",
+  "p13.s1": "Legende der Rechenfelder der F-Tafel",
+  "p13.fld_hdr": [
+    "Feld",
+    "Bezeichnung",
+    "Bedeutung"
+  ],
+  "p13.fld_rows": [
+    [
+      "γ",
+      "GHA Widderpunkt",
+      "Greenwich-Sternzeitwinkel"
+    ],
+    [
+      "SHA",
+      "Sternstundenwinkel",
+      "Abstand westlich des Widderpunkts (360° − RA)"
+    ],
+    [
+      "GHA",
+      "Greenwich-Stundenwinkel",
+      "Winkel des Gestirns westlich von Greenwich"
+    ],
+    [
+      "λg",
+      "Koppellänge",
+      "Geographische Länge des Rechenorts AP"
+    ],
+    [
+      "LHA",
+      "Ortsstundenwinkel",
+      "Stundenwinkel am Ort; W/O = West/Ost"
+    ],
+    [
+      "δ",
+      "Deklination",
+      "Himmelsbreite des Gestirns (+N / −S)"
+    ],
+    [
+      "hb / Ho",
+      "Beobachtete Höhe",
+      "Beschickte wahre Höhe des Gestirns"
+    ],
+    [
+      "h1 / Hc",
+      "Berechnete Höhe",
+      "Sollhöhe am Rechenort AP (φg, λg)"
+    ],
+    [
+      "Az",
+      "Rechtweisendes Azimut",
+      "Peilung zum Gestirn (0° N · 90° O · 180° S)"
+    ],
+    [
+      "a",
+      "Höhenunterschied",
+      "Abstand der Standlinie in sm (+ hin, − weg)"
+    ],
+    [
+      "FIX / Δ",
+      "Astronomischer Ort",
+      "Standlinienschnitt & Selbstkontrolle Δ"
+    ]
+  ],
+  "p13.s2": "Automatisches Rechenbuch sight-book.txt",
+  "p13.n14": "Mit I die gültige Beobachtung festhalten. In sight-book.txt lassen sich F-VIII-Felder, Jahrbuchzeit und Versegelung der Standlinien nachprüfen.",
+  "p13.n15": "Zuerst Hc, Az und die Standlinie mit S. 26–27 bestimmen. Anschließend im Beobachtungsbuch nach GMT und Gestirn vergleichen.",
+  "p13.callout": "Für Sterne und Mond entfällt F VIII, Kimmtiefe und Strahlenbrechung werden nicht angebracht: **Ho = Hs + IB/60**. So rechnet die Bordauswertung; für den Vergleich mit dem Beobachtungsbuch nur die Indexberichtigung anbringen.",
+  "p14.title": "Sternkarte — Nordhimmel",
+  "p14.fig3_caption": "Abb. 3 — Zirkumpolarhimmel Epoche 1942.0 (δ ≥ +18°). Rote Kreise = 57 Navigationssterne.",
+  "p14.callout": "Auffinden des Polarsterns: Die Hinterräder des Großen Wagens (Merak → Dubhe) um das Fünffache verlängern — man trifft unmittelbar auf Polaris.",
+  "fig3.rim_note": "Äußere Teilung — Sternstundenwinkel SHA (360° − RA), Epoche J1942.0",
+  "p15.title": "Sternkarte — Nordatlantik",
+  "p15.fig4_caption": "Abb. 4 — Äquatorgürtel (δ −38°…+54°). Gestrichelte Linie = Ekliptik (Sonnen- & Planetenbahn).",
+  "p15.s1": "Bewährte Sterndreiecke nach Jahreszeit",
+  "p15.tri_hdr": [
+    "Jahreszeit",
+    "Leitsternbilder",
+    "Beste Sterne für 3-LOP-Ortung"
+  ],
+  "p15.tri_rows": [
+    [
+      "Winter",
+      "Orion · Großer Hund · Fuhrmann",
+      "Sirius · Rigel · Beteigeuze · Capella · Aldebaran"
+    ],
+    [
+      "Frühling",
+      "Löwe · Bärenhüter · Großer Bär",
+      "Arktur · Regulus · Spica · Dubhe · Alkaid"
+    ],
+    [
+      "Sommer",
+      "Sommerdreieck · Skorpion",
+      "Wega · Deneb · Atair · Antares · Arktur"
+    ],
+    [
+      "Herbst",
+      "Pegasus · Kassiopeia · Südl. Fisch",
+      "Fomalhaut · Markab · Alpheratz · Schedar · Mirfak"
+    ]
+  ],
+  "p15.footnote": "S. 16–17 führen 57 Navigationssterne nach SHA auf. Die gesonderte Liste mit 58 Sternen auf S. 24–25 dient zur Wahl oberer Kulminationen. Beide Listen geben Koordinaten für J1942.0.",
+  "fig4.axis_top": "ÄQUATORPROJEKTION · BLICK NACH SÜDEN · EPOCHE J1942.0",
+  "fig4.axis_bot": "Sternstundenwinkel SHA (Grad)",
+  "p16.title": "Navigationssterne (1–29)",
+  "p16.sub": "Epoche J1942.0 · 1:1 Bordkatalog · Geordnet nach SHA",
+  "p17.title": "Navigationssterne (30–57)",
+  "p17.sub": "Epoche J1942.0 · 1:1 Bordkatalog · Geordnet nach SHA",
+  "cat.hdr": [
+    "Nr.",
+    "Sternname",
+    "SHA (1942)",
+    "Deklination δ",
+    "Größe m",
+    "HIP"
+  ],
+  "p18.title": "Dämmerung, Mittag & Polaris",
+  "p18.s1": "Nautische Dämmerung — Bestzeit für Fixsterne",
+  "p18.n16": "Sternbeobachtungen gelingen am besten in der **nautischen Dämmerung** (Sonnentiefe **−6°…−12°** unter der Kimm): die hellen Navigationssterne sind klar sichtbar, während die Kimm noch scharf absticht.",
+  "p18.twi_hdr": [
+    "Breite",
+    "Winter (Dez)",
+    "Äquinokt. (Mär/Sep)",
+    "Sommer (Jun)"
+  ],
+  "p18.twi_rows": [
+    [
+      "35° N",
+      "30 min",
+      "28 min",
+      "33 min"
+    ],
+    [
+      "45° N",
+      "36 min",
+      "32 min",
+      "44 min"
+    ],
+    [
+      "55° N",
+      "46 min",
+      "39 min",
+      "Weiße Nächte (Sonne > −12°)"
+    ],
+    [
+      "60° N",
+      "56 min",
+      "45 min",
+      "Polare Dämmerung"
+    ]
+  ],
+  "p18.s2": "Mittagsbreite (Kulmination) & Polarsternbreite",
+  "p18.n17": "**Mittagsbreite (Noon Sight)**: Im Augenblick der größten Sonnenhöhe **Ho_max** (wahrer Mittag, Az = 180° S im Nordatlantik) gilt unabhängig vom Chronometer: **φ = (90° − Ho_max) + δ**.",
+  "p18.n18": "**Polarsternbreite (Polaris)**: Deklination J1942.0 **+88°59,3′** (Polabstand **p = 60,7′**). Näherung: **φ ≈ Ho − 60,7′ × cos(LHA_Polaris)**; grob entspricht die Höhe der Breite auf ±1°. Genau nach Anlage X.",
+  "p18.callout": "Praxistipp: Abends zuerst Sterne im Osten messen (dort dunkelt es zuerst), morgens zuletzt Sterne im Westen (dort bleibt die Kimm länger sichtbar).",
+  "p19.title": "Koppeln, Strömung & Wachdienst",
+  "p19.s1": "Koppelnavigation (DR) und Stromversetzung",
+  "p19.n19": "Im freien Atlantik versetzen **Meeresströmungen** (Atlas ORA-20C 1939–1945) und Windabdrift das Boot fortlaufend. Bei einer Sonnen-Versegelung über 2–4 Stunden stets Fahrt und Stromversetzung gemeinsam berücksichtigen.",
+  "p19.sdt_hdr": [
+    "Fahrt",
+    "15 min",
+    "30 min",
+    "1 Std",
+    "2 Std",
+    "4 Std"
+  ],
+  "p19.sdt_rows": [
+    [
+      "4 kn",
+      "1.0 sm",
+      "2.0 sm",
+      "4.0 sm",
+      "8.0 sm",
+      "16.0 sm"
+    ],
+    [
+      "8 kn",
+      "2.0 sm",
+      "4.0 sm",
+      "8.0 sm",
+      "16.0 sm",
+      "32.0 sm"
+    ],
+    [
+      "12 kn",
+      "3.0 sm",
+      "6.0 sm",
+      "12.0 sm",
+      "24.0 sm",
+      "48.0 sm"
+    ],
+    [
+      "16 kn",
+      "4.0 sm",
+      "8.0 sm",
+      "16.0 sm",
+      "32.0 sm",
+      "64.0 sm"
+    ]
+  ],
+  "p19.s2": "Hauptströmungen im Nordatlantik (Richtwerte)",
+  "p19.cur_hdr": [
+    "Strömung",
+    "Richtung",
+    "Stärke",
+    "Seegebiet"
+  ],
+  "p19.cur_rows": [
+    [
+      "Golfstrom",
+      "NO (045°–065°)",
+      "1.5–3.0 kn",
+      "Westatlantik"
+    ],
+    [
+      "Nordatlantikstrom",
+      "ONO (055°–080°)",
+      "0.5–1.2 kn",
+      "Zentralatlantik → Brit. Inseln"
+    ],
+    [
+      "Kanarenstrom",
+      "SSW (195°–215°)",
+      "0.5–1.0 kn",
+      "Portugal → Azoren / Afrika"
+    ],
+    [
+      "Ostgrönlandstrom",
+      "SW (210°–230°)",
+      "0.8–1.5 kn",
+      "Dänemarkstraße → Island"
+    ]
+  ],
+  "p19.s3": "Tagesablauf der Astronavigation auf Feindfahrt",
+  "p19.n20": "**Morgendämmerung** — 3 Sterne → **Vormittag (09–10 h)** — 1. Sonnenstandlinie → **Mittag** — Mittagsbreite → **Nachmittag (14–15 h)** — Sonnen-Versegelung → **Abenddämmerung** — 3 Sterne → **Nacht** — Kontrolle mit **Elektra-Sonne** (M.Dv. Nr. 906).",
+  "p19.footnote": "Alle Tabellen (F VIII, 57 Sterne 1942.0, Sextantsteuerung) stimmen 1:1 mit dem Rechenkern von RadioNavigation überein.",
+  "toc.ch12": "12. Tafel F-0: LHA → t_a und Δt",
+  "toc.ch13": "13. GHA-Zuwachs und d-Beschickung",
+  "toc.ch14": "14. Polarstern und Meridianhöhe",
+  "toc.ch15": "15. 58 Navigationssterne in zwei Listen",
+  "hdr.f0": "ANLAGE VIII — TAFEL F-0",
+  "hdr.inc": "ANLAGE IX — GHA-ZUWACHS & d-BESCHICKUNG",
+  "hdr.polaris": "ANLAGE X — POLARSTERNBREITE",
+  "hdr.stars58": "ANLAGE XI — NAVIGATIONSSTERNE",
+  "p20.title": "Tafel F-0 · Ortsstundenwinkel → t_a",
+  "p20.sub": "Eingang in die F-Tafel · I/IV: 0–90° und 270–360° · II/III: 90–270° · Δt: Bogen ↔ Zeit",
+  "f0.rule": "t_a = LHA / 15 für LHA ≤ 180° (Gestirn westlich des Meridians), (360° − LHA) / 15 für LHA > 180° (östlich). Ganze Grade aus der linken Tafel, Bogenminuten über die Spalte Δt: 1 s = 0,25′, 4 s = 1′, 1 min = 15′.",
+  "p21.title": "GHA-Zuwachs und d-Beschickung",
+  "p21.sub": "GHA = GHA₀ + ΔGHA · δ [°] = δ₀ [°] + d [′] × τ [h] / 240",
+  "inc.hr": "Stunden",
+  "inc.gha": "GHA-Zuwachs",
+  "inc.sun": "Sonne",
+  "inc.d_hr": "d-Beschickung für Stunden",
+  "inc.ms": "Min",
+  "inc.d_min": "d-Beschickung für Minuten",
+  "inc.note": "GHA = GHA₀ (Jahrbuch) + Zuwachs für volle Stunden + Zuwachs für Minuten. Vorzeichen von d nach dem Gang der Deklination im Jahrbuch.",
+  "p22.title": "Beschickung Δh der Polarsternhöhe",
+  "p22.sub": "φ = Ho − Δh (LHA I/IV) · φ = Ho + Δh (LHA II/III) · p = 60,7′ · J1942.0",
+  "p23.title": "Minuten des LHA und Meridianhöhe",
+  "pol.n1": "Ganze Grade des LHA Polaris (LHA γ + SHA Polaris) gehen in die Haupttafel. Für die Minuten Tafeldifferenz (Kopfzeile) und LHA-Minuten (linke Spalte) kreuzen: der Wert wird **abgezogen**, solange Δh gegen 90°/270° abnimmt, und **addiert**, solange es zunimmt.",
+  "pol.col_m": "LHA-Min",
+  "pol.col_inc": "Tafeldifferenz Δh je 1°",
+  "pol.ex_title": "Beispiel: Breite aus Polarsternhöhe",
+  "pol.ex_rows": [
+    [
+      "Ho (beschickte Höhe)",
+      "52°17,4′"
+    ],
+    [
+      "LHA Polaris = LHA γ + SHA",
+      "47°35′ (Quadrant I)"
+    ],
+    [
+      "Δh aus Tafel für 47°",
+      "41,4′"
+    ],
+    [
+      "Differenz bis 48° (40,6′)",
+      "0,8′"
+    ],
+    [
+      "Beschickung für 35′",
+      "−0,5′"
+    ],
+    [
+      "Δh = 41,4′ − 0,5′, Vorzeichen (−)",
+      "40,9′"
+    ],
+    [
+      "φ = Ho − Δh",
+      "51°36,5′ N"
+    ]
+  ],
+  "pol.culm_title": "Breite aus der Meridianhöhe",
+  "pol.n2": "In der oberen Kulmination steht der Stern genau in S (A = 180°) oder N (A = 0°); die Breite folgt ohne F-Tafel. Die günstigen Breitenzonen stehen in den Listen der 58 Sterne.",
+  "pol.culm_hdr": [
+    "Kulmination",
+    "Formel",
+    "Beispiel (J1942.0)"
+  ],
+  "pol.culm_rows": [
+    [
+      "nach S, A = 180°",
+      "φ = δ + 90° − h",
+      "Vega δ +38°43,7′, h 75°26,0′ → φ 53°17,7′ N"
+    ],
+    [
+      "nach N, A = 0°",
+      "φ = δ − 90° + h",
+      "Kochab δ +74°23,6′, h 55°36,4′ → φ 40°00,0′ N"
+    ],
+    [
+      "Polarstern",
+      "φ = Ho ∓ Δh",
+      "nach Tafel Δh und obigem Beispiel"
+    ]
+  ],
+  "pol.callout": "Die Tafel gilt für den Sternhimmel dieses Handbuchs: Polabstand des Polarsterns **p = 60,7′** für J1942.0 (1939: 61,6′, 1945: 59,8′).",
+  "p24.title": "Navigationssterne · Liste 1",
+  "p24.sub": "21 Hauptsterne · δ und SHA für J1942.0 · Breitenzonen der oberen Kulmination",
+  "p25.title": "Navigationssterne · Liste 2",
+  "p25.sub": "37 Ergänzungssterne · δ und SHA für J1942.0 · Breitenzonen der oberen Kulmination",
+  "cat58.hdr": [
+    "Nr.",
+    "Stern",
+    "δ",
+    "SHA",
+    "m",
+    "φ bei A = 180°",
+    "φ bei A = 0°"
+  ],
+  "cat58.note": "Breitenzonen: die obere Kulmination ist mit dem Sextanten messbar (h ≈ 0…75°) bei Kulmination nach S (A = 180°, φ = δ + 90° − h) oder nach N (A = 0°, φ = δ − 90° + h). Der Pfeil zeigt die Fortsetzung der Zone; N/S — bis zum Pol; X — keine Kulmination beobachtbar.",
+  "toc.manual": "16. Höhenrechnung mit Tafel A/B und Arbeitsblatt",
+  "manual.title": "Höhe und Azimut mit Tafel A/B",
+  "manual.input": "Breite φ und Länge λ des Koppelorts zur Beobachtungszeit nehmen. **LHA = GHA + λE (− λW)** auf 0–360° bringen; für Sterne GHA = GHA γ + SHA. Stundenwinkel **t = LHA**, wenn LHA ≤ 180° (Gestirn im W), sonst **t = 360° − LHA** (im E).",
+  "manual.height": "Mit Tafel A/B (S. 28–29) **A(t) + B(δ) = A(R)** bilden und R aufsuchen. Dann ergibt **A(δ) − B(R) = A(K)** den Winkel K, gleichnamig mit der Abweichung; bei t > 90° 180° − K nehmen. Sind K und φ gleichnamig, gilt **K ~ φ = |K − φ|**, sonst K + φ. Höhe: **B(R) + B(K ~ φ) = A(Hc)**.",
+  "manual.az": "Azimutwinkel: **A(R) − B(Hc) = A(Z)**. Ist K gleichnamig mit φ und größer als φ, Z beibehalten, sonst **180° − Z** nehmen. Z zählt vom erhöhten Pol: auf Nordbreite Az = Z bei t östlich und 360° − Z bei t westlich; auf Südbreite Az = 180° − Z (E) oder 180° + Z (W).",
+  "manual.plot": "Ist **A(K) kleiner als 300** (K > 84°), ändert sich A kaum und das Ergebnis ist unsicher: ein anderes Gestirn wählen oder die Messung eine halbe Stunde später wiederholen. Der Höhenunterschied **a = Ho − Hc** in Bogenminuten ergibt Seemeilen; Auftragung wie auf S. 7.",
+  "manual.check": "Beispiel A, S. 6, mit Tafel A/B",
+  "blank.title": "Arbeitsblatt für eine Beobachtung",
+  "blank.note": "Das Blatt auf Papier übertragen. Die ersten drei Zeilen bei Kimmberührung ausfüllen. Erst nach der eigenen Auswertung mit dem Beobachtungsbuch vergleichen.",
+  "blank.check": "Für die nächste Beobachtung ein neues Blatt verwenden. Die erste Standlinie um die zurückgelegte Strecke versegeln. Die Bezugszeit des Schnittpunkts eintragen.",
+  "manual.rows": [
+    [
+      "t = 360° − LHA (östlich) · δ · φ",
+      "23°00,0′ E · 8°09,3′ N · 55°00,0′ N"
+    ],
+    [
+      "A(t) + B(δ) = A(R)",
+      "40812 + 442 = 41254 → R = 22°45,2′"
+    ],
+    [
+      "A(δ) − B(R) = A(K)",
+      "84817 − 3519 = 81298 → K = 8°50,9′ N"
+    ],
+    [
+      "K ~ φ (gleichnamig)",
+      "55°00,0′ − 8°50,9′ = 46°09,1′"
+    ],
+    [
+      "B(R) + B(K ~ φ) = A(Hc)",
+      "3519 + 15942 = 19461 → Hc = 39°42,3′"
+    ],
+    [
+      "A(R) − B(Hc) = A(Z)",
+      "41254 − 11388 = 29866 → Z = 30°10,9′"
+    ],
+    [
+      "K < φ → 180° − Z, nach E",
+      "Az = 149,8°"
+    ],
+    [
+      "a = Ho − Hc",
+      "39°24,1′ − 39°42,3′ = −18,2 sm (VOM Gestirn weg)"
+    ]
+  ],
+  "blank.cols": [
+    "Eintragen",
+    "Wert"
+  ],
+  "blank.rows": [
+    [
+      "Datum, GMT, Gestirn",
+      "________________________"
+    ],
+    [
+      "Koppelbreite φ, Länge λ",
+      "________________________"
+    ],
+    [
+      "Hs, Augeshöhe, Indexberichtigung",
+      "________________________"
+    ],
+    [
+      "h, F VIII (Sonne), Ho",
+      "________________________"
+    ],
+    [
+      "Zeilenzeit GMT, GHA₀, δ₀, d, τ",
+      "________________________"
+    ],
+    [
+      "GHA, δ, LHA",
+      "________________________"
+    ],
+    [
+      "t, A(t), B(δ) → R; A(δ), B(R) → K",
+      "________________________"
+    ],
+    [
+      "K ~ φ, Hc, Z, Az, a",
+      "________________________"
+    ],
+    [
+      "Kurs, Fahrt, Fahrzeit",
+      "________________________"
+    ]
+  ],
+  "toc.ab": "17. Tafel A/B: log cosec und log sec",
+  "hdr.ab": "ANHANG XII — TAFEL A/B (HÖHE UND AZIMUT)",
+  "ab.title": "Tafel A/B · 0°–44°50′",
+  "ab.title2": "Tafel A/B · 45°–90°",
+  "ab.sub": "A = 100 000 · log cosec x · B = 100 000 · log sec x · Spalten alle 10′",
+  "ab.note": "Eingang mit Winkel: Gradzeile und nächste Minutenspalten aufsuchen, dazwischen linear einschalten. Eingang mit Tafelwert: die beiden benachbarten A-Werte suchen, zwischen denen er liegt, und den Winkel einschalten. Rechengang auf S. 26.",
+  "ab.note2": "Nahe 90° sind die A-Werte fast gleich, ein Winkel aus A(K) < 300 ist daher ungenau. B ist bei 90° unendlich (—). Beispiel A, S. 26: A(23°00′) = 40812, B(8°09,3′) = 442."
+}

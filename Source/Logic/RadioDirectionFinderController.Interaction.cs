@@ -14,14 +14,14 @@ namespace UBOAT.Mods.RadioNavigation
     {
         private void UpdateLookMode()
         {
-            if (IsBookFocused())
+            if (IsBookFocused() || IsNotepadFocused())
             {
                 if (rmbLooking)
                 {
                     rmbLooking = false;
-                    GetService<CursorManager>()?.AddCursorVisibilityFlag(this);
+                    AddCursorVisibilitySafe(GetService<CursorManager>());
                 }
-                UpdateBookRmbDrag();
+                UpdateFocusedItemRmbDrag();
                 return;
             }
 
@@ -46,7 +46,7 @@ namespace UBOAT.Mods.RadioNavigation
             }
         }
 
-        private void UpdateBookRmbDrag()
+        private void UpdateFocusedItemRmbDrag()
         {
             Vector3 mouse = Input.mousePosition;
             if (Input.GetMouseButtonDown(1))
@@ -56,15 +56,37 @@ namespace UBOAT.Mods.RadioNavigation
             {
                 float dx, dy;
                 if (bookRmbDrag.Move(mouse.x, mouse.y, out dx, out dy))
-                {
-                    deskBook.PanInHands(dx, dy, Screen.height, currentFovDeg);
-                    deskBook.ClearHoverHighlight();
-                }
+                    ApplyFocusedItemPan(dx, dy);
                 return;
             }
 
             bool quickClick;
             if (bookRmbDrag.End(out quickClick) && quickClick)
+                PutDownFocusedItem();
+        }
+
+        private void ApplyFocusedItemPan(float dx, float dy)
+        {
+            if (IsNotepadFocused())
+            {
+                deskNotepad.PanInHands(dx, dy, Screen.height, currentFovDeg);
+                return;
+            }
+            if (deskBook.IsNotNull())
+            {
+                deskBook.PanInHands(dx, dy, Screen.height, currentFovDeg);
+                deskBook.ClearHoverHighlight();
+            }
+        }
+
+        private void PutDownFocusedItem()
+        {
+            if (IsNotepadFocused())
+            {
+                deskNotepad.RequestPutDown();
+                return;
+            }
+            if (deskBook.IsNotNull())
                 deskBook.RequestClose();
         }
 
@@ -90,11 +112,13 @@ namespace UBOAT.Mods.RadioNavigation
             CursorManager cursorManager = GetService<CursorManager>();
             hoveredBookTooltip = null;
             isPointerOverBook = false;
+            isPointerOverNotepad = false;
+            hoveredLamp = null;
             if (controller.IsFullInterfaceVisible || receiverRig == null)
             {
                 hoveredKind = T3ControlKind.None;
                 activeDragKind = T3ControlKind.None;
-                cursorManager?.SetDefaultCursor();
+                SetCursorDefaultSafe(cursorManager);
                 return;
             }
 
@@ -109,49 +133,88 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
 
             Ray ray = cam.ScreenPointToRay(Input.mousePosition);
-            if (TryHandleBookInteraction(ray, cursorManager))
+            if (TryHandleDeskOverlays(cursorManager))
+                return;
+            if (TryHandleFocusedBookModal(ray, cursorManager))
+                return;
+            if (TryHandleFocusedNotepadModal(ray, cursorManager))
                 return;
 
-            if (!TryPickControlHit(ray, out hoveredKind))
-            {
-                hoveredKind = T3ControlKind.None;
-                cursorManager?.SetDefaultCursor();
-                return;
-            }
-
-            int hoveredTube = T3PLLa38ControlMath.GetTubeIndex(hoveredKind);
-            if (hoveredTube >= 0 && !receiverRig.IsTubeFaulty(hoveredTube))
-                cursorManager?.SetDefaultCursor();
-            else
-                cursorManager?.SetHoverCursor();
-
-            ProcessHoveredInput();
+            HandleNearestDeskOrControlHit(ray, cursorManager);
         }
 
-        private bool TryHandleBookInteraction(Ray ray, CursorManager cursorManager)
+        private bool TryHandleDeskOverlays(CursorManager cursorManager)
         {
-            if (!deskBook.IsNotNull())
-                return false;
-
-            if (bookRmbDrag.IsHeld)
+            if ((IsBookFocused() || IsNotepadFocused()) && bookRmbDrag.IsHeld)
             {
                 hoveredKind = T3ControlKind.None;
                 hoveredBookTooltip = null;
-                deskBook.ClearHoverHighlight();
-                cursorManager?.SetHoverCursor();
+                if (deskBook.IsNotNull())
+                    deskBook.ClearHoverHighlight();
+                SetCursorHoverSafe(cursorManager);
                 return true;
             }
 
-            string barTip;
-            if (bookActionBar.TryHandlePointer(deskBook, Input.mousePosition, Input.GetMouseButtonDown(0), out barTip))
+            bool click = Input.GetMouseButtonDown(0);
+            string tip;
+
+            // Dispatch screen-space overlays strictly by canvas sortingOrder (notepad 10019 > book 10018).
+            if (deskNotepad.IsNotNull() && !IsBookFocused()
+                && notepadActionBar.TryHandlePointer(deskNotepad, Input.mousePosition, click, ResolveCurrentLanguage(), out tip))
+            {
+                isPointerOverNotepad = true;
+                hoveredKind = T3ControlKind.None;
+                hoveredBookTooltip = tip;
+                if (deskBook.IsNotNull())
+                    deskBook.ClearHoverHighlight();
+                SetCursorHoverSafe(cursorManager);
+                return true;
+            }
+
+            if (deskBook.IsNotNull() && !IsNotepadFocused()
+                && bookActionBar.TryHandlePointer(deskBook, Input.mousePosition, click, out tip))
             {
                 isPointerOverBook = true;
                 hoveredKind = T3ControlKind.None;
-                hoveredBookTooltip = barTip;
+                hoveredBookTooltip = tip;
                 deskBook.ClearHoverHighlight();
-                cursorManager?.SetHoverCursor();
+                SetCursorHoverSafe(cursorManager);
                 return true;
             }
+
+            return false;
+        }
+
+        private bool TryHandleFocusedNotepadModal(Ray ray, CursorManager cursorManager)
+        {
+            if (!IsNotepadFocused())
+                return false;
+
+            if (deskBook.IsNotNull())
+                deskBook.ClearHoverHighlight();
+
+            string padTip;
+            float unusedDist;
+            if (deskNotepad.TryHover(ray, ResolveCurrentLanguage(), out padTip, out unusedDist))
+            {
+                isPointerOverNotepad = true;
+                hoveredKind = T3ControlKind.None;
+                hoveredBookTooltip = padTip;
+                SetCursorHoverSafe(cursorManager);
+                return true;
+            }
+
+            hoveredKind = T3ControlKind.None;
+            SetCursorDefaultSafe(cursorManager);
+            if (Input.GetMouseButtonDown(0))
+                deskNotepad.RequestPutDown();
+            return true;
+        }
+
+        private bool TryHandleFocusedBookModal(Ray ray, CursorManager cursorManager)
+        {
+            if (!deskBook.IsNotNull() || !deskBook.IsReadingOrTransitioning)
+                return false;
 
             string bookTip;
             if (deskBook.TryHover(ray, out bookTip))
@@ -159,20 +222,149 @@ namespace UBOAT.Mods.RadioNavigation
                 isPointerOverBook = true;
                 hoveredKind = T3ControlKind.None;
                 hoveredBookTooltip = bookTip;
-                cursorManager?.SetHoverCursor();
+                SetCursorHoverSafe(cursorManager);
                 if (Input.GetMouseButtonDown(0))
                     deskBook.TryClick(ray);
                 return true;
             }
 
-            if (!deskBook.IsReadingOrTransitioning)
-                return false;
-
             hoveredKind = T3ControlKind.None;
-            cursorManager?.SetDefaultCursor();
+            SetCursorDefaultSafe(cursorManager);
             if (Input.GetMouseButtonDown(0))
                 deskBook.RequestClose();
             return true;
+        }
+
+        private void HandleNearestDeskOrControlHit(Ray ray, CursorManager cursorManager)
+        {
+            float bookDist = float.MaxValue;
+            bool hitBook = deskBook.IsNotNull() && deskBook.TryRaycastDistance(ray, out bookDist);
+
+            string padTip = null;
+            float padDist = float.MaxValue;
+            bool hitPad = deskNotepad.IsNotNull()
+                && deskNotepad.TryHover(ray, ResolveCurrentLanguage(), out padTip, out padDist);
+
+            T3ControlKind ctrlKind;
+            float ctrlDist;
+            bool hitCtrl = TryPickControlHit(ray, out ctrlKind, out ctrlDist);
+
+            float nearestOther = Math.Min(hitBook ? bookDist : float.MaxValue,
+                Math.Min(hitPad ? padDist : float.MaxValue, hitCtrl ? ctrlDist : float.MaxValue));
+            if (TryApplyLampHit(ray, nearestOther, cursorManager))
+                return;
+
+            if (hitBook && bookDist <= padDist && bookDist <= ctrlDist && TryApplyDeskBookHit(ray, cursorManager))
+                return;
+
+            if (hitPad && padDist <= ctrlDist)
+            {
+                ApplyDeskNotepadHit(padTip, cursorManager);
+                return;
+            }
+
+            if (hitCtrl)
+            {
+                ApplyControlHit(ctrlKind, cursorManager);
+                return;
+            }
+
+            ClearWorldHover(cursorManager);
+        }
+
+        /// <summary>RMB tap on the wall lamp swings it aside or back (a longer hold keeps looking around).</summary>
+        private void StepLampTap()
+        {
+            DeskLampRig tapped = lampTap.Step(hoveredLamp, Input.GetMouseButtonDown(1), Input.GetMouseButtonUp(1), Time.unscaledTime);
+            // Only flips a bool, so a lamp destroyed mid-press is harmless here.
+            tapped?.ToggleStowed();
+        }
+
+        /// <summary>Wall lamp nearer than any desk item or control: LMB switches it.</summary>
+        private bool TryApplyLampHit(Ray ray, float nearestOther, CursorManager cursorManager)
+        {
+            float lampDist;
+            DeskLampRig lamp = DeskLampRig.Pick(ray, out lampDist);
+            if (lamp == null || lampDist >= nearestOther)
+                return false;
+            if (deskBook.IsNotNull())
+                deskBook.ClearHoverHighlight();
+            hoveredKind = T3ControlKind.None;
+            hoveredLamp = lamp;
+            hoveredBookTooltip = lamp.Tooltip(BookNavigationState.ResolveLanguageCode(ResolveCurrentLanguage()));
+            SetCursorHoverSafe(cursorManager);
+            if (Input.GetMouseButtonDown(0))
+                lamp.ToggleLight();
+            return true;
+        }
+
+        private bool TryApplyDeskBookHit(Ray ray, CursorManager cursorManager)
+        {
+            string bookTip;
+            if (!deskBook.TryHover(ray, out bookTip))
+                return false;
+
+            isPointerOverBook = true;
+            hoveredKind = T3ControlKind.None;
+            hoveredBookTooltip = bookTip;
+            SetCursorHoverSafe(cursorManager);
+            if (Input.GetMouseButtonDown(0))
+                deskBook.TryClick(ray);
+            return true;
+        }
+
+        private void ApplyDeskNotepadHit(string padTip, CursorManager cursorManager)
+        {
+            if (deskBook.IsNotNull())
+                deskBook.ClearHoverHighlight();
+            isPointerOverNotepad = true;
+            hoveredKind = T3ControlKind.None;
+            hoveredBookTooltip = padTip;
+            SetCursorHoverSafe(cursorManager);
+            if (Input.GetMouseButtonDown(0))
+                deskNotepad.RequestPickUp();
+        }
+
+        private void ApplyControlHit(T3ControlKind ctrlKind, CursorManager cursorManager)
+        {
+            if (deskBook.IsNotNull())
+                deskBook.ClearHoverHighlight();
+            hoveredKind = ctrlKind;
+            int hoveredTube = T3PLLa38ControlMath.GetTubeIndex(hoveredKind);
+            if (hoveredTube >= 0 && !receiverRig.IsTubeFaulty(hoveredTube))
+                SetCursorDefaultSafe(cursorManager);
+            else
+                SetCursorHoverSafe(cursorManager);
+            ProcessHoveredInput();
+        }
+
+        private void ClearWorldHover(CursorManager cursorManager)
+        {
+            hoveredKind = T3ControlKind.None;
+            if (deskBook.IsNotNull())
+                deskBook.ClearHoverHighlight();
+            SetCursorDefaultSafe(cursorManager);
+        }
+
+        private void AddCursorVisibilitySafe(CursorManager cursorManager)
+        {
+            if (cursorManager == null)
+                return;
+            cursorManager.AddCursorVisibilityFlag(this);
+        }
+
+        private static void SetCursorHoverSafe(CursorManager cursorManager)
+        {
+            if (cursorManager == null)
+                return;
+            cursorManager.SetHoverCursor();
+        }
+
+        private static void SetCursorDefaultSafe(CursorManager cursorManager)
+        {
+            if (cursorManager == null)
+                return;
+            cursorManager.SetDefaultCursor();
         }
 
         private void HandleChartPlotHotkey(GenericCameraController controller)
@@ -302,6 +494,7 @@ namespace UBOAT.Mods.RadioNavigation
         private void WriteCameraFov(GenericCameraController controller)
         {
             SetCameraFov(controller, currentFovDeg);
+            nearClipLease.Lease(ResolvePrimaryCamera(controller));
         }
 
         private void SetCameraFov(GenericCameraController controller, float fovDeg)
@@ -328,11 +521,11 @@ namespace UBOAT.Mods.RadioNavigation
             return mainCam?.InteriorCamera?.Camera ?? fallbackCam;
         }
 
-        private bool TryPickControlHit(Ray ray, out T3ControlKind kind)
+        private bool TryPickControlHit(Ray ray, out T3ControlKind kind, out float bestDist)
         {
             kind = T3ControlKind.None;
             int count = Physics.RaycastNonAlloc(ray, rayHits, 4.0f, InteriorLayerMask);
-            float bestDist = float.MaxValue;
+            bestDist = float.MaxValue;
             for (int i = 0; i < count; i++)
             {
                 RaycastHit hit = rayHits[i];
@@ -353,7 +546,7 @@ namespace UBOAT.Mods.RadioNavigation
             if (!Input.GetMouseButton(0))
             {
                 activeDragKind = T3ControlKind.None;
-                cursorManager?.SetDefaultCursor();
+                SetCursorDefaultSafe(cursorManager);
                 return;
             }
 

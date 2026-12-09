@@ -71,6 +71,10 @@ namespace UBOAT.Mods.RadioNavigation
             // GenericCameraController.StopController so native cleanup completes. Non-fatal.
             RadioDFStopControllerPatch.Apply(harmony);
             ExteriorLoopVisual.ApplyStowPatch(harmony);
+
+            // Hides the white square the interaction wheel draws for a delegate without a
+            // portrait (null RawImage texture). Non-fatal.
+            InteractionWheelPortraitPatch.Apply(harmony);
         }
 
         private static PatchTarget[] ResolveTargets()

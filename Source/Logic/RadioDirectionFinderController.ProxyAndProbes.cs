@@ -1,6 +1,5 @@
 using System;
 using System.Reflection;
-using System.Reflection.Emit;
 using UBOAT.Game.Scene;
 using UBOAT.Game.Scene.Camera;
 using UBOAT.Game.Scene.Characters;
@@ -15,181 +14,6 @@ namespace UBOAT.Mods.RadioNavigation
 {
     public sealed partial class RadioDirectionFinderController
     {
-        private static object CreateExternalProxy(RadioDirectionFinderController controller)
-        {
-            Type type = EnsureProxyType();
-            return type != null ? System.Activator.CreateInstance(type, new object[] { controller }) : null;
-        }
-
-        private static Type EnsureProxyType()
-        {
-            if (proxyBuildAttempted)
-                return proxyType;
-            proxyBuildAttempted = true;
-
-            Type ifaceType = typeof(GameMainCamera).Assembly.GetType(ExternalInterfaceName, false);
-            if (ifaceType == null)
-                return null;
-
-            string suffix = Guid.NewGuid().ToString("N");
-            AssemblyBuilder asm = AppDomain.CurrentDomain.DefineDynamicAssembly(
-                new AssemblyName("RadioDFProxyAsm_" + suffix), AssemblyBuilderAccess.Run);
-            ModuleBuilder mod = asm.DefineDynamicModule("RadioDFProxyMod");
-            TypeBuilder tb = mod.DefineType(
-                "RadioDFExternalProxy_" + suffix,
-                TypeAttributes.Public | TypeAttributes.Sealed,
-                typeof(object),
-                new Type[] { ifaceType });
-
-            FieldBuilder targetField = tb.DefineField(
-                "target",
-                typeof(RadioDirectionFinderController),
-                FieldAttributes.Private | FieldAttributes.InitOnly);
-
-            EmitConstructor(tb, targetField);
-            EmitInterfaceMethods(tb, ifaceType, targetField);
-            proxyType = tb.CreateType();
-            return proxyType;
-        }
-
-        private static void EmitConstructor(TypeBuilder tb, FieldBuilder targetField)
-        {
-            ConstructorBuilder ctor = tb.DefineConstructor(
-                MethodAttributes.Public,
-                CallingConventions.Standard,
-                new Type[] { typeof(RadioDirectionFinderController) });
-            ConstructorInfo objCtor = typeof(object).GetConstructor(Type.EmptyTypes);
-
-            ILGenerator il = ctor.GetILGenerator();
-            il.Emit(OpCodes.Ldarg_0);
-            if (objCtor != null)
-                il.Emit(OpCodes.Call, objCtor);
-            il.Emit(OpCodes.Ldarg_0);
-            il.Emit(OpCodes.Ldarg_1);
-            il.Emit(OpCodes.Stfld, targetField);
-            il.Emit(OpCodes.Ret);
-        }
-
-        private static void EmitInterfaceMethods(TypeBuilder tb, Type ifaceType, FieldBuilder targetField)
-        {
-            MethodInfo[] own = ifaceType.GetMethods(BindingFlags.Public | BindingFlags.Instance);
-            for (int i = 0; i < own.Length; i++)
-                EmitMethodForwarder(tb, own[i], targetField);
-
-            Type[] parents = ifaceType.GetInterfaces();
-            for (int i = 0; i < parents.Length; i++)
-            {
-                MethodInfo[] parentMethods = parents[i].GetMethods(BindingFlags.Public | BindingFlags.Instance);
-                for (int j = 0; j < parentMethods.Length; j++)
-                    EmitMethodForwarder(tb, parentMethods[j], targetField);
-            }
-        }
-
-        private static void EmitMethodForwarder(TypeBuilder tb, MethodInfo ifaceMethod, FieldBuilder targetField)
-        {
-            const MethodAttributes attrs =
-                MethodAttributes.Public | MethodAttributes.Virtual | MethodAttributes.Final | MethodAttributes.NewSlot | MethodAttributes.HideBySig;
-            MethodBuilder mb = tb.DefineMethod(ifaceMethod.Name, attrs);
-            GenericTypeParameterBuilder[] genParams = DefineGenericArgsIfNeeded(mb, ifaceMethod);
-
-            ParameterInfo[] pars = ifaceMethod.GetParameters();
-            Type[] paramTypes = new Type[pars.Length];
-            for (int i = 0; i < pars.Length; i++)
-                paramTypes[i] = SubstituteGenericArgs(pars[i].ParameterType, genParams);
-
-            Type returnType = SubstituteGenericArgs(ifaceMethod.ReturnType, genParams);
-            mb.SetReturnType(returnType);
-            mb.SetParameters(paramTypes);
-
-            ILGenerator il = mb.GetILGenerator();
-            if (ifaceMethod.Name == "get_PostProcessingProfile" || genParams != null)
-            {
-                EmitDefaultReturn(il, returnType);
-                tb.DefineMethodOverride(mb, ifaceMethod);
-                return;
-            }
-
-            MethodInfo impl = typeof(RadioDirectionFinderController).GetMethod(
-                ifaceMethod.Name, BindingFlags.Public | BindingFlags.Instance, null, paramTypes, null);
-
-            if (impl != null)
-            {
-                il.Emit(OpCodes.Ldarg_0);
-                il.Emit(OpCodes.Ldfld, targetField);
-                for (int i = 0; i < paramTypes.Length; i++)
-                    EmitLdarg(il, i + 1);
-                il.Emit(OpCodes.Callvirt, impl);
-                il.Emit(OpCodes.Ret);
-            }
-            else
-            {
-                EmitDefaultReturn(il, returnType);
-            }
-
-            tb.DefineMethodOverride(mb, ifaceMethod);
-        }
-
-        private static GenericTypeParameterBuilder[] DefineGenericArgsIfNeeded(MethodBuilder mb, MethodInfo ifaceMethod)
-        {
-            if (!ifaceMethod.IsGenericMethodDefinition)
-                return null;
-            Type[] origArgs = ifaceMethod.GetGenericArguments();
-            string[] names = new string[origArgs.Length];
-            for (int i = 0; i < origArgs.Length; i++)
-                names[i] = origArgs[i].Name;
-            return mb.DefineGenericParameters(names);
-        }
-
-        private static Type SubstituteGenericArgs(Type type, GenericTypeParameterBuilder[] genParams)
-        {
-            if (genParams == null)
-                return type;
-            if (type.IsGenericParameter)
-                return genParams[type.GenericParameterPosition];
-            if (type.IsArray)
-                return SubstituteGenericArgs(type.GetElementType(), genParams).MakeArrayType();
-            if (type.IsGenericType && !type.IsGenericTypeDefinition)
-            {
-                Type[] args = type.GetGenericArguments();
-                for (int i = 0; i < args.Length; i++)
-                    args[i] = SubstituteGenericArgs(args[i], genParams);
-                return type.GetGenericTypeDefinition().MakeGenericType(args);
-            }
-            return type;
-        }
-
-        private static void EmitLdarg(ILGenerator il, int index)
-        {
-            if (index == 1)
-                il.Emit(OpCodes.Ldarg_1);
-            else if (index == 2)
-                il.Emit(OpCodes.Ldarg_2);
-            else if (index == 3)
-                il.Emit(OpCodes.Ldarg_3);
-            else
-                il.Emit(OpCodes.Ldarg_S, (byte)index);
-        }
-
-        private static void EmitDefaultReturn(ILGenerator il, Type returnType)
-        {
-            if (returnType == typeof(void))
-            {
-                il.Emit(OpCodes.Ret);
-                return;
-            }
-            if (returnType == typeof(bool))
-            {
-                il.Emit(OpCodes.Ldc_I4_0);
-                il.Emit(OpCodes.Ret);
-                return;
-            }
-            LocalBuilder loc = il.DeclareLocal(returnType);
-            il.Emit(OpCodes.Ldloca, loc);
-            il.Emit(OpCodes.Initobj, returnType);
-            il.Emit(OpCodes.Ldloc, loc);
-            il.Emit(OpCodes.Ret);
-        }
-
         public static string ProbeAimAtStool()
         {
             RadioDirectionFinderController ctrl = FindObjectOfType<RadioDirectionFinderController>();
@@ -303,6 +127,33 @@ namespace UBOAT.Mods.RadioNavigation
             PlayableCharacter ch = cam.GenericController.Character;
             cam.SetFPPController(ch, CameraTransitionType.FadeInOut, true);
             return "exited";
+        }
+
+        public static string ProbeNotepadAction(string action)
+        {
+            RadioDirectionFinderController ctrl = FindObjectOfType<RadioDirectionFinderController>();
+            if (ctrl == null)
+                return "missing-controller";
+            if (!ctrl.deskNotepad.IsNotNull())
+                return "missing-notepad";
+            return ctrl.deskNotepad.ProbeAction(action);
+        }
+
+        public static string ProbeNotepadScreenPos()
+        {
+            RadioDirectionFinderController ctrl = FindObjectOfType<RadioDirectionFinderController>();
+            if (ctrl == null)
+                return "missing";
+            if (!ctrl.deskNotepad.IsNotNull())
+                return "missing";
+            UnityEngine.Camera cam = ctrl.ResolveRaycastCamera(ctrl.activeController);
+            if (!cam.IsNotNull())
+                return "no-cam";
+            Vector3 pt = cam.WorldToScreenPoint(ctrl.deskNotepad.transform.position);
+            return string.Format(
+                System.Globalization.CultureInfo.InvariantCulture,
+                "{0:F1},{1:F1},{2:F2},{3},{4}",
+                pt.x, pt.y, pt.z, Screen.width, Screen.height);
         }
     }
 }

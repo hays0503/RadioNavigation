@@ -39,6 +39,7 @@
     <Compile Include="SkipTestException.cs" />
     <Compile Include="GameContractTests.cs" />
     <Compile Include="GeoMathTests.cs" />
+    <Compile Include="MoonAlmanacTests.cs" />
     <Compile Include="ConstantCurrentFieldTests.cs" />
     <Compile Include="CurrentProfileFieldTests.cs" />
     <Compile Include="CurrentAtlasFieldTests.cs" />
@@ -223,6 +224,9 @@
     <Compile Include="LighthouseStaleGroupPolicyTests.cs" />
     <Compile Include="MarkerDeclutterTests.cs" />
     <Compile Include="DeskBookTests.cs" />
+    <Compile Include="NavigationBookTests.cs" />
+    <Compile Include="DeskLampMathTests.cs" />
+    <Compile Include="SightLogbookTextTests.cs" />
     <Compile Include="Helpers\CoastQuadTreePort.cs" />
   </ItemGroup>
 
@@ -287,6 +291,7 @@
     <Compile Include="..\..\Source\Logic\LighthouseScale.cs" Link="Source\Logic\LighthouseScale.cs" />
     <Compile Include="..\..\Source\Logic\LighthouseAlignment.cs" Link="Source\Logic\LighthouseAlignment.cs" />
     <Compile Include="..\..\Source\Logic\AstroMath.cs" Link="Source\Logic\AstroMath.cs" />
+    <Compile Include="..\..\Source\Logic\MoonAlmanac.cs" Link="Source\Logic\MoonAlmanac.cs" />
     <Compile Include="..\..\Source\Logic\StarBrightness.cs" Link="Source\Logic\StarBrightness.cs" />
     <Compile Include="..\..\Source\Logic\StarSpriteMath.cs" Link="Source\Logic\StarSpriteMath.cs" />
     <Compile Include="..\..\Source\Logic\SextantRimProfile.cs" Link="Source\Logic\SextantRimProfile.cs" />
@@ -427,6 +432,11 @@
     <Compile Include="..\..\Source\Logic\RadioPropagationModel.cs" Link="Source\Logic\RadioPropagationModel.cs" />
     <Compile Include="..\..\Source\Logic\RadioStationIconPixels.cs" Link="Source\Logic\RadioStationIconPixels.cs" />
     <Compile Include="..\..\Source\Logic\WorldWarRadioMatcher.cs" Link="Source\Logic\WorldWarRadioMatcher.cs" />
+    <Compile Include="..\..\Source\Logic\MorseNotepadModel.cs" Link="Source\Logic\MorseNotepadModel.cs" />
+    <Compile Include="..\..\Source\Logic\NavigationTableBookMath.cs" Link="Source\Logic\NavigationTableBookMath.cs" />
+    <Compile Include="..\..\Source\Logic\DeskLampMath.cs" Link="Source\Logic\DeskLampMath.cs" />
+    <Compile Include="..\..\Source\Logic\DeskLampLinkage.cs" Link="Source\Logic\DeskLampLinkage.cs" />
+    <Compile Include="..\..\Source\Logic\SightLogbookText.cs" Link="Source\Logic\SightLogbookText.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -443,6 +453,7 @@
     <Compile Include="RadioPropagationModelTests.cs" />
     <Compile Include="RadioStationIconPixelsTests.cs" />
     <Compile Include="WorldWarRadioMatcherTests.cs" />
+    <Compile Include="MorseNotepadTests.cs" />
   </ItemGroup>
 
 </Project>
