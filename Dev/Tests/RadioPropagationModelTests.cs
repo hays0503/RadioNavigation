@@ -63,7 +63,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.True(RadioPropagationModel.IsBandReceivable(2));
             Assert.True(RadioPropagationModel.IsBandReceivable(3));
             Assert.True(RadioPropagationModel.IsBandReceivable(4));
-            Assert.False(RadioPropagationModel.IsBandReceivable(5));
+            Assert.False(RadioPropagationModel.IsBandReceivable(6));
 
             Assert.True(RadioPropagationModel.IsFrequencyInBand(129f, 0));
             Assert.False(RadioPropagationModel.IsFrequencyInBand(129f, 1));

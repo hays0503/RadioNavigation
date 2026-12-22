@@ -141,10 +141,13 @@ namespace UBOAT.Mods.RadioNavigation
         private static string BodyName(SextantObservation obs, string language)
         {
             CelestialBody body = obs.ToBody();
-            if (body.Kind == CelestialBodyKind.Sun || body.Kind == CelestialBodyKind.Moon)
+            if (body.Kind == CelestialBodyKind.Sun || body.Kind == CelestialBodyKind.Moon
+                || body.Kind == CelestialBodyKind.Planet)
             {
                 if (language == "ru")
                     return body.DisplayName.ToUpperInvariant();
+                if (body.Kind == CelestialBodyKind.Planet)
+                    return body.AsciiName.ToUpperInvariant(); // VENUS/MARS/JUPITER/SATURN in both de and en
                 if (language == "de")
                     return body.Kind == CelestialBodyKind.Sun ? "SONNE" : "MOND";
             }

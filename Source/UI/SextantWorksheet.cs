@@ -30,6 +30,7 @@ namespace UBOAT.Mods.RadioNavigation
         // only the snapshot-section and status strings live here.
         private const string FixCardNoSight =
             "\u041D\u0415\u0422 \u041D\u0410\u0411\u041B\u042E\u0414\u0415\u041D\u0418\u042F";
+        private const string FixCardNoHorizon = "\u041D\u0415\u0422 \u0413\u041E\u0420\u0418\u0417\u041E\u041D\u0422\u0410";
         private const string FixCardNoPosition =
             "\u041D\u0415\u0422 \u041F\u041E\u0417\u0418\u0426\u0418\u0418";
         // Sticky-selection guard (2026-11-04): the selected body may have
@@ -49,9 +50,6 @@ namespace UBOAT.Mods.RadioNavigation
         private const string FixCardCourse = "\u041A\u0443\u0440\u0441";
         private const string FixCardSpeed = "\u0421\u043A\u043E\u0440";
         private const string FixCardTransfer = "\u041F\u0435\u0440\u0435\u043D\u043E\u0441";
-        /// <summary>Stale track flag (P7): the transfer speed comes from the
-        /// game clock, so pause/skip/compression must be admitted, not hidden.</summary>
-        private const string FixCardStaleSpeed = "\u0421\u043A\u043E\u0440 \u0443\u0441\u0442\u0430\u0440";
         // Renamed from "Ошибка от счисления" (v2.2): the reference is the
         // game's true position, not a dead-reckoned one — this is a self-check
         // of the sights, not a navigation result.
@@ -320,7 +318,7 @@ namespace UBOAT.Mods.RadioNavigation
                 lat, lon, obs.HcDeg, obs.AzDeg, obs.InterceptNm,
                 obs.ObservedSunAngularDiameterDeg, obs.SunDiscCompensationArcMin));
             ExportSightBook();
-            LopPlotChanged?.Invoke(SextantLopPlot.Build(runningFix, courseSampler.CourseDeg, courseSampler.SpeedKn));
+            LopPlotChanged?.Invoke(SextantLopPlot.Build(runningFix));
             return true;
         }
 
@@ -344,6 +342,16 @@ namespace UBOAT.Mods.RadioNavigation
                     Debug.LogWarning(string.Format(CultureInfo.InvariantCulture,
                         "{0} FIXKEY I rejected - no ephemeris for kind={1} hip={2}",
                         LogPrefix, body.Kind, body.Hip));
+                return false;
+            }
+            // Point bodies are reduced against the horizon actually drawn in
+            // the eyepiece; without it Ho would silently carry ~4' of dip.
+            if (body.Kind != CelestialBodyKind.Sun && !PointDip.TryArcMin(disc, out _))
+            {
+                statusLine = FixCardNoHorizon;
+                statusTimer = FixStatusSeconds;
+                panelTimer = 0f;
+                Debug.Log(LogPrefix + " FIXKEY I rejected - no rendered horizon for the dip");
                 return false;
             }
             float latF, lonF;
@@ -371,7 +379,13 @@ namespace UBOAT.Mods.RadioNavigation
                     return false;
                 return Sh5SolarNavigation.TryObservation(utc, rawHs, index, lat, lon, disc, out obs);
             }
-            obs = RunningFixCalculator.BuildObservation(utc, legacyHo, lat, lon, body);
+            double dipArcMin;
+            if (!PointDip.TryArcMin(disc, out dipArcMin))
+                return false;
+            obs = RunningFixCalculator.BuildObservation(utc, legacyHo - dipArcMin / 60.0, lat, lon, body);
+            obs.PointReductionVersion = 1;
+            obs.PointEyeHeightM = disc.EyeHeightM;
+            obs.PointDipArcMin = dipArcMin;
             return true;
         }
 
@@ -615,9 +629,7 @@ namespace UBOAT.Mods.RadioNavigation
         private void RecomputeFixSnapshot()
         {
             StringBuilder sb = new StringBuilder(256);
-            sightBookFixSteps = SightBookFixText.ComposeTransfers(runningFix,
-                courseSampler.CourseDeg, courseSampler.SpeedKn,
-                courseSampler.IsFresh(runningFix.Observation2.Utc), false);
+            sightBookFixSteps = SightBookFixText.ComposeTransfers(runningFix, false);
 
             // The card layout prints only observations №1/№2; a third sight
             // (cocked hat) must be visible too, or the navigator cannot see
@@ -626,18 +638,20 @@ namespace UBOAT.Mods.RadioNavigation
             double dtHours = (runningFix.Observation2.Utc - runningFix.Observation1.Utc).TotalHours;
             if (dtHours < 0.0)
                 dtHours = 0.0;
-            double transferNm = courseSampler.SpeedKn * dtHours;
+            // Versetzung by the run made good between the two recorded DR
+            // positions: a course or speed change between the sights counts.
+            RunningFixCalculator.RunBetween(runningFix.Observation1, runningFix.Observation2,
+                out double courseMadeGood, out double transferNm);
+            double speedMadeGood = dtHours > 0.0 ? transferNm / dtHours : 0.0;
             sb.Append(FixCardVersetzung).Append('\n');
             sb.Append(FixCardCourse).Append(' ')
-              .Append(courseSampler.CourseDeg.ToString("F0", CultureInfo.InvariantCulture)).Append('\u00B0')
+              .Append(courseMadeGood.ToString("F0", CultureInfo.InvariantCulture)).Append('\u00B0')
               .Append(' ').Append(FixCardSpeed).Append(' ')
-              .Append(courseSampler.SpeedKn.ToString("F1", CultureInfo.InvariantCulture)).Append(" kn\n");
+              .Append(speedMadeGood.ToString("F1", CultureInfo.InvariantCulture)).Append(" kn\n");
             sb.Append("\u0394t ").Append((dtHours * 60.0).ToString("F0", CultureInfo.InvariantCulture))
               .Append(' ').Append(FixCardComposer.FixCardMinutes).Append(' ')
               .Append(FixCardTransfer).Append(' ')
               .Append(transferNm.ToString("F1", CultureInfo.InvariantCulture)).Append(" NM\n");
-            if (!courseSampler.IsFresh(runningFix.Observation2.Utc))
-                sb.Append(FixCardStaleSpeed).Append('\n');
 
             // Crossing-angle quality: shallow geometry amplifies small
             // intercept errors (~1/sin θ) — warn the navigator. The advice is
@@ -672,15 +686,14 @@ namespace UBOAT.Mods.RadioNavigation
             double fixLat, fixLon;
             CockedHatResult hat = new CockedHatResult();
             bool usedTriangle = runningFix.HasThird
-                && runningFix.CalculateTriangleFix(courseSampler.CourseDeg,
-                    courseSampler.SpeedKn, 2, out hat)
+                && runningFix.CalculateTriangleFix(2, out hat)
                 && hat.Ok;
             if (usedTriangle)
             {
                 fixLat = hat.FixLatDeg;
                 fixLon = hat.FixLonDeg;
             }
-            else if (!runningFix.CalculateFix(courseSampler.CourseDeg, courseSampler.SpeedKn, out fixLat, out fixLon))
+            else if (!runningFix.CalculateFix(out fixLat, out fixLon))
             {
                 FixMapMarker.Clear();
                 sb.Append("FIX \u2014");
@@ -688,9 +701,7 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
             }
             sb.Append("FIX\n");
-            sightBookFixSteps = hat.UsedBestPairFallback ? "" : SightBookFixText.ComposeTransfers(runningFix,
-                courseSampler.CourseDeg, courseSampler.SpeedKn,
-                courseSampler.IsFresh(runningFix.Observation2.Utc), usedTriangle);
+            sightBookFixSteps = hat.UsedBestPairFallback ? "" : SightBookFixText.ComposeTransfers(runningFix, usedTriangle);
             sightBookFixSteps += SightBookFixText.ComposeSolution(usedTriangle, hat);
             sb.Append("\u03C6 ").Append(SextantDmFormat.FormatLatLon(fixLat, true));
             sb.Append("  \u03BB ").Append(SextantDmFormat.FormatLatLon(fixLon, false)).Append('\n');

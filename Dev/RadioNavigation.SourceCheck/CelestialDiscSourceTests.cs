@@ -66,7 +66,14 @@ namespace RadioNavigation.SourceCheck
             Var(capture, "ho", "SextantArc.Quantize(SunDiscSighting.ApplyMeasuredChain(hoDeg, indexErrorArcMin))");
             Call(capture, "TryBuildCapture", "body", "utc", "hoDeg", "ho", "lat", "lon", "indexErrorArcMin", "disc", "out obs");
             var build = Method(worksheet, "TryBuildCapture");
-            Call(build, "RunningFixCalculator.BuildObservation", "utc", "legacyHo", "lat", "lon", "body");
+            // Point bodies (2026-12-10): fully automatic reduction subtracts the
+            // dip of the rendered horizon frozen at the key press; a missing
+            // horizon must refuse the sight, never fall back to Hs + IE.
+            Call(build, "PointDip.TryArcMin", "disc", "out dipArcMin");
+            Call(build, "RunningFixCalculator.BuildObservation", "utc", "legacyHo - dipArcMin / 60.0", "lat", "lon", "body");
+            Assigns(build, "obs.PointDipArcMin", "dipArcMin");
+            Call(provider, "solarOptics.PointSighting",
+                "IsOpen && Time.frameCount - solarOptics.HorizonFrame <= 1");
             Call(build, "Sh5SolarNavigation.TryObservation", "utc", "rawHs", "index", "lat", "lon", "disc", "out obs");
             Assigns(capture, "obs.ObservedSunAngularDiameterDeg", "disc.ObservedDiameterDeg");
             Assigns(capture, "obs.SunLimb", "disc.Limb");

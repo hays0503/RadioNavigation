@@ -109,8 +109,8 @@ namespace UBOAT.Mods.RadioNavigation
         internal const float RadioDeskFrontCutMinZ = 6.915f;
         internal const float RadioDeskFrontCutMaxZ = 6.960f;
 
-        private static readonly float[] BandTrubungOffsets = { -0.06f, -0.02f, 0.03f, 0.07f, 0.11f };
-        private static readonly float[] BandOptimalSeiteScales = { 6f, 10f, 13f, 16f, 18f };
+        private static readonly float[] BandTrubungOffsets = { -0.06f, -0.02f, 0.03f, 0.07f, 0.11f, -0.08f };
+        private static readonly float[] BandOptimalSeiteScales = { 6f, 10f, 13f, 16f, 18f, 4f };
 
         private static readonly T3BandNoiseProfile[] BandProfiles =
         {
@@ -123,7 +123,9 @@ namespace UBOAT.Mods.RadioNavigation
             // IV (720–1600 kHz): drier MW / coastal hiss
             new T3BandNoiseProfile { AmbientLevel = 0.028f, LowPassCutoffHz = 2100f, HighHissMix = 0.34f, CrackleProbability = 0.0016f, CrackleAmplitude = 0.22f },
             // V (1600–3600 kHz): crisp shortwave hiss + QRN ticks
-            new T3BandNoiseProfile { AmbientLevel = 0.032f, LowPassCutoffHz = 3100f, HighHissMix = 0.48f, CrackleProbability = 0.0018f, CrackleAmplitude = 0.20f }
+            new T3BandNoiseProfile { AmbientLevel = 0.032f, LowPassCutoffHz = 3100f, HighHissMix = 0.48f, CrackleProbability = 0.0018f, CrackleAmplitude = 0.20f },
+            // Lä (15–33 kHz): the lowest rumble, atmospherics from a whole ocean away
+            new T3BandNoiseProfile { AmbientLevel = 0.020f, LowPassCutoffHz = 420f,  HighHissMix = 0.03f, CrackleProbability = 0.0014f, CrackleAmplitude = 0.20f }
         };
 
         public static float Normalize360(float deg)
@@ -358,9 +360,10 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static float ResolveBandCutoffDepthM(int bandIndex)
         {
-            switch (ClampInt(bandIndex, 0, 4))
+            switch (bandIndex)
             {
-                case 0: return 8.5f; // VLF (I) penetrates furthest underwater
+                case DialConfig.LaengstwelleIndex: return 14f; // VLF (Lä) fades out just below periscope depth
+                case 0: return 8.5f; // the lowest LW band still reaches below the casing
                 case 1: return 7.0f; // LW Sonne (II) drops sharply near periscope depth
                 default: return 5.5f; // MW/SW (III–V) attenuates rapidly once submerged
             }

@@ -28,112 +28,142 @@
       "printedPage": "5"
     },
     {
-      "id": "aries1",
-      "titleKey": "toc.aries1",
+      "id": "planetuse",
+      "titleKey": "toc.planetuse",
       "targetSpread": 3,
       "printedPage": "6"
     },
     {
+      "id": "aries1",
+      "titleKey": "toc.aries1",
+      "targetSpread": 3,
+      "printedPage": "7"
+    },
+    {
       "id": "aries2",
       "titleKey": "toc.aries2",
-      "targetSpread": 8,
-      "printedPage": "17"
+      "targetSpread": 9,
+      "printedPage": "18"
     },
     {
       "id": "sun01",
       "titleKey": "toc.sun01",
-      "targetSpread": 14,
-      "printedPage": "29"
+      "targetSpread": 15,
+      "printedPage": "30"
     },
     {
       "id": "sun02",
       "titleKey": "toc.sun02",
       "targetSpread": 16,
-      "printedPage": "32"
+      "printedPage": "33"
     },
     {
       "id": "sun03",
       "titleKey": "toc.sun03",
       "targetSpread": 18,
-      "printedPage": "36"
+      "printedPage": "37"
     },
     {
       "id": "sun04",
       "titleKey": "toc.sun04",
       "targetSpread": 20,
-      "printedPage": "40"
+      "printedPage": "41"
     },
     {
       "id": "sun05",
       "titleKey": "toc.sun05",
       "targetSpread": 22,
-      "printedPage": "44"
+      "printedPage": "45"
     },
     {
       "id": "sun06",
       "titleKey": "toc.sun06",
       "targetSpread": 24,
-      "printedPage": "48"
+      "printedPage": "49"
     },
     {
       "id": "sun07",
       "titleKey": "toc.sun07",
-      "targetSpread": 25,
-      "printedPage": "51"
+      "targetSpread": 26,
+      "printedPage": "52"
     },
     {
       "id": "sun08",
       "titleKey": "toc.sun08",
-      "targetSpread": 27,
-      "printedPage": "55"
+      "targetSpread": 28,
+      "printedPage": "56"
     },
     {
       "id": "sun09",
       "titleKey": "toc.sun09",
-      "targetSpread": 29,
-      "printedPage": "59"
+      "targetSpread": 30,
+      "printedPage": "60"
     },
     {
       "id": "sun10",
       "titleKey": "toc.sun10",
-      "targetSpread": 31,
-      "printedPage": "63"
+      "targetSpread": 32,
+      "printedPage": "64"
     },
     {
       "id": "sun11",
       "titleKey": "toc.sun11",
-      "targetSpread": 33,
-      "printedPage": "67"
+      "targetSpread": 34,
+      "printedPage": "68"
     },
     {
       "id": "sun12",
       "titleKey": "toc.sun12",
       "targetSpread": 35,
-      "printedPage": "70"
+      "printedPage": "71"
     },
     {
       "id": "moon1",
       "titleKey": "toc.moon1",
-      "targetSpread": 37,
-      "printedPage": "75"
+      "targetSpread": 38,
+      "printedPage": "76"
     },
     {
       "id": "moon2",
       "titleKey": "toc.moon2",
-      "targetSpread": 46,
-      "printedPage": "93"
+      "targetSpread": 47,
+      "printedPage": "94"
+    },
+    {
+      "id": "venus",
+      "titleKey": "toc.venus",
+      "targetSpread": 56,
+      "printedPage": "113"
+    },
+    {
+      "id": "mars",
+      "titleKey": "toc.mars",
+      "targetSpread": 62,
+      "printedPage": "125"
+    },
+    {
+      "id": "jupiter",
+      "titleKey": "toc.jupiter",
+      "targetSpread": 68,
+      "printedPage": "137"
+    },
+    {
+      "id": "saturn",
+      "titleKey": "toc.saturn",
+      "targetSpread": 74,
+      "printedPage": "149"
     },
     {
       "id": "twn",
       "titleKey": "toc.twn",
-      "targetSpread": 56,
-      "printedPage": "112"
+      "targetSpread": 80,
+      "printedPage": "161"
     },
     {
       "id": "tws",
       "titleKey": "toc.tws",
-      "targetSpread": 66,
-      "printedPage": "132"
+      "targetSpread": 90,
+      "printedPage": "181"
     }
   ],
   "pages": [
@@ -282,1066 +312,1500 @@
       "printedPage": "5"
     },
     {
-      "kind": "almanac_aries",
-      "shared": true,
-      "ariesPageIndex": 0,
+      "kind": "article",
+      "headerKey": "hdr.use",
+      "titleKey": "p6.title",
+      "blocks": [
+        {
+          "type": "subhead",
+          "key": "p6.s1"
+        },
+        {
+          "type": "numbered",
+          "num": "9",
+          "key": "p6.n9"
+        },
+        {
+          "type": "numbered",
+          "num": "10",
+          "key": "p6.n10"
+        },
+        {
+          "type": "numbered",
+          "num": "11",
+          "key": "p6.n11"
+        },
+        {
+          "type": "example",
+          "titleKey": "p6.ex_title",
+          "rowsKey": "p6.ex_rows"
+        },
+        {
+          "type": "callout",
+          "key": "p6.callout"
+        }
+      ],
       "side": "left",
       "printedPage": "6"
     },
     {
       "kind": "almanac_aries",
       "shared": true,
-      "ariesPageIndex": 1,
+      "ariesPageIndex": 0,
       "side": "right",
       "printedPage": "7"
     },
     {
       "kind": "almanac_aries",
       "shared": true,
-      "ariesPageIndex": 2,
+      "ariesPageIndex": 1,
       "side": "left",
       "printedPage": "8"
     },
     {
       "kind": "almanac_aries",
       "shared": true,
-      "ariesPageIndex": 3,
+      "ariesPageIndex": 2,
       "side": "right",
       "printedPage": "9"
     },
     {
       "kind": "almanac_aries",
       "shared": true,
-      "ariesPageIndex": 4,
+      "ariesPageIndex": 3,
       "side": "left",
       "printedPage": "10"
     },
     {
       "kind": "almanac_aries",
       "shared": true,
-      "ariesPageIndex": 5,
+      "ariesPageIndex": 4,
       "side": "right",
       "printedPage": "11"
     },
     {
       "kind": "almanac_aries",
       "shared": true,
-      "ariesPageIndex": 6,
+      "ariesPageIndex": 5,
       "side": "left",
       "printedPage": "12"
     },
     {
       "kind": "almanac_aries",
       "shared": true,
-      "ariesPageIndex": 7,
+      "ariesPageIndex": 6,
       "side": "right",
       "printedPage": "13"
     },
     {
       "kind": "almanac_aries",
       "shared": true,
-      "ariesPageIndex": 8,
+      "ariesPageIndex": 7,
       "side": "left",
       "printedPage": "14"
     },
     {
       "kind": "almanac_aries",
       "shared": true,
-      "ariesPageIndex": 9,
+      "ariesPageIndex": 8,
       "side": "right",
       "printedPage": "15"
     },
     {
       "kind": "almanac_aries",
       "shared": true,
-      "ariesPageIndex": 10,
+      "ariesPageIndex": 9,
       "side": "left",
       "printedPage": "16"
     },
     {
       "kind": "almanac_aries",
       "shared": true,
-      "ariesPageIndex": 11,
+      "ariesPageIndex": 10,
       "side": "right",
       "printedPage": "17"
     },
     {
       "kind": "almanac_aries",
       "shared": true,
-      "ariesPageIndex": 12,
+      "ariesPageIndex": 11,
       "side": "left",
       "printedPage": "18"
     },
     {
       "kind": "almanac_aries",
       "shared": true,
-      "ariesPageIndex": 13,
+      "ariesPageIndex": 12,
       "side": "right",
       "printedPage": "19"
     },
     {
       "kind": "almanac_aries",
       "shared": true,
-      "ariesPageIndex": 14,
+      "ariesPageIndex": 13,
       "side": "left",
       "printedPage": "20"
     },
     {
       "kind": "almanac_aries",
       "shared": true,
-      "ariesPageIndex": 15,
+      "ariesPageIndex": 14,
       "side": "right",
       "printedPage": "21"
     },
     {
       "kind": "almanac_aries",
       "shared": true,
-      "ariesPageIndex": 16,
+      "ariesPageIndex": 15,
       "side": "left",
       "printedPage": "22"
     },
     {
       "kind": "almanac_aries",
       "shared": true,
-      "ariesPageIndex": 17,
+      "ariesPageIndex": 16,
       "side": "right",
       "printedPage": "23"
     },
     {
       "kind": "almanac_aries",
       "shared": true,
-      "ariesPageIndex": 18,
+      "ariesPageIndex": 17,
       "side": "left",
       "printedPage": "24"
     },
     {
       "kind": "almanac_aries",
       "shared": true,
-      "ariesPageIndex": 19,
+      "ariesPageIndex": 18,
       "side": "right",
       "printedPage": "25"
     },
     {
       "kind": "almanac_aries",
       "shared": true,
-      "ariesPageIndex": 20,
+      "ariesPageIndex": 19,
       "side": "left",
       "printedPage": "26"
     },
     {
       "kind": "almanac_aries",
       "shared": true,
-      "ariesPageIndex": 21,
+      "ariesPageIndex": 20,
       "side": "right",
       "printedPage": "27"
     },
     {
       "kind": "almanac_aries",
       "shared": true,
-      "ariesPageIndex": 22,
+      "ariesPageIndex": 21,
       "side": "left",
       "printedPage": "28"
     },
     {
-      "kind": "almanac_sun",
+      "kind": "almanac_aries",
       "shared": true,
-      "sunPageIndex": 0,
+      "ariesPageIndex": 22,
       "side": "right",
       "printedPage": "29"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 1,
+      "sunPageIndex": 0,
       "side": "left",
       "printedPage": "30"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 2,
+      "sunPageIndex": 1,
       "side": "right",
       "printedPage": "31"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 3,
+      "sunPageIndex": 2,
       "side": "left",
       "printedPage": "32"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 4,
+      "sunPageIndex": 3,
       "side": "right",
       "printedPage": "33"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 5,
+      "sunPageIndex": 4,
       "side": "left",
       "printedPage": "34"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 6,
+      "sunPageIndex": 5,
       "side": "right",
       "printedPage": "35"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 7,
+      "sunPageIndex": 6,
       "side": "left",
       "printedPage": "36"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 8,
+      "sunPageIndex": 7,
       "side": "right",
       "printedPage": "37"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 9,
+      "sunPageIndex": 8,
       "side": "left",
       "printedPage": "38"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 10,
+      "sunPageIndex": 9,
       "side": "right",
       "printedPage": "39"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 11,
+      "sunPageIndex": 10,
       "side": "left",
       "printedPage": "40"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 12,
+      "sunPageIndex": 11,
       "side": "right",
       "printedPage": "41"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 13,
+      "sunPageIndex": 12,
       "side": "left",
       "printedPage": "42"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 14,
+      "sunPageIndex": 13,
       "side": "right",
       "printedPage": "43"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 15,
+      "sunPageIndex": 14,
       "side": "left",
       "printedPage": "44"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 16,
+      "sunPageIndex": 15,
       "side": "right",
       "printedPage": "45"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 17,
+      "sunPageIndex": 16,
       "side": "left",
       "printedPage": "46"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 18,
+      "sunPageIndex": 17,
       "side": "right",
       "printedPage": "47"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 19,
+      "sunPageIndex": 18,
       "side": "left",
       "printedPage": "48"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 20,
+      "sunPageIndex": 19,
       "side": "right",
       "printedPage": "49"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 21,
+      "sunPageIndex": 20,
       "side": "left",
       "printedPage": "50"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 22,
+      "sunPageIndex": 21,
       "side": "right",
       "printedPage": "51"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 23,
+      "sunPageIndex": 22,
       "side": "left",
       "printedPage": "52"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 24,
+      "sunPageIndex": 23,
       "side": "right",
       "printedPage": "53"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 25,
+      "sunPageIndex": 24,
       "side": "left",
       "printedPage": "54"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 26,
+      "sunPageIndex": 25,
       "side": "right",
       "printedPage": "55"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 27,
+      "sunPageIndex": 26,
       "side": "left",
       "printedPage": "56"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 28,
+      "sunPageIndex": 27,
       "side": "right",
       "printedPage": "57"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 29,
+      "sunPageIndex": 28,
       "side": "left",
       "printedPage": "58"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 30,
+      "sunPageIndex": 29,
       "side": "right",
       "printedPage": "59"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 31,
+      "sunPageIndex": 30,
       "side": "left",
       "printedPage": "60"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 32,
+      "sunPageIndex": 31,
       "side": "right",
       "printedPage": "61"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 33,
+      "sunPageIndex": 32,
       "side": "left",
       "printedPage": "62"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 34,
+      "sunPageIndex": 33,
       "side": "right",
       "printedPage": "63"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 35,
+      "sunPageIndex": 34,
       "side": "left",
       "printedPage": "64"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 36,
+      "sunPageIndex": 35,
       "side": "right",
       "printedPage": "65"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 37,
+      "sunPageIndex": 36,
       "side": "left",
       "printedPage": "66"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 38,
+      "sunPageIndex": 37,
       "side": "right",
       "printedPage": "67"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 39,
+      "sunPageIndex": 38,
       "side": "left",
       "printedPage": "68"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 40,
+      "sunPageIndex": 39,
       "side": "right",
       "printedPage": "69"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 41,
+      "sunPageIndex": 40,
       "side": "left",
       "printedPage": "70"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 42,
+      "sunPageIndex": 41,
       "side": "right",
       "printedPage": "71"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 43,
+      "sunPageIndex": 42,
       "side": "left",
       "printedPage": "72"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 44,
+      "sunPageIndex": 43,
       "side": "right",
       "printedPage": "73"
     },
     {
       "kind": "almanac_sun",
       "shared": true,
-      "sunPageIndex": 45,
+      "sunPageIndex": 44,
       "side": "left",
       "printedPage": "74"
     },
     {
-      "kind": "almanac_moon",
+      "kind": "almanac_sun",
       "shared": true,
-      "moonPageIndex": 0,
+      "sunPageIndex": 45,
       "side": "right",
       "printedPage": "75"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 1,
+      "moonPageIndex": 0,
       "side": "left",
       "printedPage": "76"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 2,
+      "moonPageIndex": 1,
       "side": "right",
       "printedPage": "77"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 3,
+      "moonPageIndex": 2,
       "side": "left",
       "printedPage": "78"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 4,
+      "moonPageIndex": 3,
       "side": "right",
       "printedPage": "79"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 5,
+      "moonPageIndex": 4,
       "side": "left",
       "printedPage": "80"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 6,
+      "moonPageIndex": 5,
       "side": "right",
       "printedPage": "81"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 7,
+      "moonPageIndex": 6,
       "side": "left",
       "printedPage": "82"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 8,
+      "moonPageIndex": 7,
       "side": "right",
       "printedPage": "83"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 9,
+      "moonPageIndex": 8,
       "side": "left",
       "printedPage": "84"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 10,
+      "moonPageIndex": 9,
       "side": "right",
       "printedPage": "85"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 11,
+      "moonPageIndex": 10,
       "side": "left",
       "printedPage": "86"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 12,
+      "moonPageIndex": 11,
       "side": "right",
       "printedPage": "87"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 13,
+      "moonPageIndex": 12,
       "side": "left",
       "printedPage": "88"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 14,
+      "moonPageIndex": 13,
       "side": "right",
       "printedPage": "89"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 15,
+      "moonPageIndex": 14,
       "side": "left",
       "printedPage": "90"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 16,
+      "moonPageIndex": 15,
       "side": "right",
       "printedPage": "91"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 17,
+      "moonPageIndex": 16,
       "side": "left",
       "printedPage": "92"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 18,
+      "moonPageIndex": 17,
       "side": "right",
       "printedPage": "93"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 19,
+      "moonPageIndex": 18,
       "side": "left",
       "printedPage": "94"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 20,
+      "moonPageIndex": 19,
       "side": "right",
       "printedPage": "95"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 21,
+      "moonPageIndex": 20,
       "side": "left",
       "printedPage": "96"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 22,
+      "moonPageIndex": 21,
       "side": "right",
       "printedPage": "97"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 23,
+      "moonPageIndex": 22,
       "side": "left",
       "printedPage": "98"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 24,
+      "moonPageIndex": 23,
       "side": "right",
       "printedPage": "99"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 25,
+      "moonPageIndex": 24,
       "side": "left",
       "printedPage": "100"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 26,
+      "moonPageIndex": 25,
       "side": "right",
       "printedPage": "101"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 27,
+      "moonPageIndex": 26,
       "side": "left",
       "printedPage": "102"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 28,
+      "moonPageIndex": 27,
       "side": "right",
       "printedPage": "103"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 29,
+      "moonPageIndex": 28,
       "side": "left",
       "printedPage": "104"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 30,
+      "moonPageIndex": 29,
       "side": "right",
       "printedPage": "105"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 31,
+      "moonPageIndex": 30,
       "side": "left",
       "printedPage": "106"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 32,
+      "moonPageIndex": 31,
       "side": "right",
       "printedPage": "107"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 33,
+      "moonPageIndex": 32,
       "side": "left",
       "printedPage": "108"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 34,
+      "moonPageIndex": 33,
       "side": "right",
       "printedPage": "109"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 35,
+      "moonPageIndex": 34,
       "side": "left",
       "printedPage": "110"
     },
     {
       "kind": "almanac_moon",
       "shared": true,
-      "moonPageIndex": 36,
+      "moonPageIndex": 35,
       "side": "right",
       "printedPage": "111"
     },
     {
-      "kind": "almanac_twilight",
+      "kind": "almanac_moon",
       "shared": true,
-      "hemisphere": "N",
-      "twilightPageIndex": 0,
+      "moonPageIndex": 36,
       "side": "left",
       "printedPage": "112"
     },
     {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "venus",
+      "month": 1,
+      "side": "right",
+      "printedPage": "113"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "venus",
+      "month": 2,
+      "side": "left",
+      "printedPage": "114"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "venus",
+      "month": 3,
+      "side": "right",
+      "printedPage": "115"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "venus",
+      "month": 4,
+      "side": "left",
+      "printedPage": "116"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "venus",
+      "month": 5,
+      "side": "right",
+      "printedPage": "117"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "venus",
+      "month": 6,
+      "side": "left",
+      "printedPage": "118"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "venus",
+      "month": 7,
+      "side": "right",
+      "printedPage": "119"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "venus",
+      "month": 8,
+      "side": "left",
+      "printedPage": "120"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "venus",
+      "month": 9,
+      "side": "right",
+      "printedPage": "121"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "venus",
+      "month": 10,
+      "side": "left",
+      "printedPage": "122"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "venus",
+      "month": 11,
+      "side": "right",
+      "printedPage": "123"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "venus",
+      "month": 12,
+      "side": "left",
+      "printedPage": "124"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "mars",
+      "month": 1,
+      "side": "right",
+      "printedPage": "125"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "mars",
+      "month": 2,
+      "side": "left",
+      "printedPage": "126"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "mars",
+      "month": 3,
+      "side": "right",
+      "printedPage": "127"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "mars",
+      "month": 4,
+      "side": "left",
+      "printedPage": "128"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "mars",
+      "month": 5,
+      "side": "right",
+      "printedPage": "129"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "mars",
+      "month": 6,
+      "side": "left",
+      "printedPage": "130"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "mars",
+      "month": 7,
+      "side": "right",
+      "printedPage": "131"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "mars",
+      "month": 8,
+      "side": "left",
+      "printedPage": "132"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "mars",
+      "month": 9,
+      "side": "right",
+      "printedPage": "133"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "mars",
+      "month": 10,
+      "side": "left",
+      "printedPage": "134"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "mars",
+      "month": 11,
+      "side": "right",
+      "printedPage": "135"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "mars",
+      "month": 12,
+      "side": "left",
+      "printedPage": "136"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "jupiter",
+      "month": 1,
+      "side": "right",
+      "printedPage": "137"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "jupiter",
+      "month": 2,
+      "side": "left",
+      "printedPage": "138"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "jupiter",
+      "month": 3,
+      "side": "right",
+      "printedPage": "139"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "jupiter",
+      "month": 4,
+      "side": "left",
+      "printedPage": "140"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "jupiter",
+      "month": 5,
+      "side": "right",
+      "printedPage": "141"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "jupiter",
+      "month": 6,
+      "side": "left",
+      "printedPage": "142"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "jupiter",
+      "month": 7,
+      "side": "right",
+      "printedPage": "143"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "jupiter",
+      "month": 8,
+      "side": "left",
+      "printedPage": "144"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "jupiter",
+      "month": 9,
+      "side": "right",
+      "printedPage": "145"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "jupiter",
+      "month": 10,
+      "side": "left",
+      "printedPage": "146"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "jupiter",
+      "month": 11,
+      "side": "right",
+      "printedPage": "147"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "jupiter",
+      "month": 12,
+      "side": "left",
+      "printedPage": "148"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "saturn",
+      "month": 1,
+      "side": "right",
+      "printedPage": "149"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "saturn",
+      "month": 2,
+      "side": "left",
+      "printedPage": "150"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "saturn",
+      "month": 3,
+      "side": "right",
+      "printedPage": "151"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "saturn",
+      "month": 4,
+      "side": "left",
+      "printedPage": "152"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "saturn",
+      "month": 5,
+      "side": "right",
+      "printedPage": "153"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "saturn",
+      "month": 6,
+      "side": "left",
+      "printedPage": "154"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "saturn",
+      "month": 7,
+      "side": "right",
+      "printedPage": "155"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "saturn",
+      "month": 8,
+      "side": "left",
+      "printedPage": "156"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "saturn",
+      "month": 9,
+      "side": "right",
+      "printedPage": "157"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "saturn",
+      "month": 10,
+      "side": "left",
+      "printedPage": "158"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "saturn",
+      "month": 11,
+      "side": "right",
+      "printedPage": "159"
+    },
+    {
+      "kind": "almanac_planet",
+      "shared": true,
+      "planet": "saturn",
+      "month": 12,
+      "side": "left",
+      "printedPage": "160"
+    },
+    {
+      "kind": "almanac_twilight",
+      "shared": true,
+      "hemisphere": "N",
+      "twilightPageIndex": 0,
+      "side": "right",
+      "printedPage": "161"
+    },
+    {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "N",
       "twilightPageIndex": 1,
-      "side": "right",
-      "printedPage": "113"
+      "side": "left",
+      "printedPage": "162"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "N",
       "twilightPageIndex": 2,
-      "side": "left",
-      "printedPage": "114"
+      "side": "right",
+      "printedPage": "163"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "N",
       "twilightPageIndex": 3,
-      "side": "right",
-      "printedPage": "115"
+      "side": "left",
+      "printedPage": "164"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "N",
       "twilightPageIndex": 4,
-      "side": "left",
-      "printedPage": "116"
+      "side": "right",
+      "printedPage": "165"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "N",
       "twilightPageIndex": 5,
-      "side": "right",
-      "printedPage": "117"
+      "side": "left",
+      "printedPage": "166"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "N",
       "twilightPageIndex": 6,
-      "side": "left",
-      "printedPage": "118"
+      "side": "right",
+      "printedPage": "167"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "N",
       "twilightPageIndex": 7,
-      "side": "right",
-      "printedPage": "119"
+      "side": "left",
+      "printedPage": "168"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "N",
       "twilightPageIndex": 8,
-      "side": "left",
-      "printedPage": "120"
+      "side": "right",
+      "printedPage": "169"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "N",
       "twilightPageIndex": 9,
-      "side": "right",
-      "printedPage": "121"
+      "side": "left",
+      "printedPage": "170"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "N",
       "twilightPageIndex": 10,
-      "side": "left",
-      "printedPage": "122"
+      "side": "right",
+      "printedPage": "171"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "N",
       "twilightPageIndex": 11,
-      "side": "right",
-      "printedPage": "123"
+      "side": "left",
+      "printedPage": "172"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "N",
       "twilightPageIndex": 12,
-      "side": "left",
-      "printedPage": "124"
+      "side": "right",
+      "printedPage": "173"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "N",
       "twilightPageIndex": 13,
-      "side": "right",
-      "printedPage": "125"
+      "side": "left",
+      "printedPage": "174"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "N",
       "twilightPageIndex": 14,
-      "side": "left",
-      "printedPage": "126"
+      "side": "right",
+      "printedPage": "175"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "N",
       "twilightPageIndex": 15,
-      "side": "right",
-      "printedPage": "127"
+      "side": "left",
+      "printedPage": "176"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "N",
       "twilightPageIndex": 16,
-      "side": "left",
-      "printedPage": "128"
+      "side": "right",
+      "printedPage": "177"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "N",
       "twilightPageIndex": 17,
-      "side": "right",
-      "printedPage": "129"
+      "side": "left",
+      "printedPage": "178"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "N",
       "twilightPageIndex": 18,
-      "side": "left",
-      "printedPage": "130"
+      "side": "right",
+      "printedPage": "179"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "N",
       "twilightPageIndex": 19,
-      "side": "right",
-      "printedPage": "131"
+      "side": "left",
+      "printedPage": "180"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "S",
       "twilightPageIndex": 0,
-      "side": "left",
-      "printedPage": "132"
+      "side": "right",
+      "printedPage": "181"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "S",
       "twilightPageIndex": 1,
-      "side": "right",
-      "printedPage": "133"
+      "side": "left",
+      "printedPage": "182"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "S",
       "twilightPageIndex": 2,
-      "side": "left",
-      "printedPage": "134"
+      "side": "right",
+      "printedPage": "183"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "S",
       "twilightPageIndex": 3,
-      "side": "right",
-      "printedPage": "135"
+      "side": "left",
+      "printedPage": "184"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "S",
       "twilightPageIndex": 4,
-      "side": "left",
-      "printedPage": "136"
+      "side": "right",
+      "printedPage": "185"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "S",
       "twilightPageIndex": 5,
-      "side": "right",
-      "printedPage": "137"
+      "side": "left",
+      "printedPage": "186"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "S",
       "twilightPageIndex": 6,
-      "side": "left",
-      "printedPage": "138"
+      "side": "right",
+      "printedPage": "187"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "S",
       "twilightPageIndex": 7,
-      "side": "right",
-      "printedPage": "139"
+      "side": "left",
+      "printedPage": "188"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "S",
       "twilightPageIndex": 8,
-      "side": "left",
-      "printedPage": "140"
+      "side": "right",
+      "printedPage": "189"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "S",
       "twilightPageIndex": 9,
-      "side": "right",
-      "printedPage": "141"
+      "side": "left",
+      "printedPage": "190"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "S",
       "twilightPageIndex": 10,
-      "side": "left",
-      "printedPage": "142"
+      "side": "right",
+      "printedPage": "191"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "S",
       "twilightPageIndex": 11,
-      "side": "right",
-      "printedPage": "143"
+      "side": "left",
+      "printedPage": "192"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "S",
       "twilightPageIndex": 12,
-      "side": "left",
-      "printedPage": "144"
+      "side": "right",
+      "printedPage": "193"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "S",
       "twilightPageIndex": 13,
-      "side": "right",
-      "printedPage": "145"
+      "side": "left",
+      "printedPage": "194"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "S",
       "twilightPageIndex": 14,
-      "side": "left",
-      "printedPage": "146"
+      "side": "right",
+      "printedPage": "195"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "S",
       "twilightPageIndex": 15,
-      "side": "right",
-      "printedPage": "147"
+      "side": "left",
+      "printedPage": "196"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "S",
       "twilightPageIndex": 16,
-      "side": "left",
-      "printedPage": "148"
+      "side": "right",
+      "printedPage": "197"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "S",
       "twilightPageIndex": 17,
-      "side": "right",
-      "printedPage": "149"
+      "side": "left",
+      "printedPage": "198"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "S",
       "twilightPageIndex": 18,
-      "side": "left",
-      "printedPage": "150"
+      "side": "right",
+      "printedPage": "199"
     },
     {
       "kind": "almanac_twilight",
       "shared": true,
       "hemisphere": "S",
       "twilightPageIndex": 19,
+      "side": "left",
+      "printedPage": "200"
+    },
+    {
+      "kind": "article",
+      "headerKey": "hdr.book",
+      "titleKey": "pEnd.title",
+      "blocks": [
+        {
+          "type": "callout",
+          "key": "pEnd.body"
+        }
+      ],
       "side": "right",
-      "printedPage": "151"
+      "printedPage": "201"
     }
   ]
 }

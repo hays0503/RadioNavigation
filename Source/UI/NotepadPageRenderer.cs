@@ -70,16 +70,63 @@ namespace UBOAT.Mods.RadioNavigation
             if (page != null)
             {
                 DrawSessionHeader(page, isRecording, norm);
-                DrawMorseLines(page);
-                DrawFooter(page, isRecording, norm);
+                if (page.TelegramCopy != null) DrawTelegramCopy(page, norm);
+                else
+                {
+                    DrawMorseLines(page);
+                    DrawFooter(page, isRecording, norm);
+                }
             }
 
             target.SetPixels32(workBuffer);
             target.Apply(true, false);
         }
 
+        private void DrawTelegramCopy(NotepadPage page, string langCode)
+        {
+            string ink = page.TelegramCopy;
+            if(page.TelegramGrouped)
+            {
+                string[] groups=ink.Split(new[]{' '},StringSplitOptions.RemoveEmptyEntries);
+                for(int row=0;row*5<groups.Length && row<14;row++)
+                {
+                    int offset=row*5;
+                    string line=string.Join(" ",groups,offset,Math.Min(5,groups.Length-offset));
+                    DrawAtlasText(LeftMorseX,FirstMorseRowY+row*RowStepPx-16,line,GraphiteDark,.91f,RightMorseX);
+                }
+                return;
+            }
+            for (int row = 0; row * 20 < ink.Length && row < 14; row++)
+            {
+                int n = Math.Min(20, ink.Length - row * 20);
+                var line = new System.Text.StringBuilder(25);
+                for (int i = 0; i < n; i++)
+                {
+                    if (i > 0 && i % 4 == 0) line.Append(' ');
+                    line.Append(ink[row * 20 + i]);
+                }
+                DrawAtlasText(LeftMorseX, FirstMorseRowY + row * RowStepPx - 16,
+                    line.ToString(), GraphiteDark, .91f, RightMorseX);
+            }
+            if (!string.IsNullOrEmpty(page.TelegramMark))
+            {
+                int dot, dash, df, dec;
+                ResolveFooterLayoutX(langCode, out dot, out dash, out df, out dec);
+                DrawAtlasText(dec, FooterDecodedY, page.TelegramMark, GraphiteDark, .85f, RightMorseX);
+            }
+        }
+
         internal static void ComputeCursorUv(NotepadPage page, out float u, out float v)
         {
+            if (page?.TelegramCopy != null)
+            {
+                int count = Math.Min(279, page.TelegramCopy.Length), idx = count % 20;
+                float x = LeftMorseX + (idx + idx / 4) * CharAdvancePx;
+                float y = FirstMorseRowY + count / 20 * RowStepPx;
+                u = Mathf.Clamp01(x / TexWidth);
+                v = Mathf.Clamp01(1f - y / TexHeight);
+                return;
+            }
             int row = page != null ? page.CursorLineIndex : 0;
             int col = page != null ? page.CursorColumnIndex : 0;
             if (row < 0)
@@ -250,7 +297,7 @@ namespace UBOAT.Mods.RadioNavigation
 
             if (isRecording)
             {
-                string listening = ResolveListeningText(normLang);
+                string listening = ResolveListeningText(normLang, page.HeaderLine?.EndsWith(" QTC", StringComparison.Ordinal) == true);
                 DrawAtlasText(decX, FooterDecodedY, listening, GraphiteSoft, 0.78f, 968);
             }
         }
@@ -270,8 +317,14 @@ namespace UBOAT.Mods.RadioNavigation
             dotX = 148; dashX = 454; dfX = 738; decX = 210;
         }
 
-        private static string ResolveListeningText(string normLang)
+        private static string ResolveListeningText(string normLang, bool telegram)
         {
+            if (telegram)
+            {
+                if (normLang == "ru") return "\u041F\u0420\u0418\u0401\u041C \u041C\u041E\u0420\u0417\u0415 / QTC...";
+                if (normLang == "de") return "EMPFANG CW / QTC...";
+                return "LISTENING CW / QTC...";
+            }
             if (normLang == "ru")
                 return "\u041F\u0420\u0418\u0401\u041C \u041C\u041E\u0420\u0417\u0415 / SONNE...";
             if (normLang == "de")

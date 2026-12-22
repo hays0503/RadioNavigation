@@ -149,8 +149,10 @@ namespace UBOAT.Mods.RadioNavigation
         /// </summary>
         internal SunDiscSighting CaptureSunDiscSighting(CelestialBody body)
         {
-            if (body.Kind != CelestialBodyKind.Sun)
+            if (body.IsNone)
                 return SunDiscSighting.None;
+            if (body.Kind != CelestialBodyKind.Sun)
+                return solarOptics.PointSighting(IsOpen && Time.frameCount - solarOptics.HorizonFrame <= 1);
             bool ready = IsOpen && Time.frameCount - solarOptics.ConfiguredFrame <= 1
                 && SunDiscRenderer.MeasuringDiscReady
                 && SextantCelestialRenderScopePatch.IsRegistered(pipFactory.RightCamera);

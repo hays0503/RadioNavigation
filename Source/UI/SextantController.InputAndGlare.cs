@@ -46,7 +46,7 @@ namespace UBOAT.Mods.RadioNavigation
         // building lives in SextantWorksheet (both extracted).
 
 
-        // DВ°M.mвЂІ formatting lives in SextantDmFormat (extracted).
+        // D°M.m′ formatting lives in SextantDmFormat (extracted).
 
         private void ZoomIn()
         {

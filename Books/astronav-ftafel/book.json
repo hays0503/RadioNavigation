@@ -117,6 +117,54 @@
       "titleKey": "toc.ab",
       "targetSpread": 14,
       "printedPage": "28"
+    },
+    {
+      "id": "ft_use",
+      "titleKey": "toc.ft",
+      "targetSpread": 15,
+      "printedPage": "30"
+    },
+    {
+      "id": "ft_f1",
+      "titleKey": "toc.f1",
+      "targetSpread": 15,
+      "printedPage": "31"
+    },
+    {
+      "id": "ft_f2",
+      "titleKey": "toc.f2",
+      "targetSpread": 35,
+      "printedPage": "70"
+    },
+    {
+      "id": "ft_f3",
+      "titleKey": "toc.f3",
+      "targetSpread": 40,
+      "printedPage": "80"
+    },
+    {
+      "id": "ft_f45",
+      "titleKey": "toc.f45",
+      "targetSpread": 41,
+      "printedPage": "83"
+    },
+    {
+      "id": "ft_f67",
+      "titleKey": "toc.f67",
+      "targetSpread": 42,
+      "printedPage": "85"
+    },
+    {
+      "id": "ft_f910",
+      "titleKey": "toc.f910",
+      "targetSpread": 43,
+      "printedPage": "87"
+    },
+    {
+      "id": "ft_f11",
+      "titleKey": "toc.f11",
+      "targetSpread": 44,
+      "printedPage": "89"
     }
   ],
   "pages": [
@@ -699,6 +747,520 @@
       "degStart": 45,
       "degEnd": 90,
       "noteKey": "ab.note2"
+    },
+    {
+      "kind": "article",
+      "side": "left",
+      "printedPage": "30",
+      "headerKey": "hdr.ftafel",
+      "titleKey": "ft.title",
+      "blocks": [
+        {
+          "type": "numbered",
+          "num": "1",
+          "key": "ft.n1"
+        },
+        {
+          "type": "numbered",
+          "num": "2",
+          "key": "ft.n2"
+        },
+        {
+          "type": "numbered",
+          "num": "3",
+          "key": "ft.n3"
+        },
+        {
+          "type": "numbered",
+          "num": "4",
+          "key": "ft.n4"
+        },
+        {
+          "type": "example",
+          "titleKey": "ft.check",
+          "rowsKey": "ft.rows"
+        },
+        {
+          "type": "callout",
+          "key": "ft.callout"
+        }
+      ]
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 0,
+      "side": "right",
+      "printedPage": "31",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 3,
+      "side": "left",
+      "printedPage": "32",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 6,
+      "side": "right",
+      "printedPage": "33",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 9,
+      "side": "left",
+      "printedPage": "34",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 12,
+      "side": "right",
+      "printedPage": "35",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 15,
+      "side": "left",
+      "printedPage": "36",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 18,
+      "side": "right",
+      "printedPage": "37",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 21,
+      "side": "left",
+      "printedPage": "38",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 24,
+      "side": "right",
+      "printedPage": "39",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 27,
+      "side": "left",
+      "printedPage": "40",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 30,
+      "side": "right",
+      "printedPage": "41",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 33,
+      "side": "left",
+      "printedPage": "42",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 36,
+      "side": "right",
+      "printedPage": "43",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 39,
+      "side": "left",
+      "printedPage": "44",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 42,
+      "side": "right",
+      "printedPage": "45",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 45,
+      "side": "left",
+      "printedPage": "46",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 48,
+      "side": "right",
+      "printedPage": "47",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 51,
+      "side": "left",
+      "printedPage": "48",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 54,
+      "side": "right",
+      "printedPage": "49",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 57,
+      "side": "left",
+      "printedPage": "50",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 60,
+      "side": "right",
+      "printedPage": "51",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 63,
+      "side": "left",
+      "printedPage": "52",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 66,
+      "side": "right",
+      "printedPage": "53",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 69,
+      "side": "left",
+      "printedPage": "54",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 72,
+      "side": "right",
+      "printedPage": "55",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 75,
+      "side": "left",
+      "printedPage": "56",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 78,
+      "side": "right",
+      "printedPage": "57",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 81,
+      "side": "left",
+      "printedPage": "58",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 84,
+      "side": "right",
+      "printedPage": "59",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 87,
+      "side": "left",
+      "printedPage": "60",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1",
+      "col": 90,
+      "side": "right",
+      "printedPage": "61",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1_high",
+      "col": 0,
+      "side": "left",
+      "printedPage": "62",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1_high",
+      "col": 12,
+      "side": "right",
+      "printedPage": "63",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1_high",
+      "col": 24,
+      "side": "left",
+      "printedPage": "64",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1_high",
+      "col": 36,
+      "side": "right",
+      "printedPage": "65",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1_high",
+      "col": 48,
+      "side": "left",
+      "printedPage": "66",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1_high",
+      "col": 60,
+      "side": "right",
+      "printedPage": "67",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1_high",
+      "col": 72,
+      "side": "left",
+      "printedPage": "68",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f1_high",
+      "col": 84,
+      "side": "right",
+      "printedPage": "69",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f2",
+      "deg": 0,
+      "side": "left",
+      "printedPage": "70",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f2",
+      "deg": 9,
+      "side": "right",
+      "printedPage": "71",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f2",
+      "deg": 18,
+      "side": "left",
+      "printedPage": "72",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f2",
+      "deg": 27,
+      "side": "right",
+      "printedPage": "73",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f2",
+      "deg": 36,
+      "side": "left",
+      "printedPage": "74",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f2",
+      "deg": 45,
+      "side": "right",
+      "printedPage": "75",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f2",
+      "deg": 54,
+      "side": "left",
+      "printedPage": "76",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f2",
+      "deg": 63,
+      "side": "right",
+      "printedPage": "77",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f2",
+      "deg": 72,
+      "side": "left",
+      "printedPage": "78",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f2",
+      "deg": 81,
+      "side": "right",
+      "printedPage": "79",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f3",
+      "set": 0,
+      "side": "left",
+      "printedPage": "80",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f3",
+      "set": 1,
+      "side": "right",
+      "printedPage": "81",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f3",
+      "set": 2,
+      "side": "left",
+      "printedPage": "82",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f4",
+      "side": "right",
+      "printedPage": "83",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f5",
+      "side": "left",
+      "printedPage": "84",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f6",
+      "side": "right",
+      "printedPage": "85",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f7",
+      "side": "left",
+      "printedPage": "86",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f9",
+      "side": "right",
+      "printedPage": "87",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f10",
+      "side": "left",
+      "printedPage": "88",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f11",
+      "col": 0,
+      "side": "right",
+      "printedPage": "89",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f11",
+      "col": 10,
+      "side": "left",
+      "printedPage": "90",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f11",
+      "col": 20,
+      "side": "right",
+      "printedPage": "91",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f11",
+      "col": 30,
+      "side": "left",
+      "printedPage": "92",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f11",
+      "col": 40,
+      "side": "right",
+      "printedPage": "93",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f11",
+      "col": 50,
+      "side": "left",
+      "printedPage": "94",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f11",
+      "col": 60,
+      "side": "right",
+      "printedPage": "95",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f11",
+      "col": 70,
+      "side": "left",
+      "printedPage": "96",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f11",
+      "col": 80,
+      "side": "right",
+      "printedPage": "97",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f11",
+      "col": 90,
+      "side": "left",
+      "printedPage": "98",
+      "shared": true
+    },
+    {
+      "kind": "ftafel_f11_interp",
+      "side": "right",
+      "printedPage": "99",
+      "shared": true
     }
   ]
 }

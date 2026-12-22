@@ -41,7 +41,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
                     horizonLiftArcMin, EyeHeightM, 0.0));
             }
             double fixLat, fixLon;
-            Assert.True(calculator.CalculateFix(0, 0, 3, out fixLat, out fixLon));
+            Assert.True(calculator.CalculateFix(3, out fixLat, out fixLon));
             double error = RunningFixCalculator.DistanceNm(trueLat, trueLon, fixLat, fixLon);
             double angle = Math.Abs(BodyRowFormatter.Wrap180(calculator.Observation2.AzDeg
                 - calculator.Observation1.AzDeg)) * Math.PI / 180.0;
@@ -186,7 +186,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
                     lat + 0.02, lon - 0.03, 0, EyeHeightM, -0.4));
             }
             CockedHatResult fix;
-            Assert.True(calculator.CalculateTriangleFix(course, speed, 4, out fix));
+            Assert.True(calculator.CalculateTriangleFix(4, out fix));
             Assert.True(fix.Ok);
             double error = RunningFixCalculator.DistanceNm(lat, lon, fix.FixLatDeg, fix.FixLonDeg);
             Assert.True(error <= 1.0, string.Format(CultureInfo.InvariantCulture,

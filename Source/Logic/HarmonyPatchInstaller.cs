@@ -9,8 +9,18 @@ namespace UBOAT.Mods.RadioNavigation
     /// <summary>
     /// Applies the mod's Harmony patches with pre-flight target checks
     /// (extracted from Main.cs P5.5). Game assemblies are obfuscated, so every
-    /// target is resolved by string name and validated before patching; a
-    /// partial failure rolls back all RadioNavigation patches.
+    /// target is resolved by string name and validated before patching.
+    ///
+    /// Two tiers:
+    ///  - the core targets (<see cref="ResolveTargets"/>) are all-or-nothing: a
+    ///    failure there calls UnpatchAll(harmony.Id). This runs first in
+    ///    ModBootstrapper, before any other installer has patched under the same
+    ///    id, so it removes only the core targets; calling Apply later would
+    ///    also remove every other RadioNavigation patch.
+    ///  - the feature patches applied after them are independent and non-fatal:
+    ///    each one checks its own targets and only disables its own feature on
+    ///    failure. They are deliberately not rolled back with the core tier, so
+    ///    a broken tooltip hook does not switch off the sky, radio or currents.
     /// </summary>
     public static class HarmonyPatchInstaller
     {
@@ -65,6 +75,12 @@ namespace UBOAT.Mods.RadioNavigation
             // angular sizes and suppresses duplicate native MoonRenderer while
             // MoonDiscRenderer is visibly drawing. Non-fatal and reversible.
             GameCelestialSizePatch.Apply(harmony);
+
+            // Corrects TOD_Sky's sidereal clock (GMST built from the true instead
+            // of the mean Sun, ±1.9 deg through the year) by shifting the longitude
+            // TOD sees during its own computation only. Native Sun/Moon/stars and
+            // sunrise/sunset then follow real UT; pins SUNDRIFT dt to 0. Non-fatal.
+            TodSiderealPatch.Apply(harmony);
 
             // Scoped strictly to DF external controller instances: isolates
             // GameUI.ModeChanged throws when closing Full HUD during

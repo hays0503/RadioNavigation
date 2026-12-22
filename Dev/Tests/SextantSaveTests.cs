@@ -146,6 +146,22 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         /// A current layout with only its header changed is NOT an older file.
         /// The compatible decoder must still reject this mismatched layout.
         /// </summary>
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(2)]
+        public void FrozenPointDipIsValidatedOnLoad(int mutation)
+        {
+            SextantSaveSnapshot state = Fixture(3);
+            switch (mutation)
+            {
+                case 0: state.Observation1.PointReductionVersion = 1; break; // dip on the Sun
+                case 1: state.Observation3.PointDipArcMin = 25; break;
+                default: state.Observation2.PointReductionVersion = 0; break; // legacy with dip fields
+            }
+            Assert.Throws<InvalidDataException>(() => SextantSaveCodec.Encode(state));
+        }
+
         [Fact]
         public void FakeOlderHeaderOnCurrentLayoutIsRejectedRatherThanMisread()
         {
@@ -373,6 +389,12 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             o.HoSampleCount = 5 + ordinal;
             o.HoRejectedCount = 2 + ordinal;
             o.IndexErrorArcMin = -0.8 - ordinal;
+            if (body.Kind != CelestialBodyKind.Sun)
+            {
+                o.PointReductionVersion = 1;
+                o.PointEyeHeightM = 5.1 + ordinal;
+                o.PointDipArcMin = 4.35 + ordinal / 10.0;
+            }
             return o;
         }
     }

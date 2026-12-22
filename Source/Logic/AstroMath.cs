@@ -35,9 +35,26 @@ namespace UBOAT.Mods.RadioNavigation
             return gmst;
         }
 
+        /// <summary>
+        /// Истинное (видимое) гринвичское звёздное время, градусы 0-360:
+        /// GMST + уравнение равноденствий Δψ·cos ε (до ±1.1 с = 0.29′).
+        /// Все RA мода — видимые места даты (нутация включена), поэтому
+        /// часовой угол обязан считаться от GAST, как в альманахе
+        /// (GHA = GAST − RA); от GMST он расходится до 0.29′.
+        /// </summary>
+        public static double GastDeg(double jd)
+        {
+            double t = (jd - 2451545.0) / 36525.0;
+            double l0 = NormalizeDegrees(280.46646 + 36000.76983 * t + 0.0003032 * t * t);
+            NutationLowPrecision(t, l0 * Deg2Rad, out double dPsiArcsec, out double dEpsArcsec);
+            double eps = (23.4392911 - 0.0130042 * t) * Deg2Rad + dEpsArcsec / 3600.0 * Deg2Rad;
+            return NormalizeDegrees(GmstDeg(jd) + dPsiArcsec / 3600.0 * Math.Cos(eps));
+        }
+
+        /// <summary>Местное истинное звёздное время (GAST + восточная долгота).</summary>
         public static double LstDeg(double jd, double lonDeg) // восточная долгота
         {
-            double lst = GmstDeg(jd) + lonDeg;
+            double lst = GastDeg(jd) + lonDeg;
             lst %= 360.0;
             if (lst < 0) lst += 360.0;
             return lst;
@@ -62,8 +79,14 @@ namespace UBOAT.Mods.RadioNavigation
         }
 
         /// <summary>
-        /// Геоцентрические RA/Dec планеты (Meeus гл.31, кеплеровы элементы).
+        /// Видимые геоцентрические RA/Dec планеты на дату (рад).
         /// planetId: 0=Венера, 1=Марс, 2=Юпитер, 3=Сатурн.
+        /// Кеплеровы элементы Standish (JPL) заданы в эклиптике и равноденствии
+        /// J2000. Поэтому положение строится в J2000, затем прецессируется к дате,
+        /// получает нутацию и годичную аберрацию; световое время учтено.
+        /// Сверка с DE421 за 1939–1945: Венера/Марс ≤1.7′, Юпитер/Сатурн ≤5′
+        /// (остаток — взаимные возмущения, которых нет в средних элементах).
+        /// Прежняя версия считала J2000-элементы как элементы даты: до 2.9°.
         /// </summary>
         public static bool PlanetRaDec(int planetId, double jd, out double raRad, out double decRad)
         {
@@ -71,98 +94,123 @@ namespace UBOAT.Mods.RadioNavigation
             decRad = 0;
             if (planetId < 0 || planetId > 3 || double.IsNaN(jd) || double.IsInfinity(jd)) return false;
 
-            double T = (jd - 2451545.0) / 36525.0; // столетия от J2000
+            double T = (jd - 2451545.0) / 36525.0;
+            EarthHeliocentricJ2000(T, out double xe, out double ye, out double ze);
+            double x = 0, y = 0, z = 0, lightTimeCenturies = 0;
+            for (int i = 0; i < 3; i++)
+            {
+                PlanetHeliocentricJ2000(planetId, T - lightTimeCenturies, out double xp, out double yp, out double zp);
+                x = xp - xe;
+                y = yp - ye;
+                z = zp - ze;
+                // 0.0057755 сут на а.е. (время света).
+                lightTimeCenturies = Math.Sqrt(x * x + y * y + z * z) * 0.0057755 / 36525.0;
+            }
 
-            // Mean elements, J2000, valid close to 1800-2050 (Meeus/JPL form).
-            double aEarth = 1.00000261;
-            double eEarth = 0.01671123 - 0.00004392 * T;
-            double lEarth = 100.466457 + 36000.769823 * T + 0.00030322 * T * T;
-            double piEarth = 102.937348 + 1.7195269 * T + 0.00045962 * T * T;
+            const double eps0 = 23.4392911 * Deg2Rad;
+            double yEq = y * Math.Cos(eps0) - z * Math.Sin(eps0);
+            double zEq = y * Math.Sin(eps0) + z * Math.Cos(eps0);
+            double ra2000 = Math.Atan2(yEq, x);
+            double dec2000 = Math.Atan2(zEq, Math.Sqrt(x * x + yEq * yEq));
+            Precess(ra2000, dec2000, 2451545.0, jd, out double raMean, out double decMean);
+            ApplyNutationAberration(raMean, decMean, jd, out raRad, out decRad);
+            return true;
+        }
 
-            // Элементы планеты (Meeus Table 31.B для внешних, Table 31.C для внутренних)
-            double a_p, e_p, L_p, pi_p, node_p, inclination_p;
+        /// <summary>Гелиоцентрическое положение барицентра Земля–Луна, эклиптика J2000 (а.е.).</summary>
+        private static void EarthHeliocentricJ2000(double T, out double x, out double y, out double z)
+        {
+            KeplerToEcliptic(1.00000261 + 0.00000562 * T, 0.01671123 - 0.00004392 * T,
+                100.46457166 + 35999.37244981 * T, 102.93768193 + 0.32327364 * T,
+                0.0, -0.00001531 - 0.01294668 * T, out x, out y, out z);
+        }
+
+        /// <summary>Гелиоцентрическое положение планеты, эклиптика J2000 (а.е.), элементы Standish.</summary>
+        private static void PlanetHeliocentricJ2000(int planetId, double T, out double x, out double y, out double z)
+        {
             switch (planetId)
             {
                 case 0: // Венера
-                    a_p = 0.72333566 + 0.00000390 * T;
-                    e_p = 0.00677672 - 0.00004107 * T;
-                    L_p = 181.97909950 + 58517.81538729 * T;
-                    pi_p = 131.60246718 + 0.00268329 * T;
-                    node_p = 76.67984255 - 0.27769418 * T;
-                    inclination_p = 3.39467605 - 0.00078890 * T;
-                    break;
+                    KeplerToEcliptic(0.72333566 + 0.00000390 * T, 0.00677672 - 0.00004107 * T,
+                        181.97909950 + 58517.81538729 * T, 131.60246718 + 0.00268329 * T,
+                        76.67984255 - 0.27769418 * T, 3.39467605 - 0.00078890 * T, out x, out y, out z);
+                    return;
                 case 1: // Марс
-                    a_p = 1.52371034 + 0.00001847 * T;
-                    e_p = 0.09339410 + 0.00007882 * T;
-                    L_p = -4.55343205 + 19140.30268499 * T;
-                    pi_p = -23.94362959 + 0.44441088 * T;
-                    node_p = 49.55953891 - 0.29257343 * T;
-                    inclination_p = 1.84969142 - 0.00813131 * T;
-                    break;
+                    KeplerToEcliptic(1.52371034 + 0.00001847 * T, 0.09339410 + 0.00007882 * T,
+                        -4.55343205 + 19140.30268499 * T, -23.94362959 + 0.44441088 * T,
+                        49.55953891 - 0.29257343 * T, 1.84969142 - 0.00813131 * T, out x, out y, out z);
+                    return;
                 case 2: // Юпитер
-                    a_p = 5.20288700 - 0.00011607 * T;
-                    e_p = 0.04838624 - 0.00013253 * T;
-                    L_p = 34.39644051 + 3034.74612775 * T;
-                    pi_p = 14.72847983 + 0.21252668 * T;
-                    node_p = 100.47390909 + 0.20469106 * T;
-                    inclination_p = 1.30439695 - 0.00183714 * T;
-                    break;
-                case 3: // Сатурн
-                    a_p = 9.53667594 - 0.00125060 * T;
-                    e_p = 0.05386179 - 0.00050991 * T;
-                    L_p = 49.95424423 + 1222.49362201 * T;
-                    pi_p = 92.59887831 - 0.41897216 * T;
-                    node_p = 113.66242448 - 0.28867794 * T;
-                    inclination_p = 2.48599187 + 0.00193609 * T;
-                    break;
-                default:
-                    return false;
+                    KeplerToEcliptic(5.20288700 - 0.00011607 * T, 0.04838624 - 0.00013253 * T,
+                        34.39644051 + 3034.74612775 * T, 14.72847983 + 0.21252668 * T,
+                        100.47390909 + 0.20469106 * T, 1.30439695 - 0.00183714 * T, out x, out y, out z);
+                    return;
+                default: // Сатурн
+                    KeplerToEcliptic(9.53667594 - 0.00125060 * T, 0.05386179 - 0.00050991 * T,
+                        49.95424423 + 1222.49362201 * T, 92.59887831 - 0.41897216 * T,
+                        113.66242448 - 0.28867794 * T, 2.48599187 + 0.00193609 * T, out x, out y, out z);
+                    return;
             }
+        }
 
-            // Наклонение эклиптики (Meeus 21.2)
-            double eps = 23.439291 - 0.013004166 * T;
-            eps *= Deg2Rad;
-
-            SolveKepler(eEarth, lEarth - piEarth, out double vEarth);
-            double rEarth = aEarth * (1 - eEarth * eEarth) / (1 + eEarth * Math.Cos(vEarth));
-
-            // Гелиоцентрические координаты Земли
-            double lonEarth = (piEarth * Deg2Rad) + vEarth;
-            double xEarth = rEarth * Math.Cos(lonEarth);
-            double yEarth = rEarth * Math.Sin(lonEarth);
-
-            // Решаем уравнение Кеплера для планеты
-            SolveKepler(e_p, L_p - pi_p, out double v_p);
-            double r_p = a_p * (1 - e_p * e_p) / (1 + e_p * Math.Cos(v_p));
-
-            // Orbital-plane coordinates rotated by argument of perihelion, node and inclination.
-            double omega = (pi_p - node_p) * Deg2Rad;
-            double node = node_p * Deg2Rad;
-            double inclination = inclination_p * Deg2Rad;
-            double argument = v_p + omega;
+        /// <summary>Элементы орбиты (а, e, L, ϖ, Ω, i в градусах) → гелиоцентрические x, y, z.</summary>
+        private static void KeplerToEcliptic(double a, double e, double meanLongitudeDeg,
+            double perihelionDeg, double nodeDeg, double inclinationDeg,
+            out double x, out double y, out double z)
+        {
+            SolveKepler(e, meanLongitudeDeg - perihelionDeg, out double v);
+            double r = a * (1 - e * e) / (1 + e * Math.Cos(v));
+            double node = nodeDeg * Deg2Rad;
+            double inclination = inclinationDeg * Deg2Rad;
+            double argument = v + (perihelionDeg - nodeDeg) * Deg2Rad;
             double cosNode = Math.Cos(node), sinNode = Math.Sin(node);
             double cosArgument = Math.Cos(argument), sinArgument = Math.Sin(argument);
-            double cosInclination = Math.Cos(inclination), sinInclination = Math.Sin(inclination);
-            double x_p = r_p * (cosNode * cosArgument - sinNode * sinArgument * cosInclination);
-            double y_p = r_p * (sinNode * cosArgument + cosNode * sinArgument * cosInclination);
-            double z_p = r_p * (sinArgument * sinInclination);
+            double cosInclination = Math.Cos(inclination);
+            x = r * (cosNode * cosArgument - sinNode * sinArgument * cosInclination);
+            y = r * (sinNode * cosArgument + cosNode * sinArgument * cosInclination);
+            z = r * sinArgument * Math.Sin(inclination);
+        }
 
-            // Геоцентрические координаты
-            double x_geo = x_p - xEarth;
-            double y_geo = y_p - yEarth;
-            double z_geo = z_p;
+        /// <summary>
+        /// Среднее место на дату → видимое: нутация (Meeus 23.1, четыре члена
+        /// <see cref="NutationLowPrecision"/>) и годичная аберрация (Meeus 23.3,
+        /// с членом эксцентриситета). Сверка звёзд мода с DE421 + Gaia за
+        /// 1939–1945: без этой поправки до 0.66′, с ней ≤0.2′.
+        /// </summary>
+        public static void ApplyNutationAberration(double raRad, double decRad, double jd,
+            out double raOut, out double decOut)
+        {
+            double t = (jd - 2451545.0) / 36525.0;
+            double l0 = NormalizeDegrees(280.46646 + 36000.76983 * t + 0.0003032 * t * t);
+            double m = NormalizeDegrees(357.52911 + 35999.05029 * t - 0.0001537 * t * t) * Deg2Rad;
+            double center = (1.914602 - 0.004817 * t - 0.000014 * t * t) * Math.Sin(m)
+                          + (0.019993 - 0.000101 * t) * Math.Sin(2.0 * m)
+                          + 0.000289 * Math.Sin(3.0 * m);
+            double sunLon = (l0 + center) * Deg2Rad;
+            NutationLowPrecision(t, l0 * Deg2Rad, out double dPsiArcsec, out double dEpsArcsec);
+            double dPsi = dPsiArcsec / 3600.0 * Deg2Rad;
+            double dEps = dEpsArcsec / 3600.0 * Deg2Rad;
+            double eps = (23.4392911 - 0.0130042 * t) * Deg2Rad + dEps;
 
-            // Ecliptic of date -> equatorial of date.
-            double x_equ = x_geo;
-            double y_equ = y_geo * Math.Cos(eps) - z_geo * Math.Sin(eps);
-            double z_equ = y_geo * Math.Sin(eps) + z_geo * Math.Cos(eps);
-            double ra = Math.Atan2(y_equ, x_equ);
-            if (ra < 0) ra += 2 * Math.PI;
-            double dec = Math.Atan2(z_equ, Math.Sqrt(x_equ * x_equ + y_equ * y_equ));
+            double sinA = Math.Sin(raRad), cosA = Math.Cos(raRad);
+            double sinD = Math.Sin(decRad), cosD = Math.Cos(decRad), tanD = Math.Tan(decRad);
+            double sinE = Math.Sin(eps), cosE = Math.Cos(eps), tanE = Math.Tan(eps);
+            double dRa = (cosE + sinE * sinA * tanD) * dPsi - cosA * tanD * dEps;
+            double dDec = sinE * cosA * dPsi + sinA * dEps;
 
-            raRad = ra;
-            decRad = dec;
-            return true;
+            const double kappa = 20.49552 / 3600.0 * Deg2Rad;
+            double ecc = 0.016708634 - 0.000042037 * t;
+            double peri = (102.93735 + 1.71946 * t) * Deg2Rad;
+            double common = tanE * cosD - sinA * sinD;
+            dRa += (-kappa * (cosA * Math.Cos(sunLon) * cosE + sinA * Math.Sin(sunLon))
+                   + ecc * kappa * (cosA * Math.Cos(peri) * cosE + sinA * Math.Sin(peri))) / cosD;
+            dDec += -kappa * (Math.Cos(sunLon) * cosE * common + cosA * sinD * Math.Sin(sunLon))
+                    + ecc * kappa * (Math.Cos(peri) * cosE * common + cosA * sinD * Math.Sin(peri));
+
+            raOut = raRad + dRa;
+            if (raOut < 0) raOut += 2 * Math.PI;
+            else if (raOut >= 2 * Math.PI) raOut -= 2 * Math.PI;
+            decOut = decRad + dDec;
         }
 
         /// <summary>
@@ -549,7 +597,22 @@ namespace UBOAT.Mods.RadioNavigation
             double distanceKm = MoonDistanceKm(jd);
             if (distanceKm <= 0.0)
                 return false;
-            double delta = distanceKm / EarthRadiusKm;
+            return TopocentricRaDec(geoRa, geoDec, distanceKm / EarthRadiusKm, latDeg, lstDeg,
+                out raRad, out decRad);
+        }
+
+        /// <summary>
+        /// Геоцентрическое место → топоцентрическое для наблюдателя на
+        /// сферической Земле. delta — расстояние до тела в радиусах Земли
+        /// (sin HP = 1/delta). Общий путь для Луны и планет.
+        /// </summary>
+        public static bool TopocentricRaDec(double geoRa, double geoDec, double delta,
+            double latDeg, double lstDeg, out double raRad, out double decRad)
+        {
+            raRad = 0.0;
+            decRad = 0.0;
+            if (!(delta > 1.0) || double.IsInfinity(delta))
+                return false;
 
             double theta = lstDeg * Deg2Rad;
             double phi = latDeg * Deg2Rad;

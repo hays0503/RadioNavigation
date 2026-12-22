@@ -115,6 +115,7 @@ $requiredStaged = @(
     "Source\Logic\Main.cs",
     "Source\Data\Leuchtfeuer.json",
     "Source\Data\sh5-sun.bin",
+    "Source\Data\planets-1939-1945.bin",
     "Bundles\testui",
     "CPlath\cplath_sextant",
     "T3PLLa38\t3plla38",

@@ -11,7 +11,6 @@ namespace UBOAT.Mods.RadioNavigation
     internal sealed class CPlathHeldModel
     {
         private const string BundleName = "cplath_sextant";
-        private object bundle;
         private GameObject model;
         private CPlathModelRig rig;
         private CPlathAnimatedActor animated;
@@ -59,42 +58,15 @@ namespace UBOAT.Mods.RadioNavigation
 
         private void CreateModel()
         {
-            Type type = GameTypeCache.Resolve("UnityEngine.AssetBundle", "UnityEngine.AssetBundleModule");
-            if (type == null) throw new InvalidOperationException("AssetBundle API unavailable.");
-            if (bundle == null) bundle = FindLoaded(type);
-            if (bundle == null)
-            {
-                string path = Path.Combine(Application.persistentDataPath, "Mods", "RadioNavigation", "CPlath", BundleName);
-                if (!File.Exists(path)) throw new FileNotFoundException("C. Plath model bundle missing", path);
-                bundle = Method(type, "LoadFromFile", true, 1).Invoke(null, new object[] { path });
-            }
+            string path = ModPaths.Combine("CPlath", BundleName);
+            if (!File.Exists(path)) throw new FileNotFoundException("C. Plath model bundle missing", path);
+            object bundle = AssetBundles.FindOrLoad(BundleName, path);
             if (bundle == null) throw new InvalidOperationException("C. Plath bundle failed to load.");
-            var prefab = Method(type, "LoadAsset", false, 1).Invoke(bundle,
-                new object[] { "assets/sextantvalidation/prefabs/c_plath_uboat.prefab" }) as GameObject;
+            var prefab = AssetBundles.LoadAsset(bundle, "assets/sextantvalidation/prefabs/c_plath_uboat.prefab") as GameObject;
             if (prefab == null) throw new InvalidOperationException("C. Plath prefab missing from bundle.");
             model = UnityEngine.Object.Instantiate(prefab); model.name = "RadioNav_CPlath_Held";
             model.SetActive(false); modelNodes = model.GetComponentsInChildren<Transform>(true);
             appliedLayer = -1; rig = new CPlathModelRig(model.transform);
-        }
-
-        private static MethodInfo Method(Type type, string name, bool isStatic, int count)
-        {
-            BindingFlags flags = BindingFlags.Public | (isStatic ? BindingFlags.Static : BindingFlags.Instance);
-            foreach (MethodInfo method in type.GetMethods(flags))
-                if (method.Name == name && !method.IsGenericMethod && method.GetParameters().Length == count) return method;
-            throw new MissingMethodException(type.FullName, name);
-        }
-
-        private static object FindLoaded(Type type)
-        {
-            var bundles = Method(type, "GetAllLoadedAssetBundles", true, 0).Invoke(null, null) as IEnumerable;
-            if (bundles == null) return null;
-            foreach (object candidate in bundles)
-            {
-                var obj = candidate as UnityEngine.Object;
-                if (obj != null && obj.name == BundleName) return candidate;
-            }
-            return null;
         }
 
         internal void Stow()

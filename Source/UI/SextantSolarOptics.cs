@@ -19,12 +19,17 @@ namespace UBOAT.Mods.RadioNavigation
         public Vector3 Direction { get; private set; }
         public DateTime Utc { get; private set; }
         public int ConfiguredFrame { get; private set; }
+        /// <summary>The rendered horizon (eye height + water curvature) is
+        /// known for <see cref="HorizonFrame"/>, independent of the Sun.</summary>
+        public bool HorizonReady { get; private set; }
+        public int HorizonFrame { get; private set; }
         public double ObserverLatDeg { get; private set; }
         public double ObserverLonDeg { get; private set; }
 
         public void Refresh(Camera camera, bool canSight, DateTime utc, double lat, double lon)
         {
             Ready = false;
+            HorizonReady = false;
             EyeHeightReady = false;
             EyeHeightM = 0;
             Direction = Vector3.zero;
@@ -50,6 +55,9 @@ namespace UBOAT.Mods.RadioNavigation
             double horizon;
             if (!SolarSeaHorizon.TryAltitude(eye, SextantPipClip.FarPlane, curvature == 1f, out horizon))
                 return;
+            HorizonAltitudeDeg = horizon;
+            HorizonReady = EyeHeightReady;
+            HorizonFrame = Time.frameCount;
             double diameter = SunDiscScale.AngularDiameterDeg(
                 AstroMath.ToJulianDay(utc) + SunEphemerisCalibration.DeltaTSeconds / 86400);
             double alt, az;
@@ -68,6 +76,14 @@ namespace UBOAT.Mods.RadioNavigation
             DiameterDeg = diameter;
             ExpectedHsDeg = alt - diameter / 2 - horizon;
             Ready = true;
+        }
+
+        /// <summary>Horizon snapshot for a star/planet/Moon sight.</summary>
+        public SunDiscSighting PointSighting(bool ready)
+        {
+            return ready && HorizonReady
+                ? SunDiscSighting.PointHorizon(EyeHeightM, HorizonAltitudeDeg)
+                : SunDiscSighting.None;
         }
 
         public SunDiscSighting Sighting(bool rendererReady)

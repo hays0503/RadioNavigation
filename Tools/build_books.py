@@ -1325,7 +1325,7 @@ def render_sight_form_page(page, loc, w, h) -> str:
 
 ALMANAC_PAGE_RENDERERS = (
     "almanac_increments", "almanac_tafel_f0", "almanac_polaris_main", "almanac_polaris_interp", "almanac_stars58",
-    "almanac_aries", "almanac_sun", "almanac_moon", "almanac_twilight", "almanac_divider",
+    "almanac_aries", "almanac_sun", "almanac_moon", "almanac_planet", "almanac_twilight", "almanac_divider",
 )
 
 
@@ -1413,6 +1413,9 @@ def compile_book(book_id: str, languages=None):
                     doc = render_star_catalog_page(page, loc, w, h)
                 elif kind == "sight_form":
                     doc = render_sight_form_page(page, loc, w, h)
+                elif kind.startswith("ftafel_"):
+                    import ftafel_pages
+                    doc = ftafel_pages.render(page, w, h, common_css)
                 elif kind in ALMANAC_PAGE_RENDERERS:
                     doc = render_almanac_page(kind, page, loc, w, h)
                 else:

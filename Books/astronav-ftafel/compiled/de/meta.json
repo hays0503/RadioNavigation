@@ -4,8 +4,8 @@
   "title": "Astronomische Navigation & F-Tafel (M.Dv. 655)",
   "pageWidth": 1024,
   "pageHeight": 1448,
-  "pageCount": 30,
-  "spreadCount": 15,
+  "pageCount": 100,
+  "spreadCount": 50,
   "tocPageIndex": 2,
   "tocEntries": [
     {
@@ -13,7 +13,7 @@
       "label": "Titelblatt und Dienstvermerk",
       "targetSpread": 0,
       "uMin": 0.082,
-      "vMin": 0.7894,
+      "vMin": 0.8025,
       "uMax": 0.918,
       "vMax": 0.8273
     },
@@ -22,153 +22,225 @@
       "label": "1. Sextant C. Plath: Optik & Bedienung",
       "targetSpread": 1,
       "uMin": 0.082,
-      "vMin": 0.7486,
+      "vMin": 0.7749,
       "uMax": 0.918,
-      "vMax": 0.7866
+      "vMax": 0.7997
     },
     {
       "chapterId": "filters",
       "label": "2. Schattengläser, Blendung & Sternspreizglas",
       "targetSpread": 2,
       "uMin": 0.082,
-      "vMin": 0.7079,
+      "vMin": 0.7472,
       "uMax": 0.918,
-      "vMax": 0.7459
+      "vMax": 0.7721
     },
     {
       "chapterId": "sighting",
       "label": "3. Kimmberührung & Okularbild (Abb. 1)",
       "targetSpread": 2,
       "uMin": 0.082,
-      "vMin": 0.6671,
+      "vMin": 0.7196,
       "uMax": 0.918,
-      "vMax": 0.7051
+      "vMax": 0.7445
     },
     {
       "chapterId": "solar_almanac",
       "label": "4. Sonnenreduktion, F VIII & Rechenbeispiel",
       "targetSpread": 3,
       "uMin": 0.082,
-      "vMin": 0.6264,
+      "vMin": 0.692,
       "uMax": 0.918,
-      "vMax": 0.6644
+      "vMax": 0.7169
     },
     {
       "chapterId": "intercept",
       "label": "5. Höhenunterschied, Versegelung & Fehlerdreieck (Abb. 2)",
       "targetSpread": 3,
       "uMin": 0.082,
-      "vMin": 0.5856,
+      "vMin": 0.6644,
       "uMax": 0.918,
-      "vMax": 0.6236
+      "vMax": 0.6892
     },
     {
       "chapterId": "fviii_low",
       "label": "6. Tafel F VIII: Höhen 3°–14° (Augeshöhe 0–14 m)",
       "targetSpread": 4,
       "uMin": 0.082,
-      "vMin": 0.5449,
+      "vMin": 0.6367,
       "uMax": 0.918,
-      "vMax": 0.5829
+      "vMax": 0.6616
     },
     {
       "chapterId": "fviii_high",
       "label": "7. Tafel F VIII: Höhen 15°–90° & Monatswerte",
       "targetSpread": 5,
       "uMin": 0.082,
-      "vMin": 0.5041,
+      "vMin": 0.6091,
       "uMax": 0.918,
-      "vMax": 0.5421
+      "vMax": 0.634
     },
     {
       "chapterId": "dip_refr",
       "label": "8. Kimmtiefe, Refraktion & F-Tafel-Legende",
       "targetSpread": 6,
       "uMin": 0.082,
-      "vMin": 0.4634,
+      "vMin": 0.5815,
       "uMax": 0.918,
-      "vMax": 0.5014
+      "vMax": 0.6064
     },
     {
       "chapterId": "starcharts",
       "label": "9. Sternkarten für Nordatlantik 1942 (Abb. 3–4)",
       "targetSpread": 7,
       "uMin": 0.082,
-      "vMin": 0.4227,
+      "vMin": 0.5539,
       "uMax": 0.918,
-      "vMax": 0.4606
+      "vMax": 0.5787
     },
     {
       "chapterId": "starcatalog",
       "label": "10. Verzeichnis der 57 Navigationssterne (SHA, δ)",
       "targetSpread": 8,
       "uMin": 0.082,
-      "vMin": 0.3819,
+      "vMin": 0.5262,
       "uMax": 0.918,
-      "vMax": 0.4199
+      "vMax": 0.5511
     },
     {
       "chapterId": "twilight_dr",
       "label": "11. Dämmerung, Mittagsbreite, Polarstern & Strom",
       "targetSpread": 9,
       "uMin": 0.082,
-      "vMin": 0.3412,
+      "vMin": 0.4986,
       "uMax": 0.918,
-      "vMax": 0.3791
+      "vMax": 0.5235
     },
     {
       "chapterId": "tafel_f0",
       "label": "12. Tafel F-0: LHA → t_a und Δt",
       "targetSpread": 10,
       "uMin": 0.082,
-      "vMin": 0.3004,
+      "vMin": 0.471,
       "uMax": 0.918,
-      "vMax": 0.3384
+      "vMax": 0.4959
     },
     {
       "chapterId": "gha_inc",
       "label": "13. GHA-Zuwachs und d-Beschickung",
       "targetSpread": 10,
       "uMin": 0.082,
-      "vMin": 0.2597,
+      "vMin": 0.4434,
       "uMax": 0.918,
-      "vMax": 0.2977
+      "vMax": 0.4682
     },
     {
       "chapterId": "polaris",
       "label": "14. Polarstern und Meridianhöhe",
       "targetSpread": 11,
       "uMin": 0.082,
-      "vMin": 0.2189,
+      "vMin": 0.4157,
       "uMax": 0.918,
-      "vMax": 0.2569
+      "vMax": 0.4406
     },
     {
       "chapterId": "stars58",
       "label": "15. 58 Navigationssterne in zwei Listen",
       "targetSpread": 12,
       "uMin": 0.082,
-      "vMin": 0.1782,
+      "vMin": 0.3881,
       "uMax": 0.918,
-      "vMax": 0.2162
+      "vMax": 0.413
     },
     {
       "chapterId": "manual_reduction",
       "label": "16. Höhenrechnung mit Tafel A/B und Arbeitsblatt",
       "targetSpread": 13,
       "uMin": 0.082,
-      "vMin": 0.1374,
+      "vMin": 0.3605,
       "uMax": 0.918,
-      "vMax": 0.1754
+      "vMax": 0.3854
     },
     {
       "chapterId": "ab_table",
       "label": "17. Tafel A/B: log cosec und log sec",
       "targetSpread": 14,
       "uMin": 0.082,
-      "vMin": 0.0967,
+      "vMin": 0.3329,
       "uMax": 0.918,
-      "vMax": 0.1347
+      "vMax": 0.3577
+    },
+    {
+      "chapterId": "ft_use",
+      "label": "18. Gebrauch der F-Tafel: Gang und Beispiel",
+      "targetSpread": 15,
+      "uMin": 0.082,
+      "vMin": 0.3052,
+      "uMax": 0.918,
+      "vMax": 0.3301
+    },
+    {
+      "chapterId": "ft_f1",
+      "label": "19. F I: U, V, Gr. δ und P (0°–90°)",
+      "targetSpread": 15,
+      "uMin": 0.082,
+      "vMin": 0.2776,
+      "uMax": 0.918,
+      "vMax": 0.3025
+    },
+    {
+      "chapterId": "ft_f2",
+      "label": "20. F II: log sin",
+      "targetSpread": 35,
+      "uMin": 0.082,
+      "vMin": 0.25,
+      "uMax": 0.918,
+      "vMax": 0.2749
+    },
+    {
+      "chapterId": "ft_f3",
+      "label": "21. F III: Zeithöhenverbesserung",
+      "targetSpread": 40,
+      "uMin": 0.082,
+      "vMin": 0.2224,
+      "uMax": 0.918,
+      "vMax": 0.2472
+    },
+    {
+      "chapterId": "ft_f45",
+      "label": "22. F IV: Breitenhöhenverb. · F V: Zeit ↔ Bogen",
+      "targetSpread": 41,
+      "uMin": 0.082,
+      "vMin": 0.1948,
+      "uMax": 0.918,
+      "vMax": 0.2196
+    },
+    {
+      "chapterId": "ft_f67",
+      "label": "23. F VI, F VII: Gesamtbeschickung Mond, Sterne",
+      "targetSpread": 42,
+      "uMin": 0.082,
+      "vMin": 0.1671,
+      "uMax": 0.918,
+      "vMax": 0.192
+    },
+    {
+      "chapterId": "ft_f910",
+      "label": "24. F IX, F X: Beschickung Libellenquadrant",
+      "targetSpread": 43,
+      "uMin": 0.082,
+      "vMin": 0.1395,
+      "uMax": 0.918,
+      "vMax": 0.1644
+    },
+    {
+      "chapterId": "ft_f11",
+      "label": "25. F XI: P auf 1′ und Schaltwerte",
+      "targetSpread": 44,
+      "uMin": 0.082,
+      "vMin": 0.1119,
+      "uMax": 0.918,
+      "vMax": 0.1367
     }
   ]
 }

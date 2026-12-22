@@ -418,7 +418,8 @@ namespace UBOAT.Mods.RadioNavigation
             bulb.spotAngle = 105f;
             bulb.intensity = 4.5f;
             bulb.shadows = LightShadows.None;
-            bulb.cullingMask = 1 << InteriorLayer;
+            // Movable things on the desk, the Enigma and its papers among them, are on "Interior".
+            bulb.cullingMask = 1 << InteriorLayer | 1 << LayerMask.NameToLayer("Interior");
             bulb.enabled = false;
         }
 

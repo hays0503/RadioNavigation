@@ -89,7 +89,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         [Fact]
         public void CompiledLogbook_FormsHaveRowsForEveryPaintedValue()
         {
-            string dir = AppContext.BaseDirectory;
+            string dir = TestPaths.SearchStart;
             string book = null;
             for (int i = 0; i < 8 && !string.IsNullOrEmpty(dir); i++)
             {

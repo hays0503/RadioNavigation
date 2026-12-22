@@ -99,6 +99,7 @@ namespace UBOAT.Mods.RadioNavigation
             go.hideFlags |= HideFlags.DontSaveInBuild;
             go.layer = InteriorLayer;
             go.transform.SetParent(radioRoom, false);
+            OcclusionExemptRenderers.Attach(go);
 
             FunkpeilCompassRig rig = go.AddComponent<FunkpeilCompassRig>();
             if (!rig.Build(radioRoom, assetDir, t3Boxes, t3FrontSignZ))
@@ -126,7 +127,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static string ResolveAssetDirectory()
         {
-            string dir = Path.Combine(Application.persistentDataPath, "Mods", "RadioNavigation", "T3PLLa38", "Funkpeil");
+            string dir = ModPaths.Combine("T3PLLa38", "Funkpeil");
             if (Directory.Exists(dir) && File.Exists(Path.Combine(dir, "funkpeil_tochterkompass.bin")))
                 return dir;
             Debug.LogError("[RadioNav][Funkpeil] Missing runtime asset folder: " + dir + " (expected " + AssetRelDir + ")");

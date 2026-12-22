@@ -58,12 +58,7 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
             }
 
-            string dataDirectory = System.IO.Path.Combine(
-                Application.persistentDataPath,
-                "Mods",
-                "RadioNavigation",
-                "Source",
-                "Data");
+            string dataDirectory = ModPaths.Combine("Source", "Data");
 
             int water;
             int borderline;

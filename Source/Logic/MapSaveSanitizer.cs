@@ -40,6 +40,7 @@ namespace UBOAT.Mods.RadioNavigation
 #pragma warning disable IDE0052 // Keep the installed event publisher rooted; equivalent lifetime after singleton replacement/unload is not proven.
         private static SavesManager savesManager;
 #pragma warning restore IDE0052
+        private const string HookKey = "MapSaveSanitizer";
         private static bool installed;
         private static bool loggedSaveRun;
         private static int lastRemoved = -1;
@@ -56,10 +57,10 @@ namespace UBOAT.Mods.RadioNavigation
             if (manager == null)
                 return;
 
-            PurgeHandler(manager, "Loaded", "OnLoaded");
-            PurgeHandler(manager, "SavingStarted", "OnSavingStarted");
-            manager.Loaded += OnLoaded;
-            manager.SavingStarted += OnSavingStarted;
+            SaveHooks.Attach(manager, HookKey,
+                loaded: OnLoaded,
+                savingStarted: OnSavingStarted,
+                legacyOwner: typeof(MapSaveSanitizer));
             savesManager = manager;
             installed = true;
             Debug.Log("[RadioNav][Map] save sanitizer installed (Loaded + SavingStarted hooks)");
@@ -78,10 +79,7 @@ namespace UBOAT.Mods.RadioNavigation
             // still be empty. Enqueue our prune: the game drains this queue
             // one action per frame AFTER all handlers ran, i.e. after the
             // database is populated but before the scene points are restored.
-            if (queue != null)
-                queue.Enqueue(delegate() { Sanitize("load"); });
-            else
-                Sanitize("load");
+            SaveHooks.Enqueue(queue, HookKey, delegate { Sanitize("load"); }, atTail: false);
         }
 
         private static void OnSavingStarted()
@@ -241,17 +239,6 @@ namespace UBOAT.Mods.RadioNavigation
                 AddReferencedPoint(referenced, bearing.PointA);
                 AddReferencedPoint(referenced, bearing.PointB);
             }
-        }
-
-        private static void PurgeHandler(SavesManager target, string eventName, string method)
-        {
-            FieldInfo field = typeof(SavesManager).GetField(eventName,
-                BindingFlags.Instance | BindingFlags.NonPublic);
-            if (field == null)
-                return;
-            Delegate handlers = field.GetValue(target) as Delegate;
-            field.SetValue(target, SceneEventHandlerPurge.RemoveAll(handlers,
-                typeof(MapSaveSanitizer).FullName, method));
         }
 
         /// <summary>Destroys scene points that are duplicates of a kept row.

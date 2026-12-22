@@ -16,6 +16,7 @@ namespace UBOAT.Mods.RadioNavigation
     {
         private const string CarrierTypeName = "UBOAT.Mods.RadioNavigation.SextantSaveData";
         private const string LogPrefix = "[RadioNav][AstroSave] ";
+        private const string HookKey = "SextantSave";
         private static SextantWorksheet worksheet;
         private static SavesManager manager;
         private static SextantSaveSnapshot pending;
@@ -46,25 +47,13 @@ namespace UBOAT.Mods.RadioNavigation
             SavesManager resolved = ScriptableObjectSingleton.LoadSingleton<SavesManager>();
             if (resolved == null || resolved == manager)
                 return;
-            PurgeHandler(resolved, "LoadingInitialization", "OnLoadingInitialization");
-            PurgeHandler(resolved, "Loaded", "OnLoaded");
-            PurgeHandler(resolved, "SavingStarted", "OnSavingStarted");
-            resolved.LoadingInitialization += OnLoadingInitialization;
-            resolved.Loaded += OnLoaded;
-            resolved.SavingStarted += OnSavingStarted;
+            SaveHooks.Attach(resolved, HookKey,
+                loadingInitialization: OnLoadingInitialization,
+                loaded: OnLoaded,
+                savingStarted: OnSavingStarted,
+                legacyOwner: typeof(SextantSavePersistence));
             manager = resolved;
             Debug.Log(LogPrefix + "installed (save-local SceneObject, payload v" + SextantSaveCodec.Version + ")");
-        }
-
-        private static void PurgeHandler(SavesManager target, string eventName, string method)
-        {
-            FieldInfo field = typeof(SavesManager).GetField(eventName,
-                BindingFlags.Instance | BindingFlags.NonPublic);
-            if (field == null)
-                return;
-            Delegate handlers = field.GetValue(target) as Delegate;
-            field.SetValue(target, SceneEventHandlerPurge.RemoveAll(handlers,
-                typeof(SextantSavePersistence).FullName, method));
         }
 
         private static void OnLoadingInitialization()
@@ -80,15 +69,10 @@ namespace UBOAT.Mods.RadioNavigation
         private static void OnLoaded(Queue<Action> queue)
         {
             IsLoading = true;
-            if (queue == null)
-            {
-                RestoreFromSave();
-                return;
-            }
             // Trampoline to the tail: all Loaded handlers must first enqueue
             // their actions (database restore, MapChartingUI, scene builders).
             // Their subscription order is not a persistence contract.
-            queue.Enqueue(delegate() { queue.Enqueue(RestoreFromSave); });
+            SaveHooks.Enqueue(queue, HookKey, RestoreFromSave, atTail: true);
         }
 
         private static void RestoreFromSave()
@@ -136,15 +120,20 @@ namespace UBOAT.Mods.RadioNavigation
         {
             if (IsLoading || worksheet == null || payloadBlocked)
             {
-                // SavingStarted precedes both isSaving=true and opening the
-                // .save file. Abort the coroutine here rather than silently
-                // write an old snapshot under a new save name.
-                throw new InvalidOperationException(LogPrefix +
-                    "cannot save astro state (loading, no worksheet or rejected payload)");
+                // Skip only the astro record, never the game's save: the carrier
+                // keeps the payload it was loaded with (a rejected one stays
+                // untouched for a later fix) and the rest of the campaign is
+                // saved. Throwing here used to abort every save of the session.
+                string reason = "rejected payload";
+                if (IsLoading) reason = "load in progress";
+                else if (worksheet == null) reason = "no worksheet";
+                Debug.LogWarning(LogPrefix + "astro state not captured (" + reason
+                    + "); the save keeps the previous astro record");
+                return;
             }
             try
             {
-                SextantController.Instance?.FlushLopMap();
+                SextantController.Instance.OrNull()?.FlushLopMap();
                 SextantSaveSnapshot state = worksheet.CaptureState();
                 string payload = SextantSaveCodec.Encode(state);
                 SceneObject carrier = FindCarrier(true);
@@ -155,8 +144,7 @@ namespace UBOAT.Mods.RadioNavigation
             }
             catch (Exception e)
             {
-                Debug.LogError(LogPrefix + "snapshot capture failed: " + e);
-                throw;
+                Debug.LogError(LogPrefix + "snapshot capture failed; the save keeps the previous astro record: " + e);
             }
         }
 

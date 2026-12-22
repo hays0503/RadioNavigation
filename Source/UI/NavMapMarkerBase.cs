@@ -766,7 +766,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static TMP_FontAsset CreateFallbackTooltipFont()
         {
-            Font arial = Font.CreateDynamicFontFromOSFont("Arial", TooltipFontSizeUnits)
+            Font arial = Font.CreateDynamicFontFromOSFont("Arial", TooltipFontSizeUnits).OrNull()
                 ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             if (arial == null)
                 return null;

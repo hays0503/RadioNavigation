@@ -32,6 +32,7 @@ namespace UBOAT.Mods.RadioNavigation
         private static int skippedLong;
         private static int noCoverage;
         private static int noOrigin;
+        private static int idle;
         private static int unsupported;
         private static float maxSkippedSeconds;
         private static float lastUnsupportedSeconds;
@@ -42,6 +43,7 @@ namespace UBOAT.Mods.RadioNavigation
         {
             public long Ticks;
             public Vector2 Position;
+            public bool UnderWay;
         }
 
         internal static void TryInstall(Harmony harmony)
@@ -145,6 +147,20 @@ namespace UBOAT.Mods.RadioNavigation
             out SceneHandoff __state)
         {
             __state = default(SceneHandoff);
+            try
+            {
+                CaptureSceneHandoff(__instance, sandboxEntity, ref __state);
+            }
+            catch (Exception ex)
+            {
+                __state = default(SceneHandoff);
+                Fault("scene handoff capture", ex);
+            }
+        }
+
+        private static void CaptureSceneHandoff(SandboxGroup __instance, SandboxEntity sandboxEntity,
+            ref SceneHandoff __state)
+        {
             var group = __instance as SandboxMobileGroup;
             if (!IsSurfaceHandoffGroup(group))
                 return;
@@ -202,6 +218,20 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static void AfterSceneHandoff(SandboxGroup __instance, SceneHandoff __state)
         {
+            if (!enabled)
+                return;
+            try
+            {
+                ApplySceneHandoff(__instance, __state);
+            }
+            catch (Exception ex)
+            {
+                Fault("scene handoff", ex);
+            }
+        }
+
+        private static void ApplySceneHandoff(SandboxGroup __instance, SceneHandoff __state)
+        {
             if (__instance.SpawnState != SpawnState.Spawned)
                 return;
             if (__state.Single.Body != null)
@@ -237,7 +267,8 @@ namespace UBOAT.Mods.RadioNavigation
                 + " lastUnsupportedS=" + lastUnsupportedSeconds.ToString("F0", CultureInfo.InvariantCulture)
                 + " maxSkippedS=" + maxSkippedSeconds.ToString("F1", CultureInfo.InvariantCulture)
                 + " lastOffsetKm=" + lastOffsetKm.x.ToString("F6", CultureInfo.InvariantCulture)
-                + "," + lastOffsetKm.y.ToString("F6", CultureInfo.InvariantCulture);
+                + "," + lastOffsetKm.y.ToString("F6", CultureInfo.InvariantCulture)
+                + " idle=" + idle;
         }
 
         // A skipped interval must be visible, not silent: the counter and the
@@ -262,23 +293,45 @@ namespace UBOAT.Mods.RadioNavigation
         private static void Before(SandboxMobileGroup __instance, out Interval __state)
         {
             __state = default(Interval);
-            if (!enabled || !Eligible(__instance))
+            if (!enabled)
                 return;
-            __state.Ticks = __instance.LastUpdateTicks;
-            __state.Position = __instance.Position;
+            try
+            {
+                if (!Eligible(__instance))
+                    return;
+                __state.Ticks = __instance.LastUpdateTicks;
+                __state.Position = __instance.Position;
+                __state.UnderWay = UnderWay(__instance);
+            }
+            catch (Exception ex)
+            {
+                __state = default(Interval);
+                Fault("interval capture", ex);
+            }
         }
 
         private static void After(SandboxMobileGroup __instance, Interval __state)
         {
-            if (!enabled || !Eligible(__instance))
+            if (!enabled)
                 return;
-            var utc = CurrentRuntimeAdapter.GameUtc();
-            long elapsed = __instance.LastUpdateTicks - __state.Ticks;
-            if (__state.Ticks <= 0)
-                noOrigin++;
-            else if (elapsed > 0)
-                Advance(__instance, __state.Position, elapsed, utc);
-            SyncWorldVelocity(__instance, utc);
+            try
+            {
+                if (!Eligible(__instance))
+                    return;
+                var utc = CurrentRuntimeAdapter.GameUtc();
+                long elapsed = __instance.LastUpdateTicks - __state.Ticks;
+                if (!__state.UnderWay)
+                    idle++;
+                else if (__state.Ticks <= 0)
+                    noOrigin++;
+                else if (elapsed > 0)
+                    Advance(__instance, __state.Position, elapsed, utc);
+                SyncWorldVelocity(__instance, utc);
+            }
+            catch (Exception ex)
+            {
+                Fault("group update", ex);
+            }
         }
 
         private static void Advance(SandboxMobileGroup group, Vector2 start, long elapsed, DateTime utc)
@@ -332,14 +385,25 @@ namespace UBOAT.Mods.RadioNavigation
             Vector2 position = group.Position;
             Vector2 stock = group.Route != null && group.Route.Count != 0 && group.Route[0] != position
                 ? group.Up * group.Velocity : Vector2.zero;
-            CurrentRuntimeAdapter.TrySampleEncounter(position, utc, out Vector3 water);
+            Vector3 water = Vector3.zero;
+            if (UnderWay(group))
+                CurrentRuntimeAdapter.TrySampleEncounter(position, utc, out water);
             body.velocity = CurrentStrategicStep.WorldVelocity(stock, water);
         }
 
         private static void AfterVelocityReset(SandboxMobileGroup __instance)
         {
-            if (enabled && Eligible(__instance))
-                SyncWorldVelocity(__instance, CurrentRuntimeAdapter.GameUtc());
+            if (!enabled)
+                return;
+            try
+            {
+                if (Eligible(__instance))
+                    SyncWorldVelocity(__instance, CurrentRuntimeAdapter.GameUtc());
+            }
+            catch (Exception ex)
+            {
+                Fault("velocity sync", ex);
+            }
         }
 
         private static void AfterRouteChanged(SandboxMobileGroup __instance)
@@ -347,6 +411,25 @@ namespace UBOAT.Mods.RadioNavigation
             // The empty-route branch bypasses ValidateRigidBodyVelocity.
             if (__instance && __instance.Route?.Count == 0)
                 AfterVelocityReset(__instance);
+        }
+
+        // Only a group under way drifts. A group with no route or no speed is
+        // moored, waiting in port or holding station: the native model keeps it
+        // in place and nothing would steer it back, so a carried offset would
+        // only accumulate (about 20 km a day at half a knot).
+        private static bool UnderWay(SandboxMobileGroup group) =>
+            group.Route != null && group.Route.Count != 0 && group.Route[0] != group.Position
+            && group.Velocity > 0f;
+
+        // A throw inside these hooks would surface in the game's own group update
+        // or spawn. Far drift is switched off for the session instead, said once;
+        // the native velocity reset then clears the carried water on its own.
+        private static void Fault(string hook, Exception ex)
+        {
+            if (!enabled)
+                return;
+            enabled = false;
+            Debug.LogWarning(LogPrefix + hook + " failed; far drift disabled for this session: " + ex);
         }
 
         private static bool Eligible(SandboxMobileGroup group) =>

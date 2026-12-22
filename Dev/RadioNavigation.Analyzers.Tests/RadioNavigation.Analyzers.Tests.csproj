@@ -16,6 +16,7 @@
     <Compile Include="GameMetadataIndexTests.cs" />
     <Compile Include="UnityLifecycleAnalyzerTests.cs" />
     <Compile Include="ReflectionHazardAnalyzerTests.cs" />
+    <Compile Include="UnityNullAnalyzerTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

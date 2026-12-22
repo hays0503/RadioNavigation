@@ -1,0 +1,140 @@
+{
+  "lang": "en",
+  "bookTitle": "U-boat wireless papers",
+  "cover.top": "OKM  /  B.d.U.",
+  "cover.main": "FUNK-\nUNTERLAGEN",
+  "cover.sub": "U-BOOT-FUNKDIENST",
+  "cover.bottom": "BORDABSCHRIFT",
+  "p0.stamp": "FUNKDIENST • BORDABSCHRIFT",
+  "p0.notice_title": "For the radio room",
+  "p0.notice_body": "The dates are part of each instruction. Do not continue using a superseded frequency. This compilation is not an original wartime printing.",
+  "p0.copy_note": "Board copy • Historical reconstruction",
+  "p1.doc_code": "OKM / B.d.U.",
+  "p1.edition": "Board copy • Historical reconstruction",
+  "p1.authority": "OBERKOMMANDO DER KRIEGSMARINE",
+  "p1.title": "U-boat wireless papers",
+  "p1.subtitle": "Stations, orders and telegrams",
+  "p1.desc": "The dates are part of each instruction. Do not continue using a superseded frequency. This compilation is not an original wartime printing.",
+  "p1.footer": "Board copy • Historical reconstruction",
+  "hdr.manual": "OKM / B.d.U. • FUNKUNTERLAGEN",
+  "toc.heading": "Contents",
+  "toc.hint": "Click a chapter to open it.",
+  "p3.title": "Stations and frequencies",
+  "p3.n1": "21.05 kHz: B.d.U. test of 19–20 April 1941. Neither a permanent channel nor Goliath.",
+  "p3.n2": "Goliath entered service in spring 1943. The U-511 report documents 15.5 kHz for an Afrika transmission.",
+  "p3.n3": "Diana: 16.55 kHz from 08:00 on 18 February 1944. Programme repeats every two hours.",
+  "p4.title": "Orders and amendments",
+  "p4.n1": "Ireland, Order 202: Rose No. 1, 13 January 1944 lists wavelength codes by time of day.",
+  "p4.n2": "Ireland: Nauen takes over the very low frequency broadcasts on 23.08 kHz at 12:00 on 9 February 1944.",
+  "p4.n3": "Ireland: 15.22 kHz from 08:00 on 18 February; broadcast windows 10–12, 14–16, 18–20, 22–24; roll call 02–05.",
+  "p5.title": "Receiving a telegram",
+  "p5.n1": "**Selection.** Take the form at the Enigma seat. Its corners and the mouse wheel turn through the queue. Check date and time. To practise, click the note “Training message” at the foot of the form.",
+  "p5.n2": "**Receiver.** Leave the seat (Esc) and sit at the receiver. Switch it on, raise the volume and select band Lä (very low frequency). The hint names the frequency and the degree on the inner Grad scale, for example 23.08 kHz, Grad 83. The wave depends on waters and date. Pick up the pad and start Morse recording. Use normal time speed.",
+  "p5.n3": "**Copy.** Click on the sheet: short for a dot, long for a dash, pause for the next character. Group breaks are automatic. Watch the light if needed. The Group buttons below the pad change the group. Erase removes the last mark.",
+  "p6.title": "Deciphering and filing",
+  "p6.n1": "**Daily key.** Take the key envelope. Find the sheet for the date of the message and stamp it. A new key applies from 12:00. M3 applies until 31 January 1942, M4 from 1 February 1942.",
+  "p6.n2": "**Access.** Click the case to bring it forward, then the lid. Disconnect the 4 V plug if fitted. Open the spare box on the left, open the rotor cover and raise the spindle.",
+  "p6.n3": "**Rotors.** Click a spare and its slot. Shift-click two standard rotors to swap them. On M4, Beta or Gamma sits at the far left. Check UKW, a click changes it. The mouse wheel over a rotor turns its ring.",
+  "p7.title": "Sources and game notes",
+  "p7.n1": "U-105 war diary, April 1941; U-511 wireless report, paragraph f; U-505 wireless papers, January–February 1944.",
+  "p7.n2": "Transmitter, network and programme are different. Order 203 contains several separate America networks.",
+  "p7.n3": "The real T3PLLä38 had band Lä, 15–33 kHz. The dial of this model has no scale for it, so read the inner Grad circle. No wave is known for the Mediterranean or the Tokyo embassy. The mod assumes 16.55 kHz.",
+  "p7.n4": "**Waves.** Atlantic: Nauen 23.08 kHz, from November 1943 the wave changed often. Arctic: Kootwijk 16.80 from 1942. Far East: 15.66 kHz, from the end of 1942 15.22, from February 1944 21.05, from the end of August 16.84. A wave holds until the next known one. Some dates and frequencies are inferred.",
+  "p7.n5": "**Service words.** SSD, BINE, WESPE or MUCKE at the start means urgent. The name before VVV or VON VON is the addressee, the one after it the sender. A word between two J is a proper name. Pairs such as KB KB KB and a stray word closing a report only change its length.",
+  "p5.n4": "**Replay.** The card beside the form replays the current group, also slowly. If reception fails, retune and start recording again. Messages over 80 groups come in parts: FORT at the end means more follows, and the next part opens with FORT and the time of the one before. Each part has its own key.",
+  "p5.n5": "**Translation.** Put down the pad, sit at the Enigma and take the form. Check your marks with OK on the card. Use the table to write the letters A–Z. Include the two opening groups and their repeat at the end. A right click puts the form down.",
+  "p5.table": "International Morse code",
+  "p5.example": "Example. A short pulse, a long pulse and another short pulse make R. Click short, long, short and pause. Enter R separately when translating the marks to letters.",
+  "p6.n4": "**Leads.** Lower the spindle. Close the cover and the box. Open the front panel. Connect the sockets in pairs as listed. To remove a lead, pull one end and click the panel flap. Close the panel. Set the initial windows with the mouse wheel.",
+  "p6.n5": "**Header.** The first eight letters on the form are four consecutive pairs. Find each pair in the table. Take the second letter of each replacement in header order. Keep the first three letters on M3 and all four on M4.",
+  "p6.example": "Example. If the header starts with AB and the card reads AB=QF, the first key to press is F. Always use the table for the current message.",
+  "p6.n6": "**Message key.** Put down the form and type those letters. Read the message key from the lamps and set it in the windows. Type the body one letter at a time. Skip the first two and last two groups.",
+  "p6.n7": "**Lamps.** Each lamp letter goes on the form by itself. After an error, click the wrong letter to erase it and turn the right rotor back one step. “Start again” at the foot of the form erases the text and keeps a correct message key.",
+  "p6.n8": "**Journal.** File the finished form with a click on the radio log to its right. At other times the log opens the archive. Drafts stay with the local save. Replay any interrupted transmission.",
+  "p5.head": [
+    "Letter",
+    "Morse",
+    "Letter",
+    "Morse"
+  ],
+  "p5.rows": [
+    [
+      "A",
+      "• —",
+      "N",
+      "— •"
+    ],
+    [
+      "B",
+      "— • • •",
+      "O",
+      "— — —"
+    ],
+    [
+      "C",
+      "— • — •",
+      "P",
+      "• — — •"
+    ],
+    [
+      "D",
+      "— • •",
+      "Q",
+      "— — • —"
+    ],
+    [
+      "E",
+      "•",
+      "R",
+      "• — •"
+    ],
+    [
+      "F",
+      "• • — •",
+      "S",
+      "• • •"
+    ],
+    [
+      "G",
+      "— — •",
+      "T",
+      "—"
+    ],
+    [
+      "H",
+      "• • • •",
+      "U",
+      "• • —"
+    ],
+    [
+      "I",
+      "• •",
+      "V",
+      "• • • —"
+    ],
+    [
+      "J",
+      "• — — —",
+      "W",
+      "• — —"
+    ],
+    [
+      "K",
+      "— • —",
+      "X",
+      "— • • —"
+    ],
+    [
+      "L",
+      "• — • •",
+      "Y",
+      "— • — —"
+    ],
+    [
+      "M",
+      "— —",
+      "Z",
+      "— — • •"
+    ]
+  ]
+}

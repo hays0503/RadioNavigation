@@ -23,6 +23,12 @@ namespace UBOAT.Mods.RadioNavigation
         public double SolarEyeHeightM;
         public double SolarFviiiArcMin;
         public double SolarHorizonAltitudeDeg;
+        /// <summary>Point-body (star, planet, Moon) reduction: 0 = frozen
+        /// legacy Ho = Hs + IE; 1 = Ho = Hs + IE − dip of the rendered horizon
+        /// (payload v4). Eye height and dip are frozen at the key press.</summary>
+        public int PointReductionVersion;
+        public double PointEyeHeightM;
+        public double PointDipArcMin;
 
         public double DrLatDeg;
         public double DrLonDeg;
@@ -96,6 +102,8 @@ namespace UBOAT.Mods.RadioNavigation
                     return CelestialBody.Moon();
                 case CelestialBodyKind.Star:
                     return CelestialBody.Star(BodyHip, BodyName);
+                case CelestialBodyKind.Planet:
+                    return CelestialBody.Planet(BodyHip);
                 default:
                     return CelestialBody.Sun();
             }
@@ -196,21 +204,18 @@ namespace UBOAT.Mods.RadioNavigation
 
         /// <summary>
         /// Full chain: build both Standlinien, transfer LOP1 by the ship's
-        /// movement between the sights, intersect, then refine. Returns false
-        /// when fewer than two sights are recorded or the lines are parallel.
+        /// run made good between the sights (see <see cref="RunBetween"/>),
+        /// intersect, then refine. Returns false when fewer than two sights
+        /// are recorded or the lines are parallel.
         /// </summary>
-        public bool CalculateFix(double courseDeg, double speedKn, int iterations,
-            out double fixLatDeg, out double fixLonDeg)
+        public bool CalculateFix(int iterations, out double fixLatDeg, out double fixLonDeg)
         {
             fixLatDeg = 0.0;
             fixLonDeg = 0.0;
             if (!CanSolve)
                 return false;
 
-            double dtHours = (Observation2.Utc - Observation1.Utc).TotalHours;
-            if (dtHours < 0.0)
-                dtHours = 0.0;
-            double transferNm = speedKn * dtHours;
+            RunBetween(Observation1, Observation2, out double courseDeg, out double transferNm);
 
             LineOfPosition lop1 = TranslateLop(BuildLop(Observation1), courseDeg, transferNm);
             LineOfPosition lop2 = BuildLop(Observation2);
@@ -246,10 +251,36 @@ namespace UBOAT.Mods.RadioNavigation
             return true;
         }
 
-        public bool CalculateFix(double courseDeg, double speedKn,
-            out double fixLatDeg, out double fixLonDeg)
+        public bool CalculateFix(out double fixLatDeg, out double fixLonDeg)
         {
-            return CalculateFix(courseDeg, speedKn, 2, out fixLatDeg, out fixLonDeg);
+            return CalculateFix(2, out fixLatDeg, out fixLonDeg);
+        }
+
+        /// <summary>
+        /// Run made good between two sights: course and distance from the DR
+        /// position recorded with <paramref name="from"/> to the one recorded
+        /// with <paramref name="to"/> (plane sailing at the mean latitude).
+        /// This is the boat's actual track between the sights, so a course or
+        /// speed change in between is accounted for — the course/speed of the
+        /// last few seconds before the later sight was not (it also read zero
+        /// right after time compression). A later <paramref name="to"/> moves
+        /// the line forward, an earlier one back; equal DR gives no run.
+        /// </summary>
+        public static void RunBetween(SextantObservation from, SextantObservation to,
+            out double courseDeg, out double distanceNm)
+        {
+            courseDeg = 0.0;
+            distanceNm = 0.0;
+            if (from == null || to == null || ReferenceEquals(from, to))
+                return;
+            double north = (to.DrLatDeg - from.DrLatDeg) * 60.0;
+            double meanLat = 0.5 * (from.DrLatDeg + to.DrLatDeg);
+            double east = WrapLon180(to.DrLonDeg - from.DrLonDeg) * 60.0 * Math.Cos(meanLat * Deg2Rad);
+            double distance = Math.Sqrt(north * north + east * east);
+            if (!(distance > 1e-9) || double.IsInfinity(distance))
+                return; // no run, or a non-finite DR: never translate by NaN
+            distanceNm = distance;
+            courseDeg = Normalize360(Math.Atan2(east, north) * Rad2Deg);
         }
 
         /// <summary>Side length above which the cocked hat is considered
@@ -271,8 +302,7 @@ namespace UBOAT.Mods.RadioNavigation
         /// degenerate hat, or a rough one (radius &gt; MaxPublishRadiusNm),
         /// falls back to the refined best pair.
         /// </summary>
-        public bool CalculateTriangleFix(double courseDeg, double speedKn, int iterations,
-            out CockedHatResult result)
+        public bool CalculateTriangleFix(int iterations, out CockedHatResult result)
         {
             result = new CockedHatResult();
             if (Observation1 == null || Observation2 == null || Observation3 == null)
@@ -283,19 +313,17 @@ namespace UBOAT.Mods.RadioNavigation
             SextantObservation late = Observation3;
             SortByTime(ref early, ref middle, ref late);
 
-            LineOfPosition lopA = TransferToLatest(BuildLop(early), early.Utc, late.Utc, courseDeg, speedKn);
-            LineOfPosition lopB = TransferToLatest(BuildLop(middle), middle.Utc, late.Utc, courseDeg, speedKn);
+            LineOfPosition lopA = TransferTo(BuildLop(early), early, late);
+            LineOfPosition lopB = TransferTo(BuildLop(middle), middle, late);
             LineOfPosition lopC = BuildLop(late);
 
             if (!TryTriangle(lopA, lopB, lopC, out result))
-                return FallbackBestPair(early, middle, late, courseDeg, speedKn, iterations, out result);
+                return FallbackBestPair(early, middle, late, iterations, out result);
 
             for (int i = 1; i < iterations; i++)
             {
-                LineOfPosition nextA = RefineTransferred(early, late.Utc, result.FixLatDeg, result.FixLonDeg,
-                    courseDeg, speedKn);
-                LineOfPosition nextB = RefineTransferred(middle, late.Utc, result.FixLatDeg, result.FixLonDeg,
-                    courseDeg, speedKn);
+                LineOfPosition nextA = RefineTransferred(early, late, result.FixLatDeg, result.FixLonDeg);
+                LineOfPosition nextB = RefineTransferred(middle, late, result.FixLatDeg, result.FixLonDeg);
                 RecomputeHcAz(late, result.FixLatDeg, result.FixLonDeg,
                     out double hcLate, out double azLate);
                 LineOfPosition nextC = BuildLopFromSight(late.HoDeg, hcLate, azLate,
@@ -304,67 +332,53 @@ namespace UBOAT.Mods.RadioNavigation
                 CockedHatResult refined;
                 if (!TryTriangle(nextA, nextB, nextC, out refined))
                     break;
-                lopA = nextA; lopB = nextB; lopC = nextC;
                 result = refined;
             }
 
             if (result.Ok && result.RadiusNm > MaxPublishRadiusNm)
-            {
-                PublishConsistentPair(lopA, lopB, lopC, early, middle, late,
-                    courseDeg, speedKn, iterations, ref result);
-            }
+                PublishConsistentPair(early, middle, late, iterations, ref result);
             return result.Ok;
         }
 
         /// <summary>
-        /// Rough hat (P6 follow-up): publish the most CONSISTENT pair instead of
-        /// the centre, keeping the triangle metrics for the card. The pair
-        /// whose vertex sits closest to the remaining line is the one without
-        /// the outlier sight (a bad line drags its own two vertices away).
+        /// Rough hat (P6 follow-up): publish the pair WITHOUT the suspect sight,
+        /// keeping the triangle metrics for the card. Geometry alone cannot name
+        /// the suspect: shifting any one line yields a similar triangle, so the
+        /// vertex-to-line distances depend only on the azimuths and would pick
+        /// the same pair whichever sight is wrong. The suspect is the sight whose
+        /// line lies farthest from its own DR position (largest |Ho − Hc|) — the
+        /// same intercept the card already flags as "check the aim".
         /// </summary>
-        private static void PublishConsistentPair(LineOfPosition lopA, LineOfPosition lopB,
-            LineOfPosition lopC, SextantObservation early, SextantObservation middle,
-            SextantObservation late, double courseDeg, double speedKn, int iterations,
-            ref CockedHatResult result)
+        private static void PublishConsistentPair(SextantObservation early, SextantObservation middle,
+            SextantObservation late, int iterations, ref CockedHatResult result)
         {
-            double dAB = DistanceToLopNm(lopC, result.VertexCLatDeg, result.VertexCLonDeg);
-            double dBC = DistanceToLopNm(lopA, result.VertexALatDeg, result.VertexALonDeg);
-            double dCA = DistanceToLopNm(lopB, result.VertexBLatDeg, result.VertexBLonDeg);
+            double offEarly = Math.Abs(early.HoDeg - early.HcDeg);
+            double offMiddle = Math.Abs(middle.HoDeg - middle.HcDeg);
+            double offLate = Math.Abs(late.HoDeg - late.HcDeg);
 
             SextantObservation first, second;
-            if (dAB <= dBC && dAB <= dCA)
-            {
-                first = early;
-                second = middle;
-            }
-            else if (dBC <= dCA)
+            if (offEarly >= offMiddle && offEarly >= offLate)
             {
                 first = middle;
                 second = late;
             }
+            else if (offMiddle >= offLate)
+            {
+                first = early;
+                second = late;
+            }
             else
             {
-                first = late;
-                second = early;
+                first = early;
+                second = middle;
             }
 
-            if (!TryPairFix(first, second, courseDeg, speedKn, iterations,
-                    out double pairLat, out double pairLon))
+            if (!TryPairFix(first, second, iterations, out double pairLat, out double pairLon))
                 return;
 
             result.FixLatDeg = pairLat;
             result.FixLonDeg = pairLon;
             result.UsedBestPairFallback = true;
-        }
-
-        /// <summary>Perpendicular distance from a point to a Standlinie (NM).</summary>
-        private static double DistanceToLopNm(LineOfPosition lop, double latDeg, double lonDeg)
-        {
-            double refCos = Math.Cos(lop.TangentLatDeg * Deg2Rad);
-            double east = WrapLon180(lonDeg - lop.TangentLonDeg) * 60.0 * refCos;
-            double north = (latDeg - lop.TangentLatDeg) * 60.0;
-            double az = lop.AzDeg * Deg2Rad;
-            return Math.Abs(east * Math.Sin(az) + north * Math.Cos(az));
         }
 
         /// <summary>Grade of a cocked hat by its radius (author thresholds:
@@ -429,8 +443,7 @@ namespace UBOAT.Mods.RadioNavigation
         /// <summary>Refined two-sight fix of the widest-crossing pair, used
         /// when the cocked hat degenerates (metrics stay empty).</summary>
         private static bool FallbackBestPair(SextantObservation early, SextantObservation middle,
-            SextantObservation late, double courseDeg, double speedKn, int iterations,
-            out CockedHatResult result)
+            SextantObservation late, int iterations, out CockedHatResult result)
         {
             result = new CockedHatResult();
             double ab = CrossingAngleDeg(early, middle);
@@ -454,8 +467,7 @@ namespace UBOAT.Mods.RadioNavigation
                 second = early;
             }
 
-            if (!TryPairFix(first, second, courseDeg, speedKn, iterations,
-                    out double lat, out double lon))
+            if (!TryPairFix(first, second, iterations, out double lat, out double lon))
                 return false;
 
             result.Ok = true;
@@ -468,8 +480,7 @@ namespace UBOAT.Mods.RadioNavigation
         /// <summary>Refined two-sight fix of the given pair (times ordered
         /// inside; no metrics).</summary>
         private static bool TryPairFix(SextantObservation first, SextantObservation second,
-            double courseDeg, double speedKn, int iterations,
-            out double fixLatDeg, out double fixLonDeg)
+            int iterations, out double fixLatDeg, out double fixLonDeg)
         {
             fixLatDeg = 0.0;
             fixLonDeg = 0.0;
@@ -482,9 +493,7 @@ namespace UBOAT.Mods.RadioNavigation
                 second = swap;
             }
 
-            double runNm = speedKn * (second.Utc - first.Utc).TotalHours;
-            if (runNm < 0.0)
-                runNm = 0.0;
+            RunBetween(first, second, out double courseDeg, out double runNm);
             LineOfPosition lop1 = TranslateLop(BuildLop(first), courseDeg, runNm);
             LineOfPosition lop2 = BuildLop(second);
             if (!IntersectLops(lop1, lop2, out double lat, out double lon))
@@ -510,22 +519,17 @@ namespace UBOAT.Mods.RadioNavigation
             return true;
         }
 
-        private static LineOfPosition TransferToLatest(LineOfPosition lop, DateTime fromUtc,
-            DateTime toUtc, double courseDeg, double speedKn)
+        private static LineOfPosition TransferTo(LineOfPosition lop, SextantObservation from,
+            SextantObservation latest)
         {
-            double hours = (toUtc - fromUtc).TotalHours;
-            if (hours <= 0.0)
-                return lop;
-            return TranslateLop(lop, courseDeg, speedKn * hours);
+            RunBetween(from, latest, out double courseDeg, out double runNm);
+            return TranslateLop(lop, courseDeg, runNm);
         }
 
         private static LineOfPosition RefineTransferred(SextantObservation observation,
-            DateTime latestUtc, double fixLatDeg, double fixLonDeg,
-            double courseDeg, double speedKn)
+            SextantObservation latest, double fixLatDeg, double fixLonDeg)
         {
-            double runNm = speedKn * (latestUtc - observation.Utc).TotalHours;
-            if (runNm < 0.0)
-                runNm = 0.0;
+            RunBetween(observation, latest, out double courseDeg, out double runNm);
             double backLat = fixLatDeg - runNm * Math.Cos(courseDeg * Deg2Rad) / 60.0;
             double backLon = StepLongitude(fixLonDeg, fixLatDeg, -runNm * Math.Sin(courseDeg * Deg2Rad));
             RecomputeHcAz(observation, backLat, backLon, out double hc, out double az);
@@ -744,7 +748,7 @@ namespace UBOAT.Mods.RadioNavigation
             double hoDeg, double drLatDeg, double drLonDeg, CelestialBody body)
         {
             double jd = CelestialEphemeris.JdFor(body, utc);
-            double ghaAries = Normalize360(AstroMath.GmstDeg(jd));
+            double ghaAries = Normalize360(AstroMath.GastDeg(jd));
 
             double raRad, decRad;
             if (!CelestialEphemeris.ComputeForObserver(body, utc, drLatDeg, drLonDeg,

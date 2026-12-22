@@ -126,7 +126,7 @@ namespace UBOAT.Mods.RadioNavigation
             profile.Hum50HzLevel = 0f;
             if (dieselsRunning)
             {
-                float bandFactor = bandIndex <= 2 ? 1.0f : 0.45f;
+                float bandFactor = bandIndex <= 2 || bandIndex == DialConfig.LaengstwelleIndex ? 1.0f : 0.45f;
                 profile.UmformerLevel = 0.012f * bandFactor * groundMult;
                 profile.BrushNoiseLevel = 0.007f * bandFactor * groundMult;
             }

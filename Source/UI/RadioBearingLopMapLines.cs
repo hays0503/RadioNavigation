@@ -504,7 +504,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static void StyleLine(MapLineUI line)
         {
-            Graphic img = line.GetComponent<Graphic>() ?? line.GetComponentInChildren<Graphic>(true);
+            Graphic img = line.GetComponent<Graphic>().OrNull() ?? line.GetComponentInChildren<Graphic>(true);
             if (img != null)
             {
                 img.color = LineColor;
@@ -513,7 +513,7 @@ namespace UBOAT.Mods.RadioNavigation
             }
 
             RectTransform rect = line.GetComponent<RectTransform>();
-            rect?.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, LineWidth);
+            rect.OrNull()?.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, LineWidth);
         }
     }
 }

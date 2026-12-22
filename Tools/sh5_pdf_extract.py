@@ -7,7 +7,7 @@ celestial navigation reference PDFs in documents-readonly/celestian-navigation-s
   - SH5 Nautical Twilight 1939-1945 Northern Latitudes.pdf (20 pages)
   - SH5 Nautical Twilight 1939-1945 Southern Latitudes.pdf (20 pages)
 
-Also provides exact cross-checks against Source/Data/sh5-sun.bin and StarCatalog.cs.
+Also reports SH5 Sun rows against the DE421 pack Source/Data/sh5-sun.bin and cross-checks StarCatalog.cs.
 """
 import argparse
 import logging
@@ -484,44 +484,38 @@ def extract_twilight_pages(hemisphere: str = "N"):
     return pages
 
 
-def verify_against_sh5_bin(sun_pages):
-    """Cross-verify every single one of the 15,342 Sun rows against Source/Data/sh5-sun.bin."""
-    bin_path = REPO_ROOT / "Source" / "Data" / "sh5-sun.bin"
-    raw = bin_path.read_bytes()
-    magic, count = struct.unpack_from("<ii", raw, 0)
-    assert magic == 0x31534E52 and count == 15342, f"Unexpected sh5-sun.bin header: {magic}, {count}"
+def compare_with_de421_pack(sun_pages):
+    """Report how far the printed SH5 Sun rows are from Source/Data/sh5-sun.bin.
 
-    # Flatten extracted sun_pages by (year, month, day, hour)
+    Since the DE421 regeneration (Tools/solar-sight/build_sun_ephemeris.py) the
+    pack is NOT the SH5 table: SH5 GHA agrees to <1′, but its declination is
+    compressed (up to ±40′ at the solstices). This is a report, not a gate.
+    Returns (rows, max |ΔGHA|′, max |Δδ|′)."""
+    raw = (REPO_ROOT / "Source" / "Data" / "sh5-sun.bin").read_bytes()
+    magic, count = struct.unpack_from("<ii", raw, 0)
+    assert magic == 0x32534E52 and count == 15342, f"Unexpected sh5-sun.bin header: {magic}, {count}"
     rec = {}
     for pg in sun_pages:
         for d in pg["days"]:
             for r in d["rows"]:
-                d_tenths = round(float(r["d"]) * 10)
                 for yi, cell in enumerate(r["cells"]):
                     if cell is None:
                         continue
-                    yr = 1939 + yi
                     gha_d, gha_m, dec_d, dec_m = cell
-                    gha_tenths = (gha_d * 600 + round(float(gha_m) * 10)) % 216000
-                    dec_sign = -1 if dec_d.startswith("-") else 1
-                    dec_abs = abs(int(dec_d))
-                    dec_tenths = dec_sign * (dec_abs * 600 + round(float(dec_m) * 10))
-                    rec[(yr, d["month"], d["day"], r["hour"])] = (gha_tenths, dec_tenths, d_tenths)
-
-    assert len(rec) == 15342, f"Expected 15342 Sun records, got {len(rec)}"
+                    gha = (gha_d * 600 + round(float(gha_m) * 10)) % 216000
+                    sign = -1 if dec_d.startswith("-") else 1
+                    dec = sign * (abs(int(dec_d)) * 600 + round(float(dec_m) * 10))
+                    rec[(1939 + yi, d["month"], d["day"], r["hour"])] = (gha, dec)
+    assert len(rec) == count, f"Expected {count} Sun records, got {len(rec)}"
     t0 = datetime(1939, 1, 1)
-    mismatches = 0
+    max_g = max_d = 0.0
     for idx in range(count):
         dt = t0 + timedelta(hours=idx * 4)
-        b_gha, b_dec, b_d = struct.unpack_from("<ihh", raw, 40 + idx * 8)
-        e_gha, e_dec, e_d = rec[(dt.year, dt.month, dt.day, dt.hour)]
-        if (b_gha, b_dec, b_d) != (e_gha, e_dec, e_d):
-            mismatches += 1
-            if mismatches <= 5:
-                print(f"MISMATCH at {dt}: bin={(b_gha,b_dec,b_d)} pdf={(e_gha,e_dec,e_d)}")
-    if mismatches:
-        raise AssertionError(f"{mismatches} mismatches between PDF Sun extraction and sh5-sun.bin")
-    return count
+        b_gha, b_dec = struct.unpack_from("<ih", raw, 40 + idx * 10)
+        e_gha, e_dec = rec[(dt.year, dt.month, dt.day, dt.hour)]
+        max_g = max(max_g, abs((e_gha - b_gha + 108000) % 216000 - 108000) / 10)
+        max_d = max(max_d, abs(e_dec - b_dec) / 10)
+    return count, max_g, max_d
 
 
 def main():
@@ -531,7 +525,7 @@ def main():
 
     aries = extract_aries_pages()
     sun = extract_sun_pages()
-    verified_rows = verify_against_sh5_bin(sun)
+    rows, max_g, max_d = compare_with_de421_pack(sun)
     l1, l2 = extract_58_stars()
     f0_lha, f0_dt = extract_tafel_f0()
     pol_main, pol_int = extract_polaris_tables()
@@ -540,7 +534,7 @@ def main():
     tw_s = extract_twilight_pages("S")
 
     print(f"Aries pages:    {len(aries)} (366 days x 7 yrs)")
-    print(f"Sun pages:      {len(sun)} ({verified_rows}/15342 rows BIT-EXACT vs sh5-sun.bin)")
+    print(f"Sun pages:      {len(sun)} (SH5 vs DE421 pack, {rows} rows: max dGHA {max_g:.1f}', max ddec {max_d:.1f}')")
     print(f"58 Stars:       List1={len(l1)}, List2={len(l2)} (first={l1[0]['num']} {l1[0]['name']}, last={l2[-1]['num']} {l2[-1]['name']})")
     print(f"Tafel F-0:      {len(f0_lha)} LHA rows, {len(f0_dt)} dt pairs")
     print(f"Polaris tables: {len(pol_main)} main rows, {len(pol_int)} interp rows")

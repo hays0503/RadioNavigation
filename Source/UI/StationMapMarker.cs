@@ -67,7 +67,7 @@ namespace UBOAT.Mods.RadioNavigation
         {
             BeaconStation station = BeaconData.Stations[index];
             string language = ResolveCurrentLanguage();
-            StationManager manager = SonneController.Instance?.StationManager;
+            StationManager manager = SonneController.Instance.OrNull()?.StationManager;
             if (manager == null || !manager.HasPosition)
                 return StationTooltipText.Pinned(station, 0f, false, false, default(DateTime), language);
 
@@ -99,9 +99,9 @@ namespace UBOAT.Mods.RadioNavigation
         {
             BeaconStationRole role = GetStationRole(index);
             if (role == BeaconStationRole.BroadcastRdf)
-                return GetBroadcastIconSprite() ?? base.IconSprite(index);
+                return GetBroadcastIconSprite().OrNull() ?? base.IconSprite(index);
             if (role == BeaconStationRole.NavalCwBeacon || role == BeaconStationRole.RadioBeaconOnly)
-                return GetNavalCwIconSprite() ?? base.IconSprite(index);
+                return GetNavalCwIconSprite().OrNull() ?? base.IconSprite(index);
             return base.IconSprite(index);
         }
 
@@ -127,7 +127,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static bool IsSonneInMaintenance(int index)
         {
-            StationManager manager = SonneController.Instance?.StationManager;
+            StationManager manager = SonneController.Instance.OrNull()?.StationManager;
             if (manager == null || index < 0 || index >= BeaconData.Stations.Length)
                 return false;
             return RadioPropagationModel.IsInMaintenanceWindow(BeaconData.Stations[index].Schedule, manager.CampaignUtc);
@@ -135,7 +135,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static bool IsStationCurrentlyReachable(int index)
         {
-            StationManager manager = SonneController.Instance?.StationManager;
+            StationManager manager = SonneController.Instance.OrNull()?.StationManager;
             if (manager == null || !manager.HasPosition)
                 return true;
 

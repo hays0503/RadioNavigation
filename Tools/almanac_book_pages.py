@@ -22,7 +22,6 @@ from sh5_pdf_extract import (
     extract_58_stars,
     extract_aries_pages,
     extract_increments_table,
-    extract_sun_pages,
     extract_tafel_f0,
     extract_twilight_pages,
 )
@@ -32,6 +31,19 @@ _CACHE = {}
 # Per-degree table differences offered by the Polaris interpolation table (0.1'..1.1').
 # With p = 60.7' the largest one-degree step of p*cos(LHA) is p*pi/180 = 1.06'.
 POLARIS_INTERP_STEPS = [k / 10.0 for k in range(1, 12)]
+
+
+SUN_DATA = Path(__file__).resolve().parent.parent / "Books" / "nautisches-jahrbuch" / "data" / "sun-1939-1945.json"
+
+
+def load_sun_pages():
+    """46 Sun pages generated from JPL DE421 by Tools/solar-sight/build_sun_ephemeris.py."""
+    return json.loads(SUN_DATA.read_text(encoding="utf-8"))["pages"]
+
+
+def _step(tenths: int) -> str:
+    """Signed four-hour step in arcminutes with a typographic minus."""
+    return ("−" if tenths < 0 else "+") + f"{abs(tenths) / 10:.1f}"
 
 
 def _mm(minutes: str) -> str:
@@ -595,7 +607,7 @@ def render_almanac_aries_page(page, loc, w, h, common_css) -> str:
 
 def render_almanac_sun_page(page, loc, w, h, common_css) -> str:
     """Render one page of Sun GHA/Dec/d/SD (1939-1945) — 8 days per page (1:1 sh5-sun.bin)."""
-    sun_pages = _get("sun", extract_sun_pages)
+    sun_pages = _get("sun", load_sun_pages)
     data = sun_pages[int(page["sunPageIndex"])]
     yr_th = "".join(f"<th colspan='2'>{y}</th>" for y in YEARS)
     sub_th = "".join("<th>GHA</th><th>δ</th>" for _ in YEARS)
@@ -621,17 +633,18 @@ def render_almanac_sun_page(page, loc, w, h, common_css) -> str:
                 if cell is None:
                     tds.append("<td class='empty'>—</td><td class='empty'>—</td>")
                 else:
-                    gd, gm, dd, dm = cell
-                    dd_fmt = dd.replace("-", "\u2212")
-                    tds.append(f"<td class='gha'><b>{gd:03d}°</b>{_mm(gm)}</td><td class='dec'><b>{dd_fmt}°</b>{_mm(dm)}</td>")
+                    gha_t, dec_t = cell
+                    sign = "\u2212" if dec_t < 0 else ""
+                    tds.append(
+                        f"<td class='gha'><b>{gha_t // 600:03d}°</b>{gha_t % 600 / 10:04.1f}</td>"
+                        f"<td class='dec'><b>{sign}{abs(dec_t) // 600:02d}°</b>{abs(dec_t) % 600 / 10:04.1f}</td>")
             day_td = (
-                f"<td rowspan='6' class='dlbl'>{dl}<br><span class='sd'>SD {sd}′</span></td>"
+                f"<td rowspan='6' class='dlbl'>{dl}<br><span class='sd'>SD {sd:.1f}′</span></td>"
                 if hi == 0 else ""
             )
-            d_fmt = row["d"].replace("-", "\u2212")
             trs.append(
                 f"<tr{cls}>{day_td}<td class='hr'>{row['hour']:02d}</td>"
-                f"{''.join(tds)}<td class='dcol'>{d_fmt}</td></tr>"
+                f"{''.join(tds)}<td class='dcol'>{_step(row['d'])}</td><td class='dcol'>{_step(row['g'])}</td></tr>"
             )
 
     return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{common_css(w, h, page['side'])}
@@ -640,11 +653,11 @@ def render_almanac_sun_page(page, loc, w, h, common_css) -> str:
       <div class="running-header" style="left:28px;right:28px;top:20px;">NAUTISCHES JAHRBUCH 1939–1945 · GHA ☉ · GMT / UTC</div>
       <div class="alm-head">
         <div class="alm-title">☉ · GHA &amp; δ · {date_span}</div>
-        <div class="alm-sub">UTC (GMT) · GHA(t) = GHA₀ + 15° × τ · δ(t) [°] = δ₀ [°] + d [′] × τ [h] / 240</div>
+        <div class="alm-sub">UTC (GMT) · GHA(τ) = GHA₀ + 15° × τ + g × τ / 4 · δ(τ) = δ₀ + d × τ / 4 · τ [h], d, g ['] · DE421</div>
       </div>
       <table class="sun">
         <thead>
-          <tr><th rowspan="2">DD.MM</th><th rowspan="2">h</th>{yr_th}<th rowspan="2">d (4h)</th></tr>
+          <tr><th rowspan="2">DD.MM</th><th rowspan="2">h</th>{yr_th}<th rowspan="2">d (4h)</th><th rowspan="2">g (4h)</th></tr>
           <tr>{sub_th}</tr>
         </thead>
         <tbody>{''.join(trs)}</tbody>
@@ -776,6 +789,90 @@ def render_almanac_moon_page(page, loc, w, h, common_css) -> str:
           <tr>{sub_th}</tr>
         </thead>
         <tbody>{''.join(trs)}</tbody>
+      </table>
+      <div class="running-footer">{html.escape(page['printedPage'])}</div>
+    </div></body></html>"""
+
+
+PLANET_DATA = Path(__file__).resolve().parent.parent / "Books" / "nautisches-jahrbuch" / "data" / "planets-1939-1945.json"
+PLANET_IDS = ("venus", "mars", "jupiter", "saturn")
+PLANET_SYMBOLS = {"venus": "♀", "mars": "♂", "jupiter": "♃", "saturn": "♄"}
+PLANET_NAMES_DE = {"venus": "Venus", "mars": "Mars", "jupiter": "Jupiter", "saturn": "Saturn"}
+MONTHS_DE = ("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli",
+             "August", "September", "Oktober", "November", "Dezember")
+
+
+def _planet_data():
+    return json.loads(PLANET_DATA.read_text(encoding="utf-8"))
+
+
+def _planet_cell(cell) -> str:
+    if cell is None:
+        return "<td class='empty'>—</td><td class='empty'>—</td>"
+    gha, dec = cell
+    return f"<td class='gha'>{_tenths_dm(gha, False, 3)}</td><td class='dec'>{_tenths_dm(dec, True, 2)}</td>"
+
+
+def render_almanac_planet_page(page, loc, w, h, common_css) -> str:
+    """One planet, one month: GHA/δ at 00 and 12 GMT for 1939-1945 (DE421), HP for Venus/Mars.
+
+    The bottom row repeats 00 h of the next month's 1st so the last 12 h
+    interval interpolates on the same page."""
+    data = _get("planets", _planet_data)
+    pid = page["planet"]
+    month = int(page["month"])
+    planet = next(x for x in data["planets"] if x["id"] == pid)
+    days = planet["months"][month - 1]["days"]
+    yr_th = "".join(f"<th colspan='2'>{y}</th>" for y in YEARS)
+    sub_th = "".join("<th>GHA</th><th>δ</th>" for _ in YEARS)
+    trs = []
+    for di, day in enumerate(days):
+        for hi, row in enumerate(day["rows"]):
+            cls = ["alt"] if hi == 1 else []
+            if hi == 1 and di % 5 == 4:
+                cls.append("day-end")
+            c = f' class="{" ".join(cls)}"' if cls else ""
+            day_td = f"<td rowspan='2' class='dlbl'>{day['day']:02d}.{month:02d}</td>" if hi == 0 else ""
+            trs.append(f"<tr{c}>{day_td}<td class='hr'>{row['hour']:02d}</td>"
+                       f"{''.join(_planet_cell(x) for x in row['cells'])}</tr>")
+    nxt_month = month % 12 + 1
+    nxt = next(x for x in data["planets"] if x["id"] == pid)["months"][nxt_month - 1]["days"][0]["rows"][0]["cells"]
+    if month == 12:
+        # 1 January of the following year sits one column to the right.
+        nxt = nxt[1:] + [None]
+    trs.append(f"<tr class='next'><td class='dlbl'>01.{nxt_month:02d}</td><td class='hr'>00</td>"
+               f"{''.join(_planet_cell(x) for x in nxt)}</tr>")
+    hp_rows = ""
+    if pid in data.get("hp", {}):
+        hp = data["hp"][pid]
+        for half, label in ((0, "01."), (1, "16.")):
+            cells = "".join(f"<td colspan='2' class='hp'>HP {hp[yi][(month - 1) * 2 + half] / 10.0:.1f}′</td>"
+                            for yi in range(len(YEARS)))
+            hp_rows += f"<tr class='hprow'><td class='dlbl'>{label}{month:02d}</td><td class='hr'>HP</td>{cells}</tr>"
+    else:
+        hp_rows = (f"<tr class='hprow'><td colspan='2' class='hr'>HP</td>"
+                   f"<td colspan='{2 * len(YEARS)}' class='hp'>HP &lt; 0.1′ · P = 0</td></tr>")
+    name = PLANET_NAMES_DE[pid]
+    sym = PLANET_SYMBOLS[pid]
+    return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{common_css(w, h, page['side'])}
+{_DAY_TABLE_CSS}
+    table.sun td {{ padding: 2.55px 1px; }}
+    table.sun td.dlbl {{ writing-mode: horizontal-tb; transform: none; width: 34px; font-size: 8.4px; }}
+    table.sun tr.next td {{ border-top: 1.3px solid #1c1813; color: #5a2218; }}
+    table.sun tr.hprow td {{ border-top: 1.3px solid #1c1813; }}
+    table.sun td.hp {{ color: #5a2218; font-size: 8.4px; border-right: 1.1px solid rgba(40,32,24,0.48); }}
+    </style></head><body><div class="page">
+      <div class="running-header" style="left:28px;right:28px;top:20px;">NAUTISCHES JAHRBUCH 1939–1945 · {sym} {name.upper()} · GMT / UTC</div>
+      <div class="alm-head">
+        <div class="alm-title">{sym} · {name} · GHA &amp; δ · {MONTHS_DE[month - 1]}</div>
+        <div class="alm-sub">UTC (GMT) · 00 / 12 h · GHA(τ) = GHA₀ + f × (GHA₁ − GHA₀ [+360°]) · δ(τ) = δ₀ + f × (δ₁ − δ₀) · f = τ [h] / 12 · P = HP × cos Ho · DE421</div>
+      </div>
+      <table class="sun">
+        <thead>
+          <tr><th rowspan="2">DD.MM</th><th rowspan="2">h</th>{yr_th}</tr>
+          <tr>{sub_th}</tr>
+        </thead>
+        <tbody>{''.join(trs)}{hp_rows}</tbody>
       </table>
       <div class="running-footer">{html.escape(page['printedPage'])}</div>
     </div></body></html>"""

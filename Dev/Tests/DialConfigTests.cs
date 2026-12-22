@@ -5,10 +5,10 @@ namespace UBOAT.Mods.RadioNavigation.Tests
     public class DialConfigTests
     {
         [Fact]
-        public void Bands_FiveBands()
+        public void Bands_FivePrintedScalesAndTheLongestWave()
         {
-            Assert.Equal(5, DialConfig.Bands.Length);
-            Assert.Equal(new[] { "I", "II", "III", "IV", "V" }, System.Linq.Enumerable.Select(DialConfig.Bands, b => b.Id));
+            Assert.Equal(6, DialConfig.Bands.Length);
+            Assert.Equal(new[] { "I", "II", "III", "IV", "V", "Lä" }, System.Linq.Enumerable.Select(DialConfig.Bands, b => b.Id));
         }
 
         [Fact]
@@ -45,6 +45,42 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.True(float.IsNaN(DialConfig.AngleToFrequency(50f, -1)));
         }
 
+        [Theory]
+        [InlineData(16.55f, 5, 24)]
+        [InlineData(15.22f, 5, 12)]
+        [InlineData(302f, 1, 147)]
+        public void FrequencyToAngle_IsTheInverseOfTheDial(float kHz, int band, int grad)
+        {
+            Assert.Equal(band, DialConfig.BandOf(kHz));
+            float angle = DialConfig.FrequencyToAngle(kHz, band);
+            Assert.Equal(grad, (int)System.Math.Round(angle));
+            Assert.Equal(kHz, DialConfig.AngleToFrequency(angle, band), 2);
+        }
+
+        [Theory]
+        [InlineData(15.22f, 13)]
+        [InlineData(16.55f, 26)]
+        [InlineData(21.05f, 66)]
+        [InlineData(23.08f, 83)]
+        [InlineData(33f, 169)]
+        public void PointerGrad_IsReadUnderThePointer(float kHz, int grad)
+        {
+            float angle = DialConfig.FrequencyToAngle(kHz, DialConfig.LaengstwelleIndex);
+            Assert.Equal(grad, (int)System.Math.Round(T3PLLa38ControlMath.PointerGrad(angle)));
+        }
+
+        [Fact]
+        public void BandOf_FrequencyNoBandHas_IsMinusOne()
+        {
+            Assert.Equal(-1, DialConfig.BandOf(50f));
+        }
+
+        [Fact]
+        public void FormatFrequency_LongestWave_KeepsTwoDecimals()
+        {
+            Assert.Equal("16.55 kHz", DialConfig.FormatFrequency(16.55f, DialConfig.LaengstwelleIndex).Replace(',', '.'));
+        }
+
         // Culture note: ToString("F1") is locale-dependent (ru-RU uses ','). Normalize to '.' for stability.
         // Game-side this is a latent issue (see F161 family).
         [Fact]
@@ -74,10 +110,13 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         [Fact]
         public void Bands_DoNotOverlap()
         {
-            for (int i = 0; i + 1 < DialConfig.Bands.Length; i++)
+            for (int i = 0; i < DialConfig.Bands.Length; i++)
             {
-                Assert.True(DialConfig.Bands[i].RangeMax <= DialConfig.Bands[i + 1].RangeMin,
-                    $"band {i} max {DialConfig.Bands[i].RangeMax} > band {i + 1} min {DialConfig.Bands[i + 1].RangeMin}");
+                for (int j = i + 1; j < DialConfig.Bands.Length; j++)
+                {
+                    BandConfig a = DialConfig.Bands[i], b = DialConfig.Bands[j];
+                    Assert.True(a.RangeMax <= b.RangeMin || b.RangeMax <= a.RangeMin, $"bands {a.Id} and {b.Id} overlap");
+                }
             }
         }
 

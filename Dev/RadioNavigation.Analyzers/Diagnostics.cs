@@ -92,5 +92,13 @@ namespace RadioNavigation.Analyzers
             category: Category,
             defaultSeverity: DiagnosticSeverity.Warning,
             isEnabledByDefault: true);
+
+        public static readonly DiagnosticDescriptor UnityNullPropagation = new DiagnosticDescriptor(
+            id: "RN0011",
+            title: "Null-propagating operator on a Unity object",
+            messageFormat: "'{0}' on '{1}' (a UnityEngine.Object) skips Unity's destroyed-object check: a destroyed object is not C# null; use .OrNull(), IsNotNull()/IsNull() or '!= null'",
+            category: UnityCategory,
+            defaultSeverity: DiagnosticSeverity.Warning,
+            isEnabledByDefault: true);
     }
 }

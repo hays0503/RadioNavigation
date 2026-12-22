@@ -56,7 +56,20 @@ namespace UBOAT.Mods.RadioNavigation
         }
 
         private Vector3 lastCamPos;
-        private Quaternion lastCamRot;
+        // The mesh does not depend on the view direction: quads face the star
+        // direction and the bundled shader rebuilds the sprite in clip space.
+        // Only a different camera or projection changes the fallback quad size.
+        private int lastCamId;
+        private float lastFov = float.NaN;
+        private int lastPixelHeight;
+
+        // Precessed + nutated catalog positions, refreshed once per game hour:
+        // the whole correction moves a star by well under 0.1" in that time,
+        // so recomputing it for ~5000 stars on every rebuild was pure waste.
+        private const double PrecessionCacheDays = 1.0 / 24.0;
+        private double[] precessedRaRad;
+        private double[] precessedDecRad;
+        private double precessedJd = double.NaN;
         private double lastLstDeg;
         private float lastLat;
         private float lastSafeRadius = float.NaN;
@@ -275,7 +288,9 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
 
             lastCamPos = cam.transform.position;
-            lastCamRot = cam.transform.rotation;
+            lastCamId = cam.GetInstanceID();
+            lastFov = cam.fieldOfView;
+            lastPixelHeight = cam.pixelHeight;
             lastLstDeg = lstDeg;
             lastLat = lat;
             lastLimitingMag = limitingMag;
@@ -297,8 +312,9 @@ namespace UBOAT.Mods.RadioNavigation
         {
             if (Vector3.Distance(cam.transform.position, lastCamPos)
                     > MeshRebuildPolicy.MaxCameraMoveM
-                || Quaternion.Angle(cam.transform.rotation, lastCamRot)
-                    > MeshRebuildPolicy.MaxCameraRotationDeg
+                || cam.GetInstanceID() != lastCamId
+                || cam.fieldOfView != lastFov
+                || cam.pixelHeight != lastPixelHeight
                 || float.IsNaN(lastSafeRadius)
                 || Math.Abs(safeRadius - lastSafeRadius) > MaxRadiusDriftM)
                 return true;
@@ -313,6 +329,26 @@ namespace UBOAT.Mods.RadioNavigation
                 || adapting;
             return timeDrift && MeshRebuildPolicy.RebuildIntervalElapsed(
                 lastRebuildRealtime, Time.realtimeSinceStartup);
+        }
+
+        /// <summary>Fills the precession cache for <paramref name="jd"/> unless
+        /// it already holds positions from within PrecessionCacheDays.</summary>
+        private void EnsurePrecessed(StarEntry[] stars, double jd)
+        {
+            if (precessedRaRad != null && precessedRaRad.Length == stars.Length
+                && Math.Abs(jd - precessedJd) <= PrecessionCacheDays)
+                return;
+            if (precessedRaRad == null || precessedRaRad.Length != stars.Length)
+            {
+                precessedRaRad = new double[stars.Length];
+                precessedDecRad = new double[stars.Length];
+            }
+            for (int i = 0; i < stars.Length; i++)
+            {
+                CelestialEphemeris.PrecessCatalog(stars[i].RaDeg, stars[i].DecDeg, jd,
+                    out precessedRaRad[i], out precessedDecRad[i]);
+            }
+            precessedJd = jd;
         }
 
         /// <summary>Limiting V magnitude for the current sky. Delegates to the
@@ -348,17 +384,20 @@ namespace UBOAT.Mods.RadioNavigation
             float worldPerPixel = StarQuadScale.WorldUnitsPerPixel(
                 safeRadius, cam.fieldOfView, cam.pixelHeight);
 
-            foreach (var star in StarCatalog.Stars)
+            StarEntry[] stars = StarCatalog.Stars;
+            EnsurePrecessed(stars, jd);
+            for (int i = 0; i < stars.Length; i++)
             {
+                StarEntry star = stars[i];
                 // Hip=0 is the no-HIP sentinel (17 rows): rendering it shows a
                 // star that can never be identified (P3).
                 if (star.Hip == 0)
                     continue;
 
                 // Catalog epoch is 1926.0, not the 1942 its header claims:
-                // precess every row to the sight date (P1b).
-                CelestialEphemeris.PrecessCatalog(star.RaDeg, star.DecDeg, jd,
-                    out double raRad, out double decRad);
+                // every row is precessed to the sight date (P1b), see EnsurePrecessed.
+                double raRad = precessedRaRad[i];
+                double decRad = precessedDecRad[i];
 
                 AstroMath.RaDecToEnu(raRad, decRad, lstDeg, latDeg,
                     out double altRad, out double azRad, out double e, out double n, out double u);

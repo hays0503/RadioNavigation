@@ -563,6 +563,17 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             NotepadActionBarLabels.ResolveButtons("de", false, out rec, out prev, out next, out tear);
             Assert.Contains("Morse", rec);
 
+            // While an Enigma radiogram is written by hand the page buttons work on its draft.
+            foreach (string lang in new[] { "ru", "de", "en" })
+            {
+                NotepadActionBarLabels.ResolveDraftButtons(lang, out prev, out next, out tear);
+                Assert.StartsWith("←", prev);
+                Assert.EndsWith("→", next);
+                Assert.StartsWith("✕", tear);
+                Assert.NotEqual(NotepadActionBarLabels.FormatDraftTooltip(lang, 1), NotepadActionBarLabels.FormatDraftTooltip(lang, 2));
+                Assert.NotEqual(NotepadActionBarLabels.FormatDraftTooltip(lang, 3), NotepadActionBarLabels.FormatButtonTooltip(lang, 3, false));
+            }
+
             float linger = 0f;
             Assert.True(NotepadActionBarLabels.StepHoverVisibility(true, 0.016f, ref linger));
             Assert.True(NotepadActionBarLabels.StepHoverVisibility(false, 0.10f, ref linger));

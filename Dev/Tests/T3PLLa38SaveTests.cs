@@ -69,7 +69,7 @@ namespace RadioNavigation.Tests
         {
             Assert.False(T3PLLa38SaveSnapshot.TryDecode(null, out var missing));
             Assert.Null(missing);
-            var invalid = new T3PLLa38SaveSnapshot { HeaterBattery01 = float.NaN, BandIndex = 5 };
+            var invalid = new T3PLLa38SaveSnapshot { HeaterBattery01 = float.NaN, BandIndex = 6 };
             Assert.False(T3PLLa38SaveSnapshot.TryDecode(invalid.Encode(), out var badSettings));
             Assert.Null(badSettings);
 

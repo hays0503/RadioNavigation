@@ -60,7 +60,7 @@ namespace UBOAT.Mods.RadioNavigation
             SetEnabled(BrokenWireRenderer, showBroken);
             SetEnabled(FilamentRenderer, showIntact);
 
-            FilamentMaterial?.SetColor("_EmissionColor", filamentEmissionColor);
+            FilamentMaterial.OrNull()?.SetColor("_EmissionColor", filamentEmissionColor);
         }
 
         private void ApplyIntactGlass(bool showIntact, bool burned)

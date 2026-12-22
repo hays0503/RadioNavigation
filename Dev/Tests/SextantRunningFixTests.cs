@@ -247,7 +247,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             calc.Record(obs1);
             calc.Record(obs2);
             double lat, lon;
-            Assert.True(calc.CalculateFix(0.0, 0.0, out lat, out lon));
+            Assert.True(calc.CalculateFix(out lat, out lon));
 
             double errNm = RunningFixCalculator.FixErrorNm(lat, lon, TrueLat, TrueLon);
             Assert.True(errNm < 0.05,
@@ -258,8 +258,8 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         public void SyntheticFix_MovingTruth_UsesVersetzung()
         {
             // Truth steams 3.5 NM on course 45 over 30 min (7 kn); DR carries
-            // the same offset at both sights; the calculator is told the
-            // course/speed and must transfer LOP1 itself.
+            // the same offset at both sights; the calculator must transfer
+            // LOP1 itself by the run between the recorded DR positions.
             double courseDeg = 45.0;
             double speedKn = 7.0;
             double dtHours = 0.5;
@@ -281,13 +281,58 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             calc.Record(obs1);
             calc.Record(obs2);
             double lat, lon;
-            Assert.True(calc.CalculateFix(courseDeg, speedKn, out lat, out lon));
+            Assert.True(calc.CalculateFix(out lat, out lon));
 
             // Fix corresponds to the second sight's true position.
             double errNm = RunningFixCalculator.FixErrorNm(lat, lon,
                 TrueLat + dLat, TrueLon + dLon);
             Assert.True(errNm < 0.05,
                 string.Format("fix {0:F5},{1:F5} err {2:F4} NM", lat, lon, errNm));
+        }
+
+        [Fact]
+        public void SyntheticFix_CourseChangeBetweenSights_TransfersByTheRunMadeGood()
+        {
+            // 3 NM north, then a turn and 3 NM east before the second sight.
+            // The course/speed right before sight 2 (090°, 7.2 kn x 50 min =
+            // 6 NM east) is not the run between the sights (045°, 4.24 NM).
+            double dLat = 3.0 / 60.0;
+            double dLon = 3.0 / (60.0 * Math.Cos((TrueLat + dLat) * Math.PI / 180.0));
+            DateTime t1 = SightTime;
+            DateTime t2 = SightTime.AddMinutes(50);
+
+            SextantObservation obs1 = ObservationFromTruth(t1,
+                TrueLat, TrueLon, TrueLat + DrLatOffsetDeg, TrueLon + DrLonOffsetDeg);
+            SextantObservation obs2 = ObservationFromTruth(t2,
+                TrueLat + dLat, TrueLon + dLon,
+                TrueLat + dLat + DrLatOffsetDeg, TrueLon + dLon + DrLonOffsetDeg);
+
+            RunningFixCalculator calc = new RunningFixCalculator();
+            calc.Record(obs1);
+            calc.Record(obs2);
+            double lat, lon;
+            Assert.True(calc.CalculateFix(out lat, out lon));
+
+            double errNm = RunningFixCalculator.FixErrorNm(lat, lon,
+                TrueLat + dLat, TrueLon + dLon);
+            Assert.True(errNm < 0.05,
+                string.Format("fix {0:F5},{1:F5} err {2:F4} NM", lat, lon, errNm));
+        }
+
+        [Fact]
+        public void RunBetween_IsTheDrDifferenceAndZeroForTheSameDr()
+        {
+            SextantObservation a = RunningFixCalculator.BuildObservation(SightTime, 30.0, 54.0, 18.0);
+            SextantObservation b = RunningFixCalculator.BuildObservation(SightTime.AddHours(1), 30.0,
+                54.0 + 4.0 / 60.0, 18.0 + 3.0 / (60.0 * Math.Cos((54.0 + 2.0 / 60.0) * Math.PI / 180.0)));
+            RunningFixCalculator.RunBetween(a, b, out double course, out double run);
+            Assert.Equal(5.0, run, 9);
+            Assert.Equal(Math.Atan2(3.0, 4.0) * 180.0 / Math.PI, course, 9);
+            RunningFixCalculator.RunBetween(b, a, out double back, out double runBack);
+            Assert.Equal(5.0, runBack, 9);
+            Assert.Equal(course + 180.0, back, 9);
+            RunningFixCalculator.RunBetween(a, a, out _, out double none);
+            Assert.Equal(0.0, none);
         }
 
         // ---- degenerate cases and lifecycle -----------------------------------
@@ -306,7 +351,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             calc.Record(obs1);
             calc.Record(obs2);
             double lat, lon;
-            Assert.False(calc.CalculateFix(0.0, 0.0, out lat, out lon));
+            Assert.False(calc.CalculateFix(out lat, out lon));
         }
 
         [Fact]
@@ -383,8 +428,8 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             calc.Record(obs2);
 
             double lat1, lon1, lat2, lon2;
-            Assert.True(calc.CalculateFix(0.0, 0.0, 1, out lat1, out lon1));
-            Assert.True(calc.CalculateFix(0.0, 0.0, 2, out lat2, out lon2));
+            Assert.True(calc.CalculateFix(1, out lat1, out lon1));
+            Assert.True(calc.CalculateFix(2, out lat2, out lon2));
 
             double err1 = RunningFixCalculator.FixErrorNm(lat1, lon1, TrueLat, TrueLon);
             double err2 = RunningFixCalculator.FixErrorNm(lat2, lon2, TrueLat, TrueLon);
@@ -508,7 +553,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             calc.Record(obs1);
             calc.Record(obs2);
             double lat, lon;
-            Assert.True(calc.CalculateFix(0.0, 0.0, out lat, out lon));
+            Assert.True(calc.CalculateFix(out lat, out lon));
 
             double errNm = RunningFixCalculator.FixErrorNm(lat, lon, TrueLat, TrueLon);
             Assert.True(errNm < 0.05,
@@ -542,7 +587,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             calc.Record(obs1);
             calc.Record(obs2);
             double lat, lon;
-            Assert.True(calc.CalculateFix(courseDeg, speedKn, out lat, out lon));
+            Assert.True(calc.CalculateFix(out lat, out lon));
 
             double errNm = RunningFixCalculator.FixErrorNm(lat, lon,
                 TrueLat + dLat, TrueLon + dLon);

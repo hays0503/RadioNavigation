@@ -14,7 +14,7 @@ namespace UBOAT.Mods.RadioNavigation
     /// RenderTexture + camera creation (periscope pattern: AttachedCameras
     /// + SRP passes + WaterCamera + bloom-cut volume + render probe),
     /// main-camera water registration, and teardown. Extracted from
-    /// SextantController РІР‚вЂќ the controller keeps pose, input and readout.
+    /// SextantController — the controller keeps pose, input and readout.
     /// Creation order and log strings are unchanged from the move.
     /// </summary>
     public sealed partial class SextantPipFactory
@@ -25,10 +25,10 @@ namespace UBOAT.Mods.RadioNavigation
 
         // NOTE (2026-09-18): the PIP scene render intermittently loses its
         // lighting (one whole RT goes dark, ~3-7% of frames, either eye at
-        // random) inside the game's SRP РІР‚вЂќ a game-side transient that this mod
+        // random) inside the game's SRP — a game-side transient that this mod
         // could not eliminate. Tried and measured ineffective: render-order
         // overrides (depth), a dummy absorber camera, distinct RT sizes, the
-        // SSMS mirror toggle. See SEXTANT_PLAN.md Р’В§16.15.
+        // SSMS mirror toggle. See SEXTANT_PLAN.md §16.15.
         private const string LogPrefix = "[RadioNav][Sextant]";
 
         public Camera LeftCamera { get; private set; }
@@ -119,7 +119,7 @@ namespace UBOAT.Mods.RadioNavigation
         {
             // The ocular is a fraction of the screen height (2026-11-04), so
             // the render target follows its on-screen pixel size; SextantPipSize
-            // clamps the band (256РІР‚В¦1536).
+            // clamps the band (256…1536).
             int desired = SextantPipSize.ForOcularPixels(
                 SextantController.OcularSizeUnits() * (uiScale <= 0f ? 1f : uiScale));
             if (LeftCamera != null && RightCamera != null)
@@ -267,7 +267,7 @@ namespace UBOAT.Mods.RadioNavigation
 
             registeredWaterData = data;
             registeredRootCamera = main.GetComponent<Camera>();
-            // The game's list itself can be null after an update РІР‚вЂќ guard the
+            // The game's list itself can be null after an update — guard the
             // deref, not just the component.
             if (data.AttachedCameras == null)
             {
@@ -370,7 +370,7 @@ namespace UBOAT.Mods.RadioNavigation
         /// every frame (<c>GenericCameraController.PreCull:483</c>: false
         /// while the interior <c>VirtualSceneRenderer</c> renders the scene),
         /// so a PIP stuck at the creation-time <c>true</c> draws the exterior
-        /// scene on top of the interior composite РІР‚вЂќ the over-bright input the
+        /// scene on top of the interior composite — the over-bright input the
         /// PPv2 stack blooms into the ocular's white blob. Live paused-frame
         /// A/B (2026-09-18): true = giant white blob with rainbow fringes,
         /// false = clean interior matching the eyes; only reproduces inside
@@ -402,7 +402,7 @@ namespace UBOAT.Mods.RadioNavigation
             // RenderScene=true (ExteriorViewPortalsController.PreCull:109;
             // full (0,0,1,1) otherwise, :43). Mirroring RenderScene alone left
             // the PIP at the full rect, so whenever a door was in view the
-            // PIP drew the exterior scene over the WHOLE frame РІР‚вЂќ the blocky
+            // PIP drew the exterior scene over the WHOLE frame — the blocky
             // over-dark/over-bright ocular artifact that flashes with the
             // portal state (live 2026-09-18).
             // This is the exterior baseline. SextantInteriorMirror.Sync runs
@@ -420,7 +420,7 @@ namespace UBOAT.Mods.RadioNavigation
         /// both PIP cameras (residual-light track, step 3). The PIP data
         /// components are created fresh with ContactShadows=false while every
         /// game camera in the path renders them (main + interior cameras both
-        /// true live) РІР‚вЂќ the ocular missed the contact darkening on pipes and
+        /// true live) — the ocular missed the contact darkening on pipes and
         /// brackets. Source is the cached view-camera data (the main camera
         /// in FPP); each field is copied only on change, so a settled state
         /// performs no writes. Gated by PlayerPrefs
@@ -512,7 +512,7 @@ namespace UBOAT.Mods.RadioNavigation
         /// <summary>
         /// Sea gate (R5): inside the boat the game stops rendering the sea
         /// for a camera by passing an empty custom water list; outside the
-        /// list is cleared back to the default. Idempotent РІР‚вЂќ the lists are
+        /// list is cleared back to the default. Idempotent — the lists are
         /// only touched when the inside state flips.
         /// </summary>
         public void SyncWaterRenderList(bool insideBoat)
@@ -556,7 +556,7 @@ namespace UBOAT.Mods.RadioNavigation
             cam.CopyFrom(viewCamera);
             // Camera.CopyFrom copies the source name too ("Main Camera"), which
             // renames the PIP GameObject and makes every PIP-derived lookup
-            // (logs, clones, reflection probes) ambiguous РІР‚вЂќ restore ours.
+            // (logs, clones, reflection probes) ambiguous — restore ours.
             cam.name = name;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = Color.black;
@@ -618,7 +618,7 @@ namespace UBOAT.Mods.RadioNavigation
             // views with the same fog/post look. The legacy PPv1
             // PostProcessingBehaviour is mirrored by live profile reference
             // (per-frame SyncPostProfile, gate RadioNav.Ppv1Mirror): the
-            // Р’В§16.10 removal predates the Р’В§16.17 root cause, and the eyes
+            // §16.10 removal predates the §16.17 root cause, and the eyes
             // verifiably grade through it (FPP NG profile).
             ResolveMirrorSources(viewCamera, false);
             if (effectMirror != null)
@@ -673,7 +673,7 @@ namespace UBOAT.Mods.RadioNavigation
             probe.tracked = cam;
             probe.owner = owner;
 
-            // Single-writer pose follower (Р’В§16.22): after the VSR positioned
+            // Single-writer pose follower (§16.22): after the VSR positioned
             // the interior clone, puts the PIP root at the clone's world
             // position so the root renders the interior from interior space.
             // Rotation is untouched (Update set yaw/alidade; the VSR never

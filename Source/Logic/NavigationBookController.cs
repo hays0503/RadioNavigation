@@ -279,7 +279,7 @@ namespace UBOAT.Mods.RadioNavigation
             }
 
             CacheCurrentDofTarget();
-            controller.MainCamera?.DisruptZoom();
+            controller.MainCamera.OrNull()?.DisruptZoom();
             TickCrewVisibilityPoll();
 
             UnityEngine.Camera rayCam = ResolveRaycastCamera(controller);
@@ -359,6 +359,15 @@ namespace UBOAT.Mods.RadioNavigation
             ClearMapSuspendedSession(true);
             SuppressWorldPointer(false);
             nearClipLease.Release();
+            ReleaseCursorVisibilityFlag();
+        }
+
+        // A seated save load tears the station down without running the camera exit. CursorManager
+        // outlives the scene, so a flag left by a destroyed station keeps the cursor visible and
+        // disables right-mouse look for the rest of the session.
+        private void ReleaseCursorVisibilityFlag()
+        {
+            GetService<CursorManager>()?.RemoveCursorVisibilityFlag(this);
         }
 
         public void OnDestroy()
@@ -369,6 +378,7 @@ namespace UBOAT.Mods.RadioNavigation
             ClearMapSuspendedSession(true);
             SuppressWorldPointer(false);
             nearClipLease.Release();
+            ReleaseCursorVisibilityFlag();
         }
 
         internal bool IsOperatorSuspendedForMap(PlayableCharacter character)
@@ -602,7 +612,7 @@ namespace UBOAT.Mods.RadioNavigation
             if (suppress)
             {
                 SelectablesRaycaster world = GetService<SelectablesRaycaster>();
-                if (world?.enabled == true)
+                if (world != null && world.enabled)
                 {
                     world.enabled = false;
                     suppressedWorldRaycaster = world;
@@ -848,7 +858,7 @@ namespace UBOAT.Mods.RadioNavigation
         {
             DeskLampRig tapped = lampTap.Step(hoveredLamp, Input.GetMouseButtonDown(1), Input.GetMouseButtonUp(1), Time.unscaledTime);
             // Only flips a bool, so a lamp destroyed mid-press is harmless here.
-            tapped?.ToggleStowed();
+            tapped.OrNull()?.ToggleStowed();
         }
 
         /// <summary>Wall lamp under the pointer (unless a book is nearer or in hands): LMB switches it.</summary>
@@ -998,14 +1008,14 @@ namespace UBOAT.Mods.RadioNavigation
         private UnityEngine.Camera ResolvePrimaryCamera(GenericCameraController controller)
         {
             GameMainCamera mainCam = controller != null ? controller.MainCamera : GameMainCamera.Instance;
-            return mainCam?.Camera ?? UnityEngine.Camera.main;
+            return (mainCam.OrNull()?.Camera).OrNull() ?? UnityEngine.Camera.main;
         }
 
         private UnityEngine.Camera ResolveRaycastCamera(GenericCameraController controller)
         {
             GameMainCamera mainCam = controller != null ? controller.MainCamera : GameMainCamera.Instance;
             UnityEngine.Camera fallbackCam = cachedMainCamera != null ? cachedMainCamera : UnityEngine.Camera.main;
-            return mainCam?.InteriorCamera?.Camera ?? fallbackCam;
+            return (mainCam.OrNull()?.InteriorCamera.OrNull()?.Camera).OrNull() ?? fallbackCam;
         }
 
         private void UpdateControllerTooltip()
@@ -1388,7 +1398,7 @@ namespace UBOAT.Mods.RadioNavigation
             crewVisibility.Prune(activeOperator, ch => IsCrewObstructing(ch, camPos, navTable, true));
 
             PlayerCrew crew = GetService<PlayerCrew>();
-            PlayableCharacter[] chars = crew?.Characters;
+            PlayableCharacter[] chars = crew.OrNull()?.Characters;
             if (!crew.IsNotNull() || chars == null)
                 return;
 
@@ -1473,13 +1483,13 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static float GetLookSensitivity()
         {
-            ControlSettings settings = GetService<UserSettings>()?.ControlSettings;
+            ControlSettings settings = GetService<UserSettings>().OrNull()?.ControlSettings;
             return settings != null ? settings.cameraLookSensitivity : 1f;
         }
 
         private static bool GetInvertMouse()
         {
-            ControlSettings settings = GetService<UserSettings>()?.ControlSettings;
+            ControlSettings settings = GetService<UserSettings>().OrNull()?.ControlSettings;
             if (settings == null)
                 return false;
             return settings.invertMouse;
@@ -1661,7 +1671,7 @@ namespace UBOAT.Mods.RadioNavigation
             if (!TryParseTableBook(which, out wanted))
                 return "bad-book";
             NavigationBookController reader = FindPreferred();
-            if (reader?.isReading != true)
+            if (reader == null || !reader.isReading)
                 return "not-reading";
             NavigationBookController owner = reader.FindTableOwner(wanted);
             if (owner == null)
@@ -1720,7 +1730,7 @@ namespace UBOAT.Mods.RadioNavigation
             if (!TryParseTableBook(which, out wanted))
                 return "bad-book";
             NavigationBookController reader = FindPreferred();
-            if (reader?.isReading != true || reader.activeController == null)
+            if (reader == null || !reader.isReading || reader.activeController == null)
                 return "not-reading";
             NavigationBookController owner = reader.FindTableOwner(wanted);
             UnityEngine.Camera cam = reader.ResolveRaycastCamera(reader.activeController);
@@ -1738,7 +1748,7 @@ namespace UBOAT.Mods.RadioNavigation
         public static string ProbePointerAtLamp(bool click)
         {
             NavigationBookController reader = FindPreferred();
-            if (reader?.isReading != true || reader.activeController == null)
+            if (reader == null || !reader.isReading || reader.activeController == null)
                 return "not-reading";
             DeskLampRig lamp = DeskLampRig.Find("nav");
             UnityEngine.Camera cam = reader.ResolveRaycastCamera(reader.activeController);
@@ -1757,10 +1767,10 @@ namespace UBOAT.Mods.RadioNavigation
             if (!TryParseTableBook(which, out wanted))
                 return "bad-book";
             NavigationBookController reader = FindPreferred();
-            if (reader?.isReading != true)
+            if (reader == null || !reader.isReading)
                 return "not-reading";
             NavigationBookController owner = reader.FindTableOwner(wanted);
-            if (owner?.deskBook.CanDragOnDesk != true)
+            if (owner == null || owner.deskBook == null || !owner.deskBook.CanDragOnDesk)
                 return "not-draggable";
             owner.deskBook.SetDragged(true);
             owner.deskBook.MoveDeskPivot(owner.deskBook.DeskPivotLocal + new Vector3(dx, 0f, dz));

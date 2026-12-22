@@ -17,6 +17,7 @@ namespace UBOAT.Mods.RadioNavigation
     internal sealed class DeskBookRig : MonoBehaviour
     {
         internal const string ElektraSonneObjectName = "RadioNav_ElektraSonneBook";
+        internal const string OkmBookObjectName = "RadioNav_OKMFunkunterlagen";
         internal const string AstroNavObjectName = "RadioNav_AstroNavBook";
         internal const string AlmanacObjectName = "RadioNav_NautischesJahrbuch";
         internal const string LogbookObjectName = "RadioNav_SightLogbook";
@@ -416,13 +417,19 @@ namespace UBOAT.Mods.RadioNavigation
         internal static DeskBookRig InstallOnRadioDesk(
             Transform radioRoom,
             T3StubCutoutBoxes t3Boxes,
-            float t3FrontSignZ)
+            float t3FrontSignZ,
+            bool okm = false)
         {
             if (radioRoom == null)
                 return null;
 
             Vector3 wallDir = new Vector3(0f, 0f, t3FrontSignZ < 0f ? 1f : -1f);
             Vector3 deskRight = Vector3.Cross(Vector3.up, wallDir).normalized;
+
+            string interior = radioRoom.gameObject.scene.name;
+            bool typeVII = radioRoom.name == "Radio Room" && radioRoom.Find("Desk (2)") != null &&
+                (interior == "Type VIIB Interior" || interior == "Type VIIC Interior" ||
+                 interior == "Type VIIC41 Interior" || interior == "Type VIIC/41 Interior");
 
             Vector3 anchor;
             float deskY;
@@ -437,6 +444,21 @@ namespace UBOAT.Mods.RadioNavigation
                 deskY = anchor.y;
             }
 
+            if (typeVII)
+            {
+                // Staggered upright pair on the open left wing of Desk (2), left of the
+                // cipher sheet and below Walzenkasten — visible and clickable from the Enigma stool.
+                float y = .6728f + BookMeshBuilder.CoverThicknessM + .0015f;
+                Vector3 rest = okm
+                    ? new Vector3(1.732f, y + .0185f, 7.724f)
+                    : new Vector3(1.778f, y, 7.722f);
+                Quaternion restAngle = Quaternion.LookRotation(wallDir, Vector3.up) *
+                    Quaternion.Euler(0f, okm ? -92f : -88f, 0f);
+                return InstallOnParent(radioRoom, okm ? "okm-funkunterlagen" : "elektra-sonne",
+                    okm ? OkmBookObjectName : ElektraSonneObjectName,
+                    rest, restAngle, rest, restAngle);
+            }
+
             // Place cleanly on the open green desk to the left of Funkpeil.
             Vector3 pos = anchor - deskRight * 0.36f - wallDir * 0.02f;
             pos.y = deskY + BookMeshBuilder.CoverThicknessM + 0.0015f;
@@ -447,6 +469,12 @@ namespace UBOAT.Mods.RadioNavigation
             openPos.y = deskY + BookMeshBuilder.CoverThicknessM + 0.0015f;
             Quaternion openRot = Quaternion.LookRotation(wallDir, Vector3.up) * Quaternion.Euler(0f, 8f, 0f);
 
+            if (okm)
+            {
+                pos -= deskRight * 0.235f;
+                rot = Quaternion.LookRotation(wallDir, Vector3.up) * Quaternion.Euler(0f, -4f, 0f);
+                return InstallOnParent(radioRoom, "okm-funkunterlagen", OkmBookObjectName, pos, rot, openPos, openRot);
+            }
             return InstallOnParent(radioRoom, "elektra-sonne", ElektraSonneObjectName, pos, rot, openPos, openRot);
         }
 
@@ -472,6 +500,7 @@ namespace UBOAT.Mods.RadioNavigation
             go.hideFlags |= HideFlags.DontSaveInBuild;
             go.layer = InteriorLayer;
             go.transform.SetParent(parent, false);
+            OcclusionExemptRenderers.Attach(go);
             go.transform.localPosition = restPos;
             go.transform.localRotation = restRot;
 
@@ -512,7 +541,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         internal static string ResolveCompiledDirectory(string targetBookId)
         {
-            string dir = Path.Combine(Application.persistentDataPath, "Mods", "RadioNavigation", "Books", targetBookId, "compiled");
+            string dir = ModPaths.Combine("Books", targetBookId, "compiled");
             if (Directory.Exists(dir))
                 return dir;
             if (WarnOnce.ShouldLog("DeskBookRig.MissingCompiled." + targetBookId))
@@ -561,7 +590,20 @@ namespace UBOAT.Mods.RadioNavigation
                     return false;
             }
 
-            BookMetadata parsed = BookMetadataParser.Parse(File.ReadAllText(metaPath));
+            BookMetadata parsed;
+            try
+            {
+                parsed = BookMetadataParser.Parse(File.ReadAllText(metaPath));
+            }
+            catch (Exception e)
+            {
+                // An unreadable or malformed meta.json keeps the current
+                // language instead of breaking the book. StepBook retries every
+                // frame, so warn once per file.
+                if (WarnOnce.ShouldLog("DeskBookRig.Meta:" + metaPath))
+                    Debug.LogWarning("[RadioNav][Book] cannot read " + metaPath + ": " + e.Message);
+                return false;
+            }
             if (parsed == null)
                 return false;
 

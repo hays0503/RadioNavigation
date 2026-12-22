@@ -24,6 +24,7 @@ namespace UBOAT.Mods.RadioNavigation
             "\n" +
             "НАСТРОЙКА И ПРИЁМ (AM / CW / SONNE)\n" +
             "• Диапазоны I–V (75–3600 кГц): Band II (150–360 кГц) — маяки Sonne и ДВ-вещалки (Париж 182, BBC 200).\n" +
+            "• Lä — СДВ 15–33 кГц: радиограммы Enigma. Отсчёт по внутренней шкале Grad.\n" +
             "• Rückkopplung (ОС): <50% — чистый приём AM-радио и музыки; ≥55% — генерация тона для CW и Sonne.\n" +
             "\n" +
             "ПЕЛЕНГАЦИЯ (PEILEN) И СТОРОНА (SEITE — СНЯТИЕ 180°)\n" +
@@ -50,6 +51,7 @@ namespace UBOAT.Mods.RadioNavigation
             "\n" +
             "TUNING & RECEPTION (AM / CW / SONNE)\n" +
             "• Bands I–V (75–3600 kHz): Band II (150–360 kHz) holds Sonne beacons & LW broadcasts (Paris 182, BBC 200).\n" +
+            "• Lä — VLF 15–33 kHz: Enigma traffic. Read it on the inner Grad circle.\n" +
             "• Rückkopplung (Regen): <50% — clean AM voice/music; ≥55% — beat oscillation for CW & Sonne.\n" +
             "\n" +
             "DIRECTION FINDING (PEILEN) & 180° SENSE (SEITE)\n" +

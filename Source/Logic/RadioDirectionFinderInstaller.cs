@@ -27,7 +27,7 @@ namespace UBOAT.Mods.RadioNavigation
     public sealed class RadioDirectionFinderInstaller : MonoBehaviour
     {
         private const string RunnerName = "RadioDFInstaller";
-        private const string SeatObjectName = "RadioDFSeat";
+        private const string SeatObjectName = EnigmaBridge.SeatObjectName;
         private const string SlotObjectName = "Slot: Work DF";
         private const string CamAnchorName = "RadioDFCamAnchor";
         private const string DofAnchorName = "RadioDFDofTarget";
@@ -253,6 +253,7 @@ namespace UBOAT.Mods.RadioNavigation
             if (ship == lastInstalledShip && stool == lastInstalledStool && HasCurrentSeat(stool))
             {
                 TryRetryMissingRigOrCompass(radioRoom, stool);
+                InstallCipherSeat(stool);
                 return;
             }
 
@@ -493,6 +494,7 @@ namespace UBOAT.Mods.RadioNavigation
             DeskBookRig deskBook = DeskBookRig.InstallOnRadioDesk(radioRoom, boxes, bookFrontSignZ);
             if (deskBook != null)
                 dfController.AttachDeskBook(deskBook);
+            dfController.AttachOkmDeskBook(DeskBookRig.InstallOnRadioDesk(radioRoom, boxes, bookFrontSignZ, true));
             DeskNotepadRig deskNotepad = DeskNotepadRig.InstallOnRadioDesk(radioRoom, boxes, bookFrontSignZ, receiverRig);
             if (deskNotepad != null)
                 dfController.AttachDeskNotepad(deskNotepad);
@@ -500,7 +502,37 @@ namespace UBOAT.Mods.RadioNavigation
             ConfigureSelectable(seatGo, highlight);
 
             seatGo.SetActive(true);
+            InstallCipherSeat(stool);
             Debug.Log("[RadioNav][DF] Installed seated direction finder station on Radio Room/Stool" + (receiverRig != null ? " with T3PLLa38 rig" : ""));
+        }
+
+        private static void InstallCipherSeat(Transform receiverStool)
+        {
+            // Type II mounts the receiver under Radio., but both stools are siblings in Listening Room.
+            Transform stool = receiverStool.parent != null ? receiverStool.parent.Find("Stool (1)") : null;
+            if (stool == null || stool == receiverStool || !stool.gameObject.activeInHierarchy || HasCurrentSeat(stool))
+                return;
+
+            DestroyChildIfExists(stool, SeatObjectName);
+            DestroyChildIfExists(stool, AnimOriginName);
+            Transform animOrigin = CreateChildTransform(stool, AnimOriginName, Vector3.zero, Quaternion.identity);
+
+            GameObject seatGo = new GameObject(SeatObjectName);
+            seatGo.hideFlags = HideFlags.DontSaveInBuild;
+            seatGo.layer = InteriorLayer;
+            seatGo.SetActive(false);
+            seatGo.transform.SetParent(stool, false);
+
+            Transform eye = CreateChildTransform(seatGo.transform, CamAnchorName, Vector3.up * 1.115f, Quaternion.identity);
+            Transform focus = CreateChildTransform(seatGo.transform, DofAnchorName, Vector3.up * .73f, Quaternion.identity);
+            ConfigureCollider(seatGo, stool);
+            HighlightEffect highlight = ConfigureHighlight(seatGo, stool);
+            ConfigureInteractable(seatGo, CreateSlot(seatGo, animOrigin));
+            RadioDirectionFinderController controller = seatGo.AddComponent<RadioDirectionFinderController>();
+            controller.Configure(eye, focus, Quaternion.identity, null);
+            ConfigureActivator(seatGo, stool, true);
+            ConfigureSelectable(seatGo, highlight);
+            seatGo.SetActive(true);
         }
 
         private static void EnsureReceiverAndCompassForSeat(
@@ -536,6 +568,7 @@ namespace UBOAT.Mods.RadioNavigation
             DestroyChildIfExists(radioRoom, CamAnchorName);
             DestroyChildIfExists(radioRoom, DofAnchorName);
             DeskBookRig.DestroyExisting(radioRoom, DeskBookRig.ElektraSonneObjectName);
+            DeskBookRig.DestroyExisting(radioRoom, DeskBookRig.OkmBookObjectName);
             DeskNotepadRig.DestroyExisting(radioRoom, DeskNotepadRig.NotepadObjectName);
         }
 
@@ -659,9 +692,10 @@ namespace UBOAT.Mods.RadioNavigation
             SetFieldValue(interactableWorkerInteractablesField, interactable, new Interactable[0]);
         }
 
-        private static void ConfigureActivator(GameObject seatGo, Transform stool)
+        private static void ConfigureActivator(GameObject seatGo, Transform stool, bool cipherOnly = false)
         {
             RadioDirectionFinderActivator activator = seatGo.AddComponent<RadioDirectionFinderActivator>();
+            activator.CipherOnly = cipherOnly;
             SetFieldValue(activatorBannerPointField, activator, stool);
             SetFieldValue(activatorSectionBannerPointField, activator, stool);
         }

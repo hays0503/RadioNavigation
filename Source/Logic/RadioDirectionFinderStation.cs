@@ -19,6 +19,8 @@ namespace UBOAT.Mods.RadioNavigation
     public sealed class RadioDirectionFinderActivator : Activator
     {
         private SitAtDirectionFinderAction actionTemplate;
+        private SitAtDirectionFinderAction enigmaTemplate;
+        internal bool CipherOnly { get; set; }
 
         public override string BannerPrefabPath
         {
@@ -43,12 +45,19 @@ namespace UBOAT.Mods.RadioNavigation
             if (actions == null)
                 return;
 
-            if (actionTemplate == null)
-                actionTemplate = new SitAtDirectionFinderAction(this);
+            if (CipherOnly)
+            {
+                if (enigmaTemplate == null) enigmaTemplate = new SitAtEnigmaAction(this);
+                ActionStateData state = enigmaTemplate.GetState(this, character, false, isPlayerOrder, context);
+                if (state.ActionState != ActionState.Hidden)
+                    actions.Add(new CharacterActionInfo(enigmaTemplate, state.ActionState));
+                return;
+            }
 
-            ActionStateData state = actionTemplate.GetState(this, character, false, isPlayerOrder, context);
-            if (state.ActionState != ActionState.Hidden)
-                actions.Add(new CharacterActionInfo(actionTemplate, state.ActionState));
+            if (actionTemplate == null) actionTemplate = new SitAtDirectionFinderAction(this);
+            ActionStateData radioState = actionTemplate.GetState(this, character, false, isPlayerOrder, context);
+            if (radioState.ActionState != ActionState.Hidden)
+                actions.Add(new CharacterActionInfo(actionTemplate, radioState.ActionState));
         }
     }
 
@@ -56,18 +65,21 @@ namespace UBOAT.Mods.RadioNavigation
     /// Seats the impersonated character on the radio stool facing T3 PLL 38 and activates
     /// the mouse-look direction finder camera until the player presses Esc.
     /// </summary>
-    public sealed class SitAtDirectionFinderAction : SingleCharacterAction
+    public class SitAtDirectionFinderAction : SingleCharacterAction
     {
         private bool reachedStation;
+        private readonly bool enigmaSeat;
 
-        public SitAtDirectionFinderAction(Activator activator)
+        public SitAtDirectionFinderAction(Activator activator, bool enigmaSeat = false)
             : base(activator)
         {
+            this.enigmaSeat = enigmaSeat;
         }
 
         public SitAtDirectionFinderAction(SitAtDirectionFinderAction source, Activator activator)
             : base(source, activator)
         {
+            enigmaSeat = source.enigmaSeat;
         }
 
         public override bool AllowDelegationToOtherCharacters
@@ -87,7 +99,7 @@ namespace UBOAT.Mods.RadioNavigation
             bool isPlayerOrder,
             ActionContext actionContext)
         {
-            if (!(activator is RadioDirectionFinderActivator) || character.IsNull() || !character.IsImpersonated || character.Health <= 0f)
+            if (!(activator is RadioDirectionFinderActivator seat) || seat.CipherOnly != enigmaSeat || character.IsNull() || !character.IsImpersonated || character.Health <= 0f)
                 return ActionState.Hidden;
 
             MainCamera mainCamera = GetMainCamera();
@@ -101,6 +113,9 @@ namespace UBOAT.Mods.RadioNavigation
                 return ActionState.Hidden;
 
             if (!HasUsableSeatController(activator) || !HasFreeInteractableSlot(activator, character))
+                return ActionState.Hidden;
+
+            if (enigmaSeat && activator.GetComponent<RadioDirectionFinderController>().EnigmaTarget == null)
                 return ActionState.Hidden;
 
             return ActionState.Enabled;
@@ -135,17 +150,26 @@ namespace UBOAT.Mods.RadioNavigation
             PlayableCharacter character,
             ActionActivationContext activationContext)
         {
-            return LocalizedString.CreateUnlocalized(RadioDFPoseMath.GetSitActionLabel(GetCurrentLanguage()));
+            string language = GetCurrentLanguage();
+            if (enigmaSeat)
+                return LocalizedString.CreateUnlocalized(language?.StartsWith("ru", System.StringComparison.OrdinalIgnoreCase) == true
+                    ? "Сесть за «Энигму»" : "Sit at Enigma");
+            return LocalizedString.CreateUnlocalized(RadioDFPoseMath.GetSitActionLabel(language));
         }
 
         public override string GetLocalizedDescription(Activator activator, PlayableCharacter character)
         {
-            return RadioDFPoseMath.GetSitActionDescription(GetCurrentLanguage());
+            string language = GetCurrentLanguage();
+            if (enigmaSeat)
+                return language?.StartsWith("ru", System.StringComparison.OrdinalIgnoreCase) == true
+                    ? "Сесть за шифровальную машину. F5 — ключи, F7 — бланк, F9 — архив. Приём Морзе на соседнем месте радиста."
+                    : "Use the cipher desk. F5 keys, F7 form, F9 archive. Receive Morse at the other radio seat.";
+            return RadioDFPoseMath.GetSitActionDescription(language);
         }
 
         public override string GetIconName(Activator activator, PlayableCharacter character)
         {
-            return "Radio Listen";
+            return enigmaSeat ? "Use Navigation Table" : "Radio Listen";
         }
 
         private static string GetCurrentLanguage()
@@ -182,6 +206,7 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
             }
 
+            controller.OrientSeatFor(enigmaSeat);
             character.CancelOrders();
             Interactable interactable = Activator.IsNotNull() ? Activator.GetComponent<Interactable>() : null;
             if (interactable.IsNotNull())
@@ -274,7 +299,7 @@ namespace UBOAT.Mods.RadioNavigation
             return framework != null ? framework.GetInstance<MainCamera>() : null;
         }
 
-        private static void ActivateCamera(
+        private void ActivateCamera(
             RadioDirectionFinderController controller,
             PlayableCharacter character,
             CameraTransitionType transitionType = CameraTransitionType.Instant)
@@ -286,6 +311,8 @@ namespace UBOAT.Mods.RadioNavigation
             if (mainCamera == null)
                 return;
 
+            if (!controller.SelectDeskView(enigmaSeat))
+                return;
             object proxy = controller.ExternalControllerProxy;
             if (proxy == null)
                 return;
@@ -349,5 +376,10 @@ namespace UBOAT.Mods.RadioNavigation
             CameraModeDescriptor prev = mainCamera.PreviousModeDescriptor;
             return prev.Mode == CameraMode.Generic && prev.Character == character;
         }
+    }
+    public sealed class SitAtEnigmaAction : SitAtDirectionFinderAction
+    {
+        public SitAtEnigmaAction(Activator activator) : base(activator, true) { }
+        public SitAtEnigmaAction(SitAtEnigmaAction source, Activator activator) : base(source, activator) { }
     }
 }

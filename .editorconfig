@@ -128,7 +128,8 @@ dotnet_diagnostic.RCS1124.severity = warning
 dotnet_diagnostic.RCS1125.severity = warning
 dotnet_diagnostic.RCS1126.severity = warning
 dotnet_diagnostic.RCS1127.severity = warning
-dotnet_diagnostic.RCS1128.severity = warning
+# Unity: '??' misses destroyed objects (RN0011)
+dotnet_diagnostic.RCS1128.severity = none
 dotnet_diagnostic.RCS1129.severity = warning
 dotnet_diagnostic.RCS1130.severity = warning
 dotnet_diagnostic.RCS1131.severity = warning
@@ -146,7 +147,8 @@ dotnet_diagnostic.RCS1142.severity = warning
 dotnet_diagnostic.RCS1143.severity = warning
 dotnet_diagnostic.RCS1144.severity = warning
 dotnet_diagnostic.RCS1145.severity = warning
-dotnet_diagnostic.RCS1146.severity = warning
+# Unity: '?.' misses destroyed objects (RN0011)
+dotnet_diagnostic.RCS1146.severity = none
 dotnet_diagnostic.RCS1147.severity = warning
 dotnet_diagnostic.RCS1148.severity = warning
 dotnet_diagnostic.RCS1149.severity = warning
@@ -173,7 +175,8 @@ dotnet_diagnostic.RCS1169.severity = warning
 dotnet_diagnostic.RCS1170.severity = warning
 dotnet_diagnostic.RCS1171.severity = warning
 dotnet_diagnostic.RCS1172.severity = warning
-dotnet_diagnostic.RCS1173.severity = warning
+# Unity: '??' misses destroyed objects (RN0011)
+dotnet_diagnostic.RCS1173.severity = none
 dotnet_diagnostic.RCS1174.severity = warning
 dotnet_diagnostic.RCS1175.severity = warning
 dotnet_diagnostic.RCS1176.severity = warning
@@ -221,7 +224,8 @@ dotnet_diagnostic.RCS1217.severity = warning
 dotnet_diagnostic.RCS1218.severity = warning
 dotnet_diagnostic.RCS1219.severity = warning
 dotnet_diagnostic.RCS1220.severity = warning
-dotnet_diagnostic.RCS1221.severity = warning
+# Unity: 'is' patterns miss destroyed objects
+dotnet_diagnostic.RCS1221.severity = none
 dotnet_diagnostic.RCS1222.severity = warning
 dotnet_diagnostic.RCS1223.severity = warning
 dotnet_diagnostic.RCS1224.severity = warning

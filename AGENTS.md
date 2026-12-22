@@ -111,7 +111,7 @@ Compiles the mod's `Source\**\*.cs` against a **clean, non-obfuscated signature-
 - Render snapshot — конфигурация, не submission/fresh presented frame. `accepted=true,verified=false` — доставка ввода, не игровое постусловие. Обычный проход через люк и внешняя эстетическая приёмка звёзд/PSF остаются открытыми. Телепорт не заменяет люк. Recovery-журнал нельзя удалять вместо восстановления.
 - Оптика: `RadioNav/UIOpaque` использует straight RGB + `SrcAlpha`, coverage только в alpha, рампа внутрь круга. Старое RGB `* coverage` ниже **не возвращать** — это двойное покрытие; отличительный маркер `_ApertureCoverageVersion`, а не legacy `_LuneWallAnchor`. Lune defaults: глубина 97%, ход 0.22 R, полный отклик 55°/с, attack/hold 0.22 с, release 0.65 с. Опрос 1 Гц по unscaled time; `PollSettings` после чтения вызывает `Write`. Исторические 95% / 0.15 R / 70°/с и Bind-only не текущий контракт (`docs/sextant-optical-visuals.md`).
 - Карта: native points/save sanitizer реализованы, но `MapShapeEraser.IsOwned` перехватывает и FIX/LOP; физический LMB/drag/динамическое удаление не закрыты (`docs/plans/MAP_MARKERS_PLAN.md`). Phase5 частично реализован; наличие helpers не подтверждает immutable snapshot или весь исходный план.
-- Астронавигация сохраняется в конкретный `.save`: `SextantSaveData : SceneObject` с bounded/versioned `Payload` **v3** (чтение v1/v2/v3; три наблюдения, frozen карточка/фикс, калибровка серии, course track, FIX/LOP и mask скрытия); native БД хранит drag-позиции/ссылки фигур. LoadingInitialization сбрасывает модель, хвост Loaded queue восстанавливает без пересчёта; ContentReady блокирует раннюю реконсиляцию. Новое I отменяет pending O-уборку и прежний triangle. Live 2026-10-05: Empty/One/Two/Three, продолжение, drag/hidden/линия и O на закрытой карте проверены; итоговый `RadioNav_AstroSave_20261004.save` записан и загружен после возврата backup. Старые 9 безымянных точек/2 линии и 9 protected hashes сохранены; настройки/Map/пауза возвращены. Это не физический pointer-тест. Подробности/receipt — `docs/astro-save.md`; старое «серия не переживает save/load» отменено.
+- Астронавигация сохраняется в конкретный `.save`: `SextantSaveData : SceneObject` с bounded/versioned `Payload` **v4** (чтение v1–v4; v4 = замороженный dip точечных светил; три наблюдения, frozen карточка/фикс, калибровка серии, course track, FIX/LOP и mask скрытия); native БД хранит drag-позиции/ссылки фигур. LoadingInitialization сбрасывает модель, хвост Loaded queue восстанавливает без пересчёта; ContentReady блокирует раннюю реконсиляцию. Новое I отменяет pending O-уборку и прежний triangle. Live 2026-10-05: Empty/One/Two/Three, продолжение, drag/hidden/линия и O на закрытой карте проверены; итоговый `RadioNav_AstroSave_20261004.save` записан и загружен после возврата backup. Старые 9 безымянных точек/2 линии и 9 protected hashes сохранены; настройки/Map/пауза возвращены. Это не физический pointer-тест. Подробности/receipt — `docs/astro-save.md`; старое «серия не переживает save/load» отменено.
 
 ## Операционные правила (действующие)
 
@@ -151,6 +151,10 @@ Compiles the mod's `Source\**\*.cs` against a **clean, non-obfuscated signature-
   Остальные замечания по файлам течений исправлены до обновления.
   Формат baseline теперь без хвостового пробела после правила (иначе
   каждая строка ловится `git diff --check`); сравнение нормализует обе стороны.
+- Baseline Roslynator обновлён **2026-12-21** (`-UpdateBaseline`): 93 → 37
+  записей. Удалены 56 записей о замечаниях, которые уже исправлены; новых нет.
+  Перед этим вручную принят Unity-lifecycle RCS1213 у
+  `OcclusionExemptRenderers.LateUpdate` (метод вызывает Unity).
 - Один гейт: `dotnet run --project Dev/RadioNavigation.SourceCheck -c Release -- <подстрока>`.
 - Мутация считается пойманной, если упал **любой** гейт. Проверять надо
   **вызов и его аргументы**, а не наличие имени: «объявлено» ≠ «используется».
@@ -204,7 +208,7 @@ Compiles the mod's `Source\**\*.cs` against a **clean, non-obfuscated signature-
 
 ### Сейвы и карта
 
-- Астрономия: `SextantSaveData`, payload **v3** (чтение v1/v2/v3), см.
+- Астрономия: `SextantSaveData`, payload **v4** (чтение v1–v4), см.
   `docs/astro-save.md`. Загрузка восстанавливает серию без пересчёта.
 - Маркеры карты — нативные `MapPointUI` (только они видны инструментам и
   ластику). Компонент искать **по имени типа**, а не по своему `Type`:

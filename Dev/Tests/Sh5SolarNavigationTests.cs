@@ -20,13 +20,13 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         }
 
         [Theory]
-        [InlineData("1939-01-01T00:00:00Z", 179, 13.4, -22, 27.3)]
-        [InlineData("1940-02-29T04:00:00Z", 236, 49.6, -8, 0.3)]
-        [InlineData("1944-02-29T20:00:00Z", 116, 51.2, -7, 44.7)]
-        [InlineData("1941-07-01T00:00:00Z", 179, 7.1, 22, 31.8)]
-        [InlineData("1942-04-01T16:00:00Z", 58, 60.0, 4, 27.4)]
-        [InlineData("1939-09-02T08:00:00Z", 300, 1.1, 8, 11.1)]
-        [InlineData("1945-12-31T20:00:00Z", 119, 12.5, -22, 26.8)]
+        [InlineData("1939-01-01T00:00:00Z", 179, 13.4, -23, 5.5)]
+        [InlineData("1940-02-29T04:00:00Z", 236, 49.6, -8, 2.2)]
+        [InlineData("1944-02-29T20:00:00Z", 116, 51.2, -7, 46.4)]
+        [InlineData("1941-07-01T00:00:00Z", 179, 7.1, 23, 9.3)]
+        [InlineData("1942-04-01T16:00:00Z", 58, 59.9, 4, 28.0)]
+        [InlineData("1939-09-02T08:00:00Z", 300, 1.1, 8, 12.9)]
+        [InlineData("1945-12-31T20:00:00Z", 119, 12.5, -23, 5.0)]
         public void Sh5_PrintedYearColumnsLeapDaysAndSixtyMinuteCarry(string time,
             double gDeg, double gMin, double dDeg, double dMin)
         {
@@ -45,12 +45,12 @@ namespace UBOAT.Mods.RadioNavigation.Tests
                 SunEphemerisCalibration.SetDelta(37);
                 double gha, dec;
                 Assert.True(Sh5SunAlmanac.TryPlace(Utc("1939-09-02T10:03:07Z"), out gha, out dec));
-                Assert.Equal(330.7975, gha, 10); // p.57 300°01.1′ + p.73 15°/h
-                Assert.Equal(8.154220833333333, dec, 11); // d = −3.6′ per FOUR hours
+                Assert.Equal(330.80433981481485, gha, 10); // 300°01.1′ + 15°/h + g = +0.8′ per FOUR hours
+                Assert.Equal(8.184220833333333, dec, 11); // d = −3.6′ per FOUR hours
                 double hc, az;
                 Sh5SolarNavigation.Place(gha, dec, 55, 5.75, out hc, out az);
-                Assert.Equal(39.57297848946271, hc, 10);
-                Assert.Equal(149.26269689948955, az, 10);
+                Assert.Equal(39.60363772537228, hc, 10);
+                Assert.Equal(149.2595584643592, az, 10);
                 Assert.Equal(37, SunEphemerisCalibration.DeltaMinutes);
             }
             finally { SunEphemerisCalibration.SetDelta(old); }
@@ -256,7 +256,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
                 double ho, correction;
                 Assert.True(SolarHeightReduction.TryReduce(disc.ExpectedHsDeg, 0, disc.EyeHeightM, 9,
                     disc.Limb, out ho, out correction));
-                Assert.Equal(39.57297848946271, ho, 10);
+                Assert.Equal(39.60363772537228, ho, 10);
                 Assert.False(optics.Sighting(false).TableCompatible);
             optics.Refresh(camera, false, time, 55, 5.75);
             Assert.False(optics.Ready);
@@ -336,7 +336,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
                 Assert.Equal(5.5, sight.SolarEyeHeightM);
                 Assert.Equal(disc.HorizonAltitudeDeg, sight.SolarHorizonAltitudeDeg);
                 Assert.Equal(0, sight.SunDiscCompensationArcMin);
-                Assert.Equal(39.57297848946271, sight.HoDeg, 10);
+                Assert.Equal(39.60363772537228, sight.HoDeg, 10);
                 string saved = SextantSaveCodec.Encode(worksheet.CaptureState());
                 SunEphemerisCalibration.SetDelta(40);
                 UnityEngine.PlayerPrefs.SetFloat(IndexErrorCorrection.PrefsKey, -4);
@@ -522,7 +522,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
                 calculator.Record(Observation(time.AddHours(4), 53, -15, 52.8, -14.8));
                 SunEphemerisCalibration.SetDelta(60);
                 double fixLat, fixLon;
-                Assert.True(calculator.CalculateFix(0, 0, 4, out fixLat, out fixLon));
+                Assert.True(calculator.CalculateFix(4, out fixLat, out fixLon));
                 Assert.True(RunningFixCalculator.DistanceNm(53, -15, fixLat, fixLon) < 0.02);
                 double hc, az;
                 RunningFixCalculator.RecomputeHcAz(calculator.Observation1, 53, -15, out hc, out az);

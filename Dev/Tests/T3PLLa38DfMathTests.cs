@@ -483,13 +483,13 @@ namespace UBOAT.Mods.RadioNavigation.Tests
 
         private static string ResolveModRoot()
         {
-            for (DirectoryInfo dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
+            for (DirectoryInfo dir = new DirectoryInfo(TestPaths.SearchStart); dir != null; dir = dir.Parent)
             {
                 if (File.Exists(Path.Combine(dir.FullName, "Manifest.json"))
                     && Directory.Exists(Path.Combine(dir.FullName, "T3PLLa38")))
                     return dir.FullName;
             }
-            throw new InvalidOperationException("Unable to locate mod root from " + AppContext.BaseDirectory);
+            throw new InvalidOperationException("Unable to locate mod root from " + TestPaths.SearchStart);
         }
 
         [Fact]

@@ -74,5 +74,22 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             UnityEngine.Object destroyedNull = null;
             Assert.True(destroyedNull.IsNull());
         }
+
+        [Fact]
+        public void OrNull_TurnsADestroyedObjectIntoRealNull()
+        {
+            var live = new UnityEngine.Object();
+            Assert.Same(live, live.OrNull());
+            int calls = 0;
+            UnityEngine.Object Get() { calls++; return live; }
+            Assert.NotNull(Get().OrNull() ?? null);
+
+            live.DestroySelf();
+            Assert.Null(live.OrNull());                       // '?.' now stops here
+            var fallback = new UnityEngine.Object();
+            Assert.Same(fallback, live.OrNull() ?? fallback); // '??' now falls back
+            Assert.Null(((UnityEngine.Object)null).OrNull());
+            Assert.Equal(1, calls);                           // evaluated once
+        }
     }
 }

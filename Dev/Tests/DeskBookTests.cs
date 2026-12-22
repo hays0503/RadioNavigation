@@ -8,7 +8,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
     {
         private static string FindBooksRoot()
         {
-            string dir = AppContext.BaseDirectory;
+            string dir = TestPaths.SearchStart;
             for (int i = 0; i < 8 && !string.IsNullOrEmpty(dir); i++)
             {
                 string cand = Path.Combine(dir, "Books");
@@ -17,6 +17,26 @@ namespace UBOAT.Mods.RadioNavigation.Tests
                 dir = Path.GetDirectoryName(dir);
             }
             return null;
+        }
+
+        [Fact]
+        public void MetadataParser_LiteralsAndOddNumbersDoNotDropOrThrow()
+        {
+            // true/false/null before the counts used to end the object early
+            // (every later key lost); a text value in a number field threw.
+            const string json = "{\"bookId\":\"x\",\"draft\":true,\"cover\":null,\"archived\":false," +
+                "\"pageCount\":\"12\",\"spreadCount\":6,\"tocPageIndex\":\"n/a\"," +
+                "\"tocEntries\":[{\"label\":\"A\",\"targetSpread\":2,\"uMin\":\"0.25\",\"vMin\":true}]}";
+            BookMetadata meta = BookMetadataParser.Parse(json);
+            Assert.NotNull(meta);
+            Assert.Equal("x", meta.BookId);
+            Assert.Equal(12, meta.PageCount);
+            Assert.Equal(6, meta.SpreadCount);
+            Assert.Equal(-1, meta.TocPageIndex);
+            Assert.Single(meta.TocEntries);
+            Assert.Equal(2, meta.TocEntries[0].TargetSpread);
+            Assert.Equal(0.25f, meta.TocEntries[0].UMin);
+            Assert.Equal(0f, meta.TocEntries[0].VMin);
         }
 
         [Fact]

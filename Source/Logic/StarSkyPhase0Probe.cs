@@ -26,9 +26,10 @@ namespace UBOAT.Mods.RadioNavigation
 
         public static void EnsureRunning()
         {
-            if (FindObjectOfType<StarSkyPhase0Probe>() != null)
-                return;
+            // Cheap flag first: the scene search is only for an enabled probe.
             if (PlayerPrefs.GetInt(EnableKey, 0) != 1)
+                return;
+            if (FindObjectOfType<StarSkyPhase0Probe>() != null)
                 return;
             var go = new GameObject("StarSkyPhase0Probe");
             go.AddComponent<StarSkyPhase0Probe>();

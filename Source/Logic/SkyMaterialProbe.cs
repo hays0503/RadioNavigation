@@ -23,6 +23,8 @@ namespace UBOAT.Mods.RadioNavigation
     public sealed class SkyMaterialProbe : MonoBehaviour
     {
         private const string LogPrefix = "[RadioNav][SkyProbe] ";
+        // Diagnostic only: OFF by default, enable with PlayerPrefs RadioNav.SkyMaterialProbe=1.
+        private const string EnableKey = "RadioNav.SkyMaterialProbe";
         private const int MaxMaterialLines = 16;
         private const int MaxNamedObjectLines = 4;
         private const int MaxTotalLines = 40;
@@ -42,11 +44,12 @@ namespace UBOAT.Mods.RadioNavigation
             logged = false;
         }
 
-        /// <summary>Creates the probe component once per session, if not
-        /// already logged and not already present.</summary>
+        /// <summary>Creates the probe component once per session when enabled
+        /// (PlayerPrefs RadioNav.SkyMaterialProbe=1), if not already logged and
+        /// not already present.</summary>
         public static void EnsureRunning()
         {
-            if (logged)
+            if (logged || PlayerPrefs.GetInt(EnableKey, 0) != 1)
                 return;
             if (FindObjectOfType<SkyMaterialProbe>() != null)
                 return;

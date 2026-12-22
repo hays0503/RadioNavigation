@@ -199,7 +199,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
 
         private static string FindDataDirectory()
         {
-            var directory = new System.IO.DirectoryInfo(System.AppContext.BaseDirectory);
+            var directory = new System.IO.DirectoryInfo(TestPaths.SearchStart);
             while (directory != null
                 && !System.IO.Directory.Exists(
                     System.IO.Path.Combine(directory.FullName, "Source", "Data")))

@@ -38,7 +38,7 @@ namespace UBOAT.Mods.RadioNavigation
             double alt, az, e, n, u;
             AstroMath.RaDecToEnu(ra, dec, AstroMath.LstDeg(jdUt, lonDeg), latDeg,
                 out alt, out az, out e, out n, out u);
-            double gha = (AstroMath.GmstDeg(jdUt) - ra * 180.0 / Math.PI + 360.0) % 360.0;
+            double gha = (AstroMath.GastDeg(jdUt) - ra * 180.0 / Math.PI + 360.0) % 360.0;
             return new Sample
             {
                 JdUt = jdUt, JdTt = jdTt, GhaDeg = gha,

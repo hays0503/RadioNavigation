@@ -174,7 +174,7 @@ namespace UBOAT.Mods.RadioNavigation
         private void Awake()
         {
             Instance = this;
-            string bookDirectory = System.IO.Path.Combine(Application.persistentDataPath, "Mods", "RadioNavigation");
+            string bookDirectory = ModPaths.Root;
             worksheet = new SextantWorksheet(positionProvider, text => WriteSightBook(bookDirectory, text),
                 System.IO.File.Exists(System.IO.Path.Combine(bookDirectory, SightBookFileWriter.FileName)));
             BindLopMap();

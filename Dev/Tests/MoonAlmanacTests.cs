@@ -19,7 +19,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
 
         private static string FindMoonTable()
         {
-            string dir = AppContext.BaseDirectory;
+            string dir = TestPaths.SearchStart;
             for (int i = 0; i < 8 && !string.IsNullOrEmpty(dir); i++)
             {
                 string cand = Path.Combine(dir, "Books", "nautisches-jahrbuch", "data", "moon-1939-1945.json");
@@ -85,19 +85,19 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             MoonAlmanac.TryRow(t.Date.AddHours(18), out gha18, out dec18, out hp18);
             MoonAlmanac.TryRow(t.Date.AddDays(1), out gha00, out dec00, out hp00);
             MoonAlmanac.TryRow(t.Date.AddHours(12), out gha12, out dec12, out hp12);
-            Assert.Equal(16930.5, Tenths(gha18 * 60.0) / 10.0, 1);    // 282°10.5'
-            Assert.Equal(550.4, Tenths(gha00 * 60.0) / 10.0, 1);      // 9°10.4'
+            Assert.Equal(16930.4, Tenths(gha18 * 60.0) / 10.0, 1);    // 282°10.4'
+            Assert.Equal(550.3, Tenths(gha00 * 60.0) / 10.0, 1);      // 9°10.3' (GAST)
             Assert.Equal(696.5, Tenths(dec18 * 60.0) / 10.0, 1);      // +11°36.5'
             Assert.Equal(646.2, Tenths(dec00 * 60.0) / 10.0, 1);      // +10°46.2'
             Assert.Equal(56.7, Tenths(hp12) / 10.0, 1);
 
             double hcHand, azHand;
             Reduce(gha18, gha00, dec18, dec00, 0.75, 47.0, -20.0, out hcHand, out azHand);
-            Assert.InRange(hcHand * 60.0, 44.0 * 60 + 42.35, 44.0 * 60 + 42.45);          // Hc 44°42.4'
+            Assert.InRange(hcHand * 60.0, 44.0 * 60 + 42.30, 44.0 * 60 + 42.40);          // Hc 44°42.3'
             Assert.InRange(azHand, 131.95, 132.05);
 
             double hoTopo = ShipAltitude(t, 47.15, -20.0);            // perfect sight at the true position
-            Assert.InRange(hoTopo * 60.0, 43.0 * 60 + 55.45, 43.0 * 60 + 55.55);          // Hs = Ho 43°55.5'
+            Assert.InRange(hoTopo * 60.0, 43.0 * 60 + 55.40, 43.0 * 60 + 55.50);          // Hs = Ho 43°55.4'
             double parallax = Tenths(hp12) / 10.0 * Math.Cos(hoTopo * D2R);
             double intercept = hoTopo * 60.0 + parallax - hcHand * 60.0;
             Assert.InRange(intercept, -6.2, -6.0);                     // a = −6.1 NM away

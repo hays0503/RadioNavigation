@@ -229,7 +229,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         public void ShippedAtlasBuildsUniversalCoastalTidalMaskOutsideNamedBasins()
         {
             string atlasDir = null;
-            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            var dir = new DirectoryInfo(TestPaths.SearchStart);
             for (int i = 0; i < 8 && dir != null; i++, dir = dir.Parent)
             {
                 string candidate = Path.Combine(dir.FullName, "Source", "Data", "CurrentAtlas");
@@ -259,7 +259,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         public void CompositeCurrentField_LandMaskSuppressesTidalAndAbyssalFlowOnLandWhileKeepingStraitsWet()
         {
             string atlasDir = null;
-            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            var dir = new DirectoryInfo(TestPaths.SearchStart);
             for (int i = 0; i < 8 && dir != null; i++, dir = dir.Parent)
             {
                 string candidate = Path.Combine(dir.FullName, "Source", "Data", "CurrentAtlas");

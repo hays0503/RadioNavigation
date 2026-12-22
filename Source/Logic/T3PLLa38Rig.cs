@@ -183,15 +183,16 @@ namespace UBOAT.Mods.RadioNavigation
             if (old != null)
             {
                 T3PLLa38Rig oldRig = old.GetComponent<T3PLLa38Rig>();
-                oldRig?.DetachAsActiveOwner();
-                oldRig?.RestoreTypeIIRadio();
-                oldRig?.RestoreStockGlass();
+                oldRig.OrNull()?.DetachAsActiveOwner();
+                oldRig.OrNull()?.RestoreTypeIIRadio();
+                oldRig.OrNull()?.RestoreStockGlass();
                 old.gameObject.SetActive(false);
                 Object.Destroy(old.gameObject);
             }
 
             GameObject go = Object.Instantiate(prefab, radioRoom, false);
             go.name = RigObjectName;
+            OcclusionExemptRenderers.Attach(go);
             go.hideFlags |= HideFlags.DontSaveInBuild;
             go.transform.localPosition = new Vector3(boxes.MountX, boxes.MountY, boxes.MountZ);
             go.transform.localRotation = Quaternion.identity;
@@ -244,7 +245,7 @@ namespace UBOAT.Mods.RadioNavigation
             {
                 PowerOn = powerOn,
                 BandIndex = bandIndex,
-                DialBlenderDeg = dialBlenderDeg,
+                DialBlenderDeg = dialBlenderDeg * T3PLLa38ControlMath.SavedDialRatio,
                 VolumeDeg = volumeDeg,
                 FeedbackDeg = feedbackDeg,
                 HeaterBattery01 = heaterBattery01,
@@ -272,7 +273,8 @@ namespace UBOAT.Mods.RadioNavigation
         {
             powerOn = state.PowerOn;
             bandIndex = state.BandIndex;
-            dialBlenderDeg = state.DialBlenderDeg;
+            dialBlenderDeg = T3PLLa38ControlMath.Clamp(state.DialBlenderDeg / T3PLLa38ControlMath.SavedDialRatio,
+                -T3PLLa38ControlMath.DialHalfSpanDeg, T3PLLa38ControlMath.DialHalfSpanDeg);
             volumeDeg = state.VolumeDeg;
             feedbackDeg = state.FeedbackDeg;
             heaterBattery01 = state.HeaterBattery01;
@@ -597,7 +599,8 @@ namespace UBOAT.Mods.RadioNavigation
             }
             if (kind == T3ControlKind.BandSelector)
             {
-                SetBandFrom3D((bandIndex + (stepDir >= 0 ? 1 : -1) + 5) % 5);
+                int bands = DialConfig.Bands.Length;
+                SetBandFrom3D((bandIndex + (stepDir >= 0 ? 1 : -1) + bands) % bands);
                 return true;
             }
             if (kind == T3ControlKind.BattRohrenSwitch)

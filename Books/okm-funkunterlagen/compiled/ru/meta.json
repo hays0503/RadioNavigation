@@ -1,0 +1,57 @@
+{
+  "bookId": "okm-funkunterlagen",
+  "language": "ru",
+  "title": "Радиодокументы подводных лодок",
+  "pageWidth": 1024,
+  "pageHeight": 1448,
+  "pageCount": 8,
+  "spreadCount": 4,
+  "tocPageIndex": 2,
+  "tocEntries": [
+    {
+      "chapterId": "freq",
+      "label": "Станции и частоты",
+      "targetSpread": 1,
+      "uMin": 0.082,
+      "vMin": 0.7831,
+      "uMax": 0.918,
+      "vMax": 0.8273
+    },
+    {
+      "chapterId": "orders",
+      "label": "Циркуляры и поправки",
+      "targetSpread": 2,
+      "uMin": 0.082,
+      "vMin": 0.7265,
+      "uMax": 0.918,
+      "vMax": 0.7707
+    },
+    {
+      "chapterId": "wire",
+      "label": "Как принять радиограмму",
+      "targetSpread": 2,
+      "uMin": 0.082,
+      "vMin": 0.6699,
+      "uMax": 0.918,
+      "vMax": 0.7141
+    },
+    {
+      "chapterId": "archive",
+      "label": "Расшифровка и журнал",
+      "targetSpread": 3,
+      "uMin": 0.082,
+      "vMin": 0.6133,
+      "uMax": 0.918,
+      "vMax": 0.6575
+    },
+    {
+      "chapterId": "sources",
+      "label": "Источники и примечания",
+      "targetSpread": 3,
+      "uMin": 0.082,
+      "vMin": 0.5566,
+      "uMax": 0.918,
+      "vMax": 0.6008
+    }
+  ]
+}

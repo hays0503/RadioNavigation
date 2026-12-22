@@ -170,15 +170,9 @@ namespace UBOAT.Mods.RadioNavigation
             var saves = DWS.Common.InjectionFramework.ScriptableObjectSingleton.LoadSingleton<UBOAT.Game.Core.Serialization.SavesManager>();
             if (!saves)
                 return;
-            var field = typeof(UBOAT.Game.Core.Serialization.SavesManager).GetField("LoadingInitialization",
-                BindingFlags.Instance | BindingFlags.NonPublic);
-            if (field != null)
-            {
-                var handlers = field.GetValue(saves) as Delegate;
-                field.SetValue(saves, SceneEventHandlerPurge.RemoveAll(handlers,
-                    typeof(CurrentRouteRuntime).FullName, nameof(OnLoading)));
-            }
-            saves.LoadingInitialization += OnLoading;
+            SaveHooks.Attach(saves, "CurrentRouteRuntime",
+                loadingInitialization: OnLoading,
+                legacyOwner: typeof(CurrentRouteRuntime));
             loadingListenerRegistered = true;
         }
 

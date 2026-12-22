@@ -81,7 +81,7 @@ namespace UBOAT.Mods.RadioNavigation
         {
             if (kind == T3ControlKind.PowerSwitch)
                 return (powerOn ? "EIN" : "AUS") + FormatOutageSuffix(language);
-            if (kind == T3ControlKind.BandSelector) return T3PLLa38ControlMath.BandRoman[T3PLLa38ControlMath.ClampInt(bandIndex, 0, 4)];
+            if (kind == T3ControlKind.BandSelector) return T3PLLa38ControlMath.BandRoman[T3PLLa38ControlMath.ClampInt(bandIndex, 0, DialConfig.Bands.Length - 1)];
             if (kind == T3ControlKind.BattRohrenSwitch)
                 return FormatBattTestValue(language);
             if (kind == T3ControlKind.RundEmpfang) return rundEmpfangOn ? "Rundempfang" : "Peilen";

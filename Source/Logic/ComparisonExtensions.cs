@@ -19,6 +19,15 @@ namespace UBOAT.Mods.RadioNavigation
 
         public static bool IsNotNull(this object obj) => !IsNull(obj);
 
+        // For '?.' and '??' on Unity objects (analyzer rule RN0011): the C#
+        // null operators test the raw reference and let a destroyed object
+        // through. obj.OrNull()?.Call() / obj.OrNull() ?? fallback turn a
+        // destroyed object into real null first, evaluating obj once.
+        public static T OrNull<T>(this T obj) where T : UnityEngine.Object
+        {
+            return obj == null ? null : obj;
+        }
+
         public static bool IsZero(this int value) => value == 0;
         public static bool IsNotZero(this int value) => value != 0;
         public static bool IsPositive(this int value) => value > 0;

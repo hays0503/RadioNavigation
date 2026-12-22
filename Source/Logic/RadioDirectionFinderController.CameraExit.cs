@@ -39,14 +39,17 @@ namespace UBOAT.Mods.RadioNavigation
             notepadActionBar.Hide();
             if (deskNotepad.IsNotNull())
                 deskNotepad.ResetToDeskImmediate();
-            if (deskBook.IsNotNull())
-                deskBook.ResetToDeskImmediate();
-            receiverRig?.SetCollidersEnabled(false);
+            if (navigationDeskBook.IsNotNull())
+                navigationDeskBook.ResetToDeskImmediate();
+            if (okmDeskBook.IsNotNull())
+                okmDeskBook.ResetToDeskImmediate();
+            receiverRig.OrNull()?.SetCollidersEnabled(false);
 
             RestoreSharedCameraAndUiOnExit(controller, fromTeardown);
 
-            if (cameraAnchor != null)
-                cameraAnchor.localRotation = baseLocalRotation;
+            // Keep the last valid eye position until the external camera has finished detaching.
+            nextViewEnigma = false;
+            enigmaView = false;
         }
 
         private void RestoreSharedCameraAndUiOnExit(GenericCameraController controller, bool fromTeardown)
@@ -487,7 +490,7 @@ namespace UBOAT.Mods.RadioNavigation
             crewVisibility.Prune(activeOperator, ch => IsCrewObstructing(ch, camPos, radioRoom, true));
 
             PlayerCrew crew = GetService<PlayerCrew>();
-            PlayableCharacter[] chars = crew?.Characters;
+            PlayableCharacter[] chars = crew.OrNull()?.Characters;
             if (!crew.IsNotNull() || chars == null)
                 return;
 

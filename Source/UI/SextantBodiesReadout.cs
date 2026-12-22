@@ -148,6 +148,7 @@ namespace UBOAT.Mods.RadioNavigation
 
             AppendSun(rows, status, candidates, utc, lon, lat, eyeHeightM, pipAzDeg, pipAltDeg, canSight, sun, ru);
             AppendMoon(rows, status, candidates, moonJd, moonLst, lat, pipAzDeg, pipAltDeg, canSight, ru);
+            AppendPlanets(rows, candidates, utc, lat, lon, lstDeg, pipAzDeg, pipAltDeg, canSight, ru);
             AppendStars(rows, candidates, jd, lstDeg, lat, pipAzDeg, pipAltDeg, canSight);
             AppendForecast(status, utc, lat, lon, lang);
             if (canSight)
@@ -483,6 +484,41 @@ namespace UBOAT.Mods.RadioNavigation
         /// rows are exactly the recommendation pool (P5: no "recommended but
         /// invisible" body).
         /// </summary>
+        /// <summary>Navigational planets above the shared altitude floor, at
+        /// the same topocentric almanac place the sextant identifies and
+        /// reduces (CelestialEphemeris). No magnitude column: it varies.</summary>
+        private static void AppendPlanets(List<KeyValuePair<string, string>> rows,
+            List<BodyRecommendation.Candidate> candidates, DateTime utc,
+            float lat, float lon, double lstDeg, double pipAzDeg, double pipAltDeg,
+            bool withArrows, bool ru)
+        {
+            for (int planetId = 0; planetId < CelestialBody.PlanetCount; planetId++)
+            {
+                CelestialBody planet = CelestialBody.Planet(planetId);
+                if (!CelestialEphemeris.ComputeForObserver(planet, utc, lat, lon,
+                        out double raRad, out double decRad))
+                    continue;
+                AstroMath.RaDecToEnu(raRad, decRad, lstDeg, lat,
+                    out double altRad, out double azRad, out _, out _, out _);
+                float alt = (float)(altRad * Mathf.Rad2Deg);
+                if (alt < BodyRecommendation.MinAltitudeDeg)
+                    continue;
+                float az = (float)(azRad * Mathf.Rad2Deg);
+                string name = ru ? planet.Name : planet.AsciiName;
+                rows.Add(new KeyValuePair<string, string>(name,
+                    withArrows
+                        ? BodyRowFormatter.FormatRow(name, string.Empty, alt, az,
+                            BodyRowFormatter.Wrap180(az - pipAzDeg), alt - pipAltDeg)
+                        : BodyRowFormatter.FormatRow(name, string.Empty, alt, az)));
+                candidates.Add(new BodyRecommendation.Candidate
+                {
+                    Name = name,
+                    AltDeg = alt,
+                    AzDeg = az
+                });
+            }
+        }
+
         private static void AppendStars(List<KeyValuePair<string, string>> rows,
             List<BodyRecommendation.Candidate> candidates,
             double jd, double lstDeg, float lat, double pipAzDeg, double pipAltDeg,

@@ -1,4 +1,4 @@
-using DWS.Common.InjectionFramework;
+﻿using DWS.Common.InjectionFramework;
 using UBOAT.Game.Core.Input;
 using UBOAT.Game.UI;
 using UnityEngine;
@@ -62,6 +62,12 @@ namespace UBOAT.Mods.RadioNavigation
             // Sample even while the native bridge is unresolved; otherwise a
             // held F7 could look like a fresh fallback press when it resolves.
             bool f7Pressed = f7Edge.Advance(Input.GetKey(KeyCode.F7));
+            // Cede unmodified F7 only while seated at the Enigma desk, the one
+            // place the Enigma mod takes it for its key sheet. Shift+F7 still
+            // opens the chronometer there.
+            if (f7Pressed && RadioDirectionFinderController.IsPlayerAtEnigma
+                && !Input.GetKey(KeyCode.LeftShift) && !Input.GetKey(KeyCode.RightShift))
+                f7Pressed = false;
 
             if (dragProtocol != null && dragProtocol.LocalDragActive)
                 CancelNativeDrag();

@@ -114,7 +114,7 @@ namespace UBOAT.Mods.RadioNavigation
             isPointerOverBook = false;
             isPointerOverNotepad = false;
             hoveredLamp = null;
-            if (controller.IsFullInterfaceVisible || receiverRig == null)
+            if (controller.IsFullInterfaceVisible || (receiverRig == null && !IsBookFocused()))
             {
                 hoveredKind = T3ControlKind.None;
                 activeDragKind = T3ControlKind.None;
@@ -230,15 +230,16 @@ namespace UBOAT.Mods.RadioNavigation
 
             hoveredKind = T3ControlKind.None;
             SetCursorDefaultSafe(cursorManager);
-            if (Input.GetMouseButtonDown(0))
+            if (Input.GetMouseButtonDown(0) && !deskBook.IsOpeningToReader)
                 deskBook.RequestClose();
             return true;
         }
 
         private void HandleNearestDeskOrControlHit(Ray ray, CursorManager cursorManager)
         {
-            float bookDist = float.MaxValue;
-            bool hitBook = deskBook.IsNotNull() && deskBook.TryRaycastDistance(ray, out bookDist);
+            float bookDist;
+            DeskBookRig candidateBook = PickClosestDeskBook(ray, out bookDist);
+            bool hitBook = candidateBook != null;
 
             string padTip = null;
             float padDist = float.MaxValue;
@@ -254,7 +255,7 @@ namespace UBOAT.Mods.RadioNavigation
             if (TryApplyLampHit(ray, nearestOther, cursorManager))
                 return;
 
-            if (hitBook && bookDist <= padDist && bookDist <= ctrlDist && TryApplyDeskBookHit(ray, cursorManager))
+            if (hitBook && bookDist <= padDist && bookDist <= ctrlDist && TryApplyDeskBookHit(candidateBook, ray, cursorManager))
                 return;
 
             if (hitPad && padDist <= ctrlDist)
@@ -277,7 +278,7 @@ namespace UBOAT.Mods.RadioNavigation
         {
             DeskLampRig tapped = lampTap.Step(hoveredLamp, Input.GetMouseButtonDown(1), Input.GetMouseButtonUp(1), Time.unscaledTime);
             // Only flips a bool, so a lamp destroyed mid-press is harmless here.
-            tapped?.ToggleStowed();
+            tapped.OrNull()?.ToggleStowed();
         }
 
         /// <summary>Wall lamp nearer than any desk item or control: LMB switches it.</summary>
@@ -298,11 +299,59 @@ namespace UBOAT.Mods.RadioNavigation
             return true;
         }
 
-        private bool TryApplyDeskBookHit(Ray ray, CursorManager cursorManager)
+        private DeskBookRig PickClosestDeskBook(Ray ray, out float distance)
         {
+            distance = float.MaxValue;
+            DeskBookRig closest = null;
+            float candidateDistance;
+            if (navigationDeskBook.IsNotNull() && navigationDeskBook.TryRaycastDistance(ray, out candidateDistance))
+            {
+                closest = navigationDeskBook;
+                distance = candidateDistance;
+            }
+            if (okmDeskBook.IsNotNull() && okmDeskBook.TryRaycastDistance(ray, out candidateDistance) && candidateDistance < distance)
+            {
+                closest = okmDeskBook;
+                distance = candidateDistance;
+            }
+            return closest;
+        }
+
+        // The receiver end of a Type II desk is out of reach from the cipher stool.
+        public bool OpenEnigmaBook(bool receiver)
+        {
+            if (!enigmaView || !isSeated || IsBookFocused()) return false;
+            var target = receiver ? navigationDeskBook : okmDeskBook;
+            if (!target.IsNotNull() || !target.PickUpAndOpen()) return false;
+            deskBook = target;
+            deskBook.AdjustReadingZoom(-.2f);
+            return true;
+        }
+
+        // Called only after the cipher desk has ruled out a hit on the machine or its paperwork.
+        public string PointEnigmaBook(Ray ray, bool click)
+        {
+            if (!enigmaView || !isSeated || IsBookFocused()) return null;
+            DeskBookRig target = PickClosestDeskBook(ray, out _);
+            if (target == null || !target.TryHover(ray, out string tip)) return null;
+            if (click && target.TryClick(ray))
+            {
+                deskBook = target;
+                // Fit the bottom of the spread within the cipher seat's narrower view.
+                deskBook.AdjustReadingZoom(-.2f);
+            }
+            return tip;
+        }
+
+        private bool TryApplyDeskBookHit(DeskBookRig target, Ray ray, CursorManager cursorManager)
+        {
+            if (target == null) return false;
+            if (deskBook != target && deskBook.IsNotNull())
+                deskBook.ClearHoverHighlight();
             string bookTip;
-            if (!deskBook.TryHover(ray, out bookTip))
+            if (!target.TryHover(ray, out bookTip))
                 return false;
+            deskBook = target;
 
             isPointerOverBook = true;
             hoveredKind = T3ControlKind.None;
@@ -457,7 +506,7 @@ namespace UBOAT.Mods.RadioNavigation
         private string ResolveAudibleBeaconName(out BeaconStationRole stationRole)
         {
             stationRole = BeaconStationRole.DirectionalSonne;
-            if (receiverRig?.PowerOn != true)
+            if (receiverRig.OrNull()?.PowerOn != true)
                 return null;
             SonneController sonne = SonneController.Instance;
             if (sonne == null)
@@ -511,14 +560,14 @@ namespace UBOAT.Mods.RadioNavigation
         private UnityEngine.Camera ResolvePrimaryCamera(GenericCameraController controller)
         {
             GameMainCamera mainCam = controller != null ? controller.MainCamera : GameMainCamera.Instance;
-            return mainCam?.Camera ?? UnityEngine.Camera.main;
+            return (mainCam.OrNull()?.Camera).OrNull() ?? UnityEngine.Camera.main;
         }
 
         private UnityEngine.Camera ResolveRaycastCamera(GenericCameraController controller)
         {
             GameMainCamera mainCam = controller != null ? controller.MainCamera : GameMainCamera.Instance;
             UnityEngine.Camera fallbackCam = cachedMainCamera != null ? cachedMainCamera : UnityEngine.Camera.main;
-            return mainCam?.InteriorCamera?.Camera ?? fallbackCam;
+            return (mainCam.OrNull()?.InteriorCamera.OrNull()?.Camera).OrNull() ?? fallbackCam;
         }
 
         private bool TryPickControlHit(Ray ray, out T3ControlKind kind, out float bestDist)
@@ -669,7 +718,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         private void HideTooltip()
         {
-            if (tooltipCanvas?.enabled == true)
+            if (tooltipCanvas.OrNull()?.enabled == true)
                 tooltipCanvas.enabled = false;
         }
 
@@ -722,11 +771,9 @@ namespace UBOAT.Mods.RadioNavigation
                 return false;
 
             GameInput gameInput = GetService<GameInput>();
-            if (gameInput != null)
-            {
-                if (gameInput.HasActiveBlockades())
-                    return false;
-            }
+            if (gameInput != null && gameInput.HasActiveBlockades() &&
+                !IsOnlyEnigmaKeyboardCapture(controller, gameInput))
+                return false;
 
             CursorManager cursorManager = GetService<CursorManager>();
             if (cursorManager != null)
@@ -738,6 +785,26 @@ namespace UBOAT.Mods.RadioNavigation
             return true;
         }
 
+
+        private static bool IsOnlyEnigmaKeyboardCapture(GenericCameraController controller, GameInput gameInput)
+        {
+            if (!IsPlayerAtEnigma || !seatedInstance.IsStillOurExternalController(controller))
+                return false;
+
+            object owner = EnigmaBridge.GetDeskCameraBlockadeOwner();
+            if (owner == null || gameInput.HasActiveBlockadesExcept(owner))
+                return false;
+
+            // HasActiveBlockadesExcept checks owners, not text focus.
+            var events = UnityEngine.EventSystems.EventSystem.current;
+            var selected = events != null ? events.currentSelectedGameObject : null;
+            if (selected == null)
+                return true;
+
+            var tmp = selected.GetComponent<TMPro.TMP_InputField>();
+            var legacy = selected.GetComponent<UnityEngine.UI.InputField>();
+            return (tmp == null || !tmp.isFocused) && (legacy == null || !legacy.isFocused);
+        }
         private static T GetService<T>() where T : class
         {
             InjectionFramework framework = InjectionFramework.Instance;

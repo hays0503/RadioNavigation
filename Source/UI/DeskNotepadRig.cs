@@ -17,10 +17,10 @@ namespace UBOAT.Mods.RadioNavigation
     /// </summary>
     internal sealed class DeskNotepadRig : MonoBehaviour
     {
-        internal const string NotepadObjectName = "RadioNav_MorseNotepad";
+        internal const string NotepadObjectName = EnigmaBridge.NotepadObjectName;
         private const int InteriorLayer = 23;
         private const float MinAudibleGain = 0.015f;
-        private const float MinTubeAudioGain = 0.05f;
+        internal const float MinTubeAudioGain = 0.05f;
         private const float DefaultReadingDistanceM = 0.255f;
         private const float MinReadingDistanceM = 0.18f;
         private const float MaxReadingDistanceM = 0.36f;
@@ -29,6 +29,156 @@ namespace UBOAT.Mods.RadioNavigation
         private readonly MorseNotepadState state = new MorseNotepadState();
         private readonly NotepadHandPoseState handPose = new NotepadHandPoseState();
         private readonly CwPatternSymbolTracker cwTracker = new CwPatternSymbolTracker();
+        // Radiogram reception for the Enigma mod. The three public methods below
+        // are its contract (Enigma calls them by reflection, see EnigmaBridge).
+        private readonly TelegramReception telegram = new TelegramReception();
+        private Action<char> inkMark;
+        private Action<NotepadStopReason> notifyStop;
+
+        public bool WritingManualEnigma => telegram.ManualCopy && state.IsRecording;
+        public bool ManualAudioUnavailable => telegram.AudioUnavailable;
+        public bool ManualTone => WritingManualEnigma && telegram.Tone;
+        public bool RetryManualEnigma => telegram.NeedsRetry && !WritingManualEnigma;
+        public string ManualHeardMarks => WritingManualEnigma ? telegram.HeardMarks : null;
+
+        /// <summary>Screen-space action bar drawn for this pad by the seated controller.</summary>
+        internal DeskNotepadActionBar ActionBar;
+
+        /// <summary>The screen point is on one of the pad's action-bar buttons. The Enigma Morse key
+        /// uses it so a click on «Записать»/«На стол» never also keys a dot on the sheet.</summary>
+        public bool PointerOnActionBar(Vector2 screenPoint) => ActionBar != null && ActionBar.IsPointerOverButtons(screenPoint);
+
+        public bool OfferManualEnigmaRadioTraffic(string id, byte[] pattern, bool training)
+        {
+            return telegram.Offer(receiverRig, audioSource, id, pattern, training, true);
+        }
+
+        /// <summary>Puts the Enigma traffic on a channel. Returns where the receiver finds it, {band,
+        /// degree of the Grad circle under the pointer}, or null when no band has the frequency.</summary>
+        public string[] SetManualEnigmaWave(float kHz)
+        {
+            if (!telegram.SetWave(kHz)) return null;
+            int band = DialConfig.BandOf(kHz);
+            return new[]
+            {
+                DialConfig.Bands[band].Id,
+                T3PLLa38ControlMath.PointerGrad(DialConfig.FrequencyToAngle(kHz, band)).ToString("F0", System.Globalization.CultureInfo.InvariantCulture)
+            };
+        }
+
+        private NotepadPage workingSheet;
+        private int sheetNumber, sheetCount;
+        private NotepadPage DisplayPage => workingSheet ?? state.CurrentPage;
+        public bool RecordingOtherTraffic => state.IsRecording && !telegram.ManualCopy;
+
+        // This is a view of operator input. Keep the underlying page and every REC
+        // buffer intact until the complete message has been checked.
+        public void PreviewManualEnigmaMarks(string date, Func<int, string> writtenGroup, int group, int total, int pen)
+        {
+            if (!IsFocusedInHands || state.IsAnimating || RecordingOtherTraffic) return;
+            workingSheet = NotepadPage.Draft(date + " " + DialConfig.FormatFrequency(telegram.WaveKHz, telegram.WaveBand), writtenGroup, group, total, pen);
+            sheetNumber = 1 + group / NotepadPage.MaxLinesPerPage;
+            sheetCount = 1 + (total - 1) / NotepadPage.MaxLinesPerPage;
+            draftGroup = group;
+            draftGroups = total;
+            pencilWritePulse = 1f;
+            lastRenderedVersion = -1;
+        }
+
+        // While Enigma asks for them every frame, the page buttons work on its draft instead:
+        // '<' and '>' go to the previous and next group, '\b' erases. '\0' when nothing was pressed.
+        private int draftGroup, draftGroups, draftPolledFrame = -2;
+        private char draftCommand;
+        internal bool EditsManualDraft => workingSheet != null && Time.frameCount - draftPolledFrame <= 1;
+
+        public char TakeManualEnigmaCommand()
+        {
+            char command = EditsManualDraft ? draftCommand : '\0';
+            draftCommand = '\0';
+            draftPolledFrame = Time.frameCount;
+            return command;
+        }
+
+        internal bool CanCommandDraft(char command) => EditsManualDraft &&
+            (command == '<' ? draftGroup > 0 : command != '>' || draftGroup + 1 < draftGroups);
+
+        internal void CommandDraft(char command) { draftCommand = command; }
+
+        private void CloseWorkingSheet()
+        {
+            if (workingSheet == null) return;
+            workingSheet = null;
+            lastRenderedVersion = -1;
+        }
+
+        // Commit only the dots and dashes the operator has actually written and checked.
+        // Keep existing pad pages intact, including an unrelated beacon recording.
+        public bool FileManualEnigmaMarks(string marks, string date)
+        {
+            CloseWorkingSheet();
+            if (!WriteCheckedMarks(state, marks, date, telegram.WaveKHz, telegram.WaveBand)) return false;
+            if (state.IsAnimating) PrepareAnimSheetTexture();
+            pencilWritePulse = 1f;
+            RefreshTexturesIfDirty();
+            return true;
+        }
+
+        private static bool ValidMarkLine(string line)
+        {
+            if (line.Length == 0 || line.Length > NotepadPage.MaxColsPerLine) return false;
+            foreach (char c in line) if (c != '.' && c != '-' && c != ' ') return false;
+            return true;
+        }
+
+        internal static bool WriteCheckedMarks(MorseNotepadState pad, string marks, string date, float kHz, int band)
+        {
+            if (pad.IsAnimating || pad.IsRecording || string.IsNullOrEmpty(marks)) return false;
+            var lines = marks.Split('/');
+            for (int i = 0; i < lines.Length; ++i)
+            {
+                lines[i] = lines[i].Trim();
+                if (!ValidMarkLine(lines[i])) return false;
+            }
+            const int rows = NotepadPage.MaxLinesPerPage;
+            int additional = (lines.Length + rows - 1) / rows - (pad.CurrentPage.HasRecordedContent ? 0 : 1);
+            if (pad.PageCount + additional > MorseNotepadState.MaxPages) return false;
+            string header = date + " " + DialConfig.FormatFrequency(kHz, band) + " QTC";
+            if (header == pad.CurrentPage.HeaderLine) header = "CW " + header;
+            if (!pad.StartRecording(kHz, band, header)) return false;
+            foreach (char c in string.Join("\n", lines))
+                if (!pad.AppendMorseSymbol(c)) return false;
+            return pad.StopRecording(NotepadStopReason.UserRequested);
+        }
+
+        public bool OfferEnigmaRadioTraffic(string id, byte[] pattern, bool training)
+        {
+            return telegram.Offer(receiverRig, audioSource, id, pattern, training);
+        }
+
+        public void ClearEnigmaRadioTraffic()
+        {
+            telegram.Clear();
+            // The Enigma desk dropped its radiogram (filed, switched to training, save loaded):
+            // its draft sheet must go too, or Back/Forward/Tear stay disabled while the pad is in hands.
+            CloseWorkingSheet();
+        }
+
+        public string[] ReadEnigmaRadioTraffic(string id)
+        {
+            return telegram.Read(id);
+        }
+
+        private void StepTelegramInk()
+        {
+            // Cached: this runs every frame while a radiogram is copied.
+            if (inkMark == null)
+                inkMark = AppendRecordedSymbol;
+            if (notifyStop == null)
+                notifyStop = reason => NotifyFeedback(reason);
+            if (telegram.StepInk(state, inkMark, notifyStop))
+                RefreshTexturesIfDirty();
+        }
+
         private readonly NotepadSonneCallsignTracker sonneCallsignTracker = new NotepadSonneCallsignTracker();
         private readonly List<char> tempCwSymbols = new List<char>(16);
         private int lastSyncedCwDecodedVersion = -1;
@@ -81,11 +231,11 @@ namespace UBOAT.Mods.RadioNavigation
         internal bool IsAnimating { get { return state.IsAnimating; } }
         internal bool IsReadingOrTransitioning { get { return handPose.IsReadingOrTransitioning; } }
         internal bool IsFocusedInHands { get { return handPose.IsFocusedInHands; } }
-        internal bool CanFlipForward { get { return state.CanFlipForward; } }
-        internal bool CanFlipBackward { get { return state.CanFlipBackward; } }
-        internal bool CanTearCurrent { get { return state.CanTearCurrent; } }
-        internal int CurrentPageOneBased { get { return state.CurrentPageIndex + 1; } }
-        internal int PageCount { get { return state.PageCount; } }
+        internal bool CanFlipForward => workingSheet == null && state.CanFlipForward;
+        internal bool CanFlipBackward => workingSheet == null && state.CanFlipBackward;
+        internal bool CanTearCurrent => workingSheet == null && state.CanTearCurrent;
+        internal int CurrentPageOneBased => workingSheet == null ? state.CurrentPageIndex + 1 : sheetNumber;
+        internal int PageCount => workingSheet == null ? state.PageCount : sheetCount;
 
         internal static DeskNotepadRig InstallOnRadioDesk(
             Transform radioRoom,
@@ -101,6 +251,10 @@ namespace UBOAT.Mods.RadioNavigation
             Vector3 wallDir = new Vector3(0f, 0f, t3FrontSignZ < 0f ? 1f : -1f);
             Vector3 deskRight = Vector3.Cross(Vector3.up, wallDir).normalized;
 
+            string interior = radioRoom.gameObject.scene.name;
+            bool typeVII = radioRoom.name == "Radio Room" && radioRoom.Find("Desk (2)") != null &&
+                (interior == "Type VIIB Interior" || interior == "Type VIIC Interior" || interior == "Type VIIC41 Interior");
+
             Vector3 anchor;
             float deskY;
             if (t3Boxes.HasDeskPosition)
@@ -113,6 +267,8 @@ namespace UBOAT.Mods.RadioNavigation
                 anchor = new Vector3(t3Boxes.MountX, t3Boxes.MinY - 0.14f, t3Boxes.MountZ);
                 deskY = anchor.y;
             }
+
+            if (typeVII) deskY = .6728f; // Measured top of the Type VII desk main plane.
 
             // Replace the vanilla grey grid pad ("Paper 1 (1)") in front of the radio operator;
             // fall back to a centered desk position on boats without that prop (e.g. Type II).
@@ -134,6 +290,7 @@ namespace UBOAT.Mods.RadioNavigation
             go.hideFlags |= HideFlags.DontSaveInBuild;
             go.layer = InteriorLayer;
             go.transform.SetParent(radioRoom, false);
+            OcclusionExemptRenderers.Attach(go);
             go.transform.localPosition = pos;
             go.transform.localRotation = rot;
 
@@ -252,7 +409,7 @@ namespace UBOAT.Mods.RadioNavigation
 
             hitDistance = hit.distance;
             tooltip = NotepadActionBarLabels.FormatHoverTooltip(
-                langCode, state.CurrentPageIndex + 1, state.PageCount, state.IsRecording, handPose.IsFocusedInHands);
+                langCode, CurrentPageOneBased, PageCount, state.IsRecording, handPose.IsFocusedInHands);
             return true;
         }
 
@@ -290,6 +447,7 @@ namespace UBOAT.Mods.RadioNavigation
             handPanUpM = 0f;
             if (!handPose.RequestPutDown())
                 return false;
+            CloseWorkingSheet();
             PlayClip(flipClip, 0.28f);
             return true;
         }
@@ -371,6 +529,46 @@ namespace UBOAT.Mods.RadioNavigation
             transform.localRotation = Quaternion.Slerp(restLocalRot, readLocalRot, t);
         }
 
+
+        public bool ShowEnigmaNotepad(Camera cam)
+        {
+            if (cam == null) return false;
+            if (!IsReadingOrTransitioning && !RequestPickUp()) return false;
+            StepHandPose(Time.unscaledDeltaTime, cam);
+            return true;
+        }
+
+        public bool StowEnigmaNotepad(Camera cam)
+        {
+            if (IsFocusedInHands) RequestPutDown();
+            StepHandPose(Time.unscaledDeltaTime, cam);
+            return IsReadingOrTransitioning;
+        }
+
+        public int BeginEnigmaTelegram(string header)
+        {
+            if (!IsFocusedInHands) return 0;
+            int id = state.BeginTelegram(header);
+            if (id != 0)
+            {
+                if (state.IsAnimating) PrepareAnimSheetTexture();
+                RefreshTexturesIfDirty();
+            }
+            return id;
+        }
+
+        public bool WriteEnigmaTelegram(int pageId, string copy, string mark)
+        {
+            if (!IsFocusedInHands || !state.WriteTelegram(pageId, copy, mark)) return false;
+            pencilWritePulse = 1f;
+            if (Time.unscaledTime - lastPencilSoundTime > .075f)
+            {
+                lastPencilSoundTime = Time.unscaledTime;
+                PlayClip(pencilClip, .40f);
+            }
+            return true;
+        }
+
         internal void ToggleRecording()
         {
             if (state.IsAnimating)
@@ -392,9 +590,15 @@ namespace UBOAT.Mods.RadioNavigation
 
             string lang = GameLanguageResolver.GetCurrentLanguage();
             string header = BuildSessionHeader(lang);
+            if (telegram.BeginCopy())
+                header = header.Length > 18 ? header.Substring(0, 18) + " QTC" : header + " QTC";
             ResetFeeds();
             bool wasAnimating = state.IsAnimating;
-            if (state.StartRecording(receiverRig.CurrentFrequencyKHz, receiverRig.BandIndex, header, receiverRig.DialBlenderDeg))
+            if (!telegram.ManualCopy) CloseWorkingSheet();
+            bool started = telegram.ManualCopy
+                ? state.ListenForManualCopy(receiverRig.CurrentFrequencyKHz, receiverRig.BandIndex, receiverRig.DialBlenderDeg)
+                : state.StartRecording(receiverRig.CurrentFrequencyKHz, receiverRig.BandIndex, header, receiverRig.DialBlenderDeg);
+            if (started)
             {
                 if (!wasAnimating && state.IsAnimating)
                 {
@@ -412,6 +616,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         internal void StopRecordingOnChairExit()
         {
+            CloseWorkingSheet();
             if (state.StopRecording(NotepadStopReason.UserRequested))
             {
                 ResetFeeds();
@@ -421,7 +626,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         internal void FlipForward()
         {
-            if (!state.RequestFlipForward())
+            if (workingSheet != null || !state.RequestFlipForward())
                 return;
             ResetFeeds();
             PrepareAnimSheetTexture();
@@ -431,7 +636,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         internal void FlipBackward()
         {
-            if (!state.RequestFlipBackward())
+            if (workingSheet != null || !state.RequestFlipBackward())
                 return;
             ResetFeeds();
             PrepareAnimSheetTexture();
@@ -441,7 +646,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         internal void TearCurrentPage()
         {
-            if (!state.RequestTearCurrentPage())
+            if (workingSheet != null || !state.RequestTearCurrentPage())
                 return;
             ResetFeeds();
             PrepareAnimSheetTexture();
@@ -466,6 +671,7 @@ namespace UBOAT.Mods.RadioNavigation
         internal void StepNotepad(float dt, string langCode)
         {
             EnsureSonneSubscribed();
+            telegram.StepAudio(dt, receiverRig, state.IsRecording);
             StepRadioAutoStopAndCwFeed(langCode);
 
             if (state.IsAnimating)
@@ -691,6 +897,12 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
             }
 
+            if (telegram.IsCopying)
+            {
+                StepTelegramInk();
+                return;
+            }
+
             SyncSonneDominanceGuard();
             StepNavalCwStationFeed();
         }
@@ -772,7 +984,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         private void OnSonneMorseElement(int stationIndex, NavigationElementType elemType, bool isCallsign, bool isDominantAudible)
         {
-            if (!state.IsRecording)
+            if (!state.IsRecording || telegram.IsCopying)
                 return;
             if (!IsEffectivelyAudible())
             {
@@ -801,7 +1013,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         private void OnSonneSequenceFinished(int stationIndex, bool isDominantAudible)
         {
-            if (!state.IsRecording)
+            if (!state.IsRecording || telegram.IsCopying)
                 return;
             if (!IsEffectivelyAudible())
             {
@@ -911,10 +1123,10 @@ namespace UBOAT.Mods.RadioNavigation
             Vector3 targetPos = pencilRestPos;
             Quaternion targetRot = pencilRestRot;
 
-            if (state.IsRecording && !state.IsAnimating)
+            if ((state.IsRecording || workingSheet != null || (pencilWritePulse > 0f && state.CurrentPage.TelegramCopy != null)) && !state.IsAnimating)
             {
                 float u, v;
-                NotepadPageRenderer.ComputeCursorUv(state.CurrentPage, out u, out v);
+                NotepadPageRenderer.ComputeCursorUv(DisplayPage, out u, out v);
                 float localX = (u - 0.5f) * NotepadMeshBuilder.SheetWidthM;
                 float localZ = (v - 0.5f) * NotepadMeshBuilder.SheetHeightM;
                 float jiggleX = Mathf.Sin(Time.unscaledTime * 42f) * 0.0022f * pencilWritePulse;
@@ -965,9 +1177,9 @@ namespace UBOAT.Mods.RadioNavigation
             {
                 renderer2D.RenderPage(
                     topSheetTex,
-                    state.CurrentPage,
-                    state.CurrentPageIndex + 1,
-                    state.PageCount,
+                    DisplayPage,
+                    CurrentPageOneBased,
+                    PageCount,
                     state.IsRecording,
                     lang);
             }
@@ -1001,7 +1213,7 @@ namespace UBOAT.Mods.RadioNavigation
 
             string freqUnit = NotepadSheetStrings.FrequencyUnit(langCode);
             string freqTag = receiverRig.IsNotNull()
-                ? receiverRig.CurrentFrequencyKHz.ToString("F1", CultureInfo.InvariantCulture) + freqUnit
+                ? DialConfig.Digits(receiverRig.CurrentFrequencyKHz, receiverRig.BandIndex) + freqUnit
                 : "---";
 
             string stationTag = ResolveDominantStationShortName();
@@ -1091,8 +1303,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static string ResolveCompiledAssetDirectory()
         {
-            string dir = Path.Combine(
-                Application.persistentDataPath, "Mods", "RadioNavigation", "Books", "morse-notepad", "compiled");
+            string dir = ModPaths.Combine("Books", "morse-notepad", "compiled");
             return Directory.Exists(dir) ? dir : null;
         }
 
@@ -1231,6 +1442,10 @@ namespace UBOAT.Mods.RadioNavigation
         {
             RestoreVanillaDeskPaper();
             UnsubscribeSonne();
+            // The telegram speaker lives on the receiver rig, which can outlive
+            // this notepad: stop and remove it with the clip, or a reinstalled
+            // pad leaves an orphan source playing and stacks another one.
+            telegram.Dispose();
             for (int i = 0; i < ownedTextures.Count; i++)
                 if (ownedTextures[i].IsNotNull()) Object.Destroy(ownedTextures[i]);
             for (int i = 0; i < ownedMaterials.Count; i++)

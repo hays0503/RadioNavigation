@@ -43,10 +43,19 @@ namespace UBOAT.Mods.RadioNavigation.Tests
                     : kind == CelestialBodyKind.Moon ? CelestialBody.Moon()
                     : CelestialBody.Star(11767, "Polaris");
                 var worksheet = new SextantWorksheet(new Position());
-                var disc = new SunDiscSighting { ObservedDiameterDeg = diameter, Limb = SunSightLimb.UpperLimb };
+                // A stray solar disc must be dropped for a point body; only the
+                // rendered horizon survives and its dip is subtracted.
+                var disc = new SunDiscSighting
+                {
+                    ObservedDiameterDeg = diameter, Limb = SunSightLimb.UpperLimb,
+                    HorizonKnown = true, EyeHeightM = 5.1, HorizonAltitudeDeg = -4.35 / 60.0
+                };
                 Assert.True(worksheet.CaptureObservation(body, 30.0, 0.25, 4, 1, disc));
                 SextantObservation sight = worksheet.Calculator.Observation1;
-                Assert.Equal(30.04, sight.HoDeg, 10);
+                Assert.Equal(30.04 - 4.35 / 60.0, sight.HoDeg, 10);
+                Assert.Equal(1, sight.PointReductionVersion);
+                Assert.Equal(4.35, sight.PointDipArcMin, 10);
+                Assert.Equal(5.1, sight.PointEyeHeightM, 10);
                 // PlayerPrefs stores a float: do not mistake its 1e-7' roundoff
                 // for a measurement-chain defect.
                 Assert.InRange(sight.IndexErrorArcMin, 2.399999, 2.400001);
@@ -83,11 +92,25 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         public void CelestialCapture_UnknownEphemerisCannotFallBackToSun(CelestialBodyKind kind, int hip)
         {
             var worksheet = new SextantWorksheet(new Position());
-            Assert.True(worksheet.CaptureObservation(CelestialBody.Star(11767, "Polaris"), 30));
+            Assert.True(worksheet.CaptureObservation(CelestialBody.Star(11767, "Polaris"), 30, 0, 1, 0, Horizon));
             string before = SextantSaveCodec.Encode(worksheet.CaptureState());
             var unknown = new CelestialBody { Kind = kind, Hip = hip, Name = "Unknown" };
-            Assert.False(worksheet.CaptureObservation(unknown, 38));
+            Assert.False(worksheet.CaptureObservation(unknown, 38, 0, 1, 0, Horizon));
             Assert.Equal(before, SextantSaveCodec.Encode(worksheet.CaptureState()));
+        }
+
+        internal static readonly SunDiscSighting Horizon = SunDiscSighting.PointHorizon(5.1, -4.35 / 60.0);
+
+        /// <summary>Fully automatic reduction: a point-body sight without a
+        /// known rendered horizon is refused rather than recorded 4' high.</summary>
+        [Fact]
+        public void PointSight_WithoutRenderedHorizon_IsRefused()
+        {
+            var worksheet = new SextantWorksheet(new Position());
+            Assert.False(worksheet.CaptureObservation(CelestialBody.Star(11767, "Polaris"), 30));
+            Assert.False(worksheet.CaptureObservation(CelestialBody.Star(11767, "Polaris"), 30, 0, 1, 0,
+                SunDiscSighting.PointHorizon(5.1, +0.01)));
+            Assert.Null(worksheet.Calculator.Observation1);
         }
 
         [Theory]

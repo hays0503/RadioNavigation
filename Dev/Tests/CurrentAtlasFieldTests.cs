@@ -218,7 +218,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         {
             // Start from the test assembly: it is built inside the repository,
             // so the lookup does not depend on the caller's working directory.
-            foreach (string start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
+            foreach (string start in new[] { TestPaths.SearchStart, Directory.GetCurrentDirectory() })
             {
                 var directory = new DirectoryInfo(start);
                 for (int i = 0; i < 8 && directory != null; i++, directory = directory.Parent)

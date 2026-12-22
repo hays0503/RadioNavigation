@@ -35,7 +35,9 @@ namespace UBOAT.Mods.RadioNavigation
         public static SightBlock Evaluate(CelestialBodyKind kind, double altDeg,
             double ownSunAltDeg, double moonIllumination)
         {
-            if (kind == CelestialBodyKind.Star)
+            // Planets are point sources sighted like stars: twilight/night
+            // horizon, same minimum altitude.
+            if (kind == CelestialBodyKind.Star || kind == CelestialBodyKind.Planet)
             {
                 if (altDeg < MinStarAltitudeDeg)
                     return SightBlock.Low;

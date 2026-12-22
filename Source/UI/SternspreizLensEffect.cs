@@ -243,7 +243,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static bool IsPlayerInsideBoat()
         {
-            return MainCamera.Instance?.IsInsideBoat == true;
+            return MainCamera.Instance.OrNull()?.IsInsideBoat == true;
         }
 
         private bool ShouldRebuild()
@@ -567,7 +567,7 @@ namespace UBOAT.Mods.RadioNavigation
             profileTexture.Apply();
         }
 
-        /// <summary>Bundle material РІвЂ вЂ™ bundle shader РІвЂ вЂ™ built-in sprite fallback,
+        /// <summary>Bundle material в†’ bundle shader в†’ built-in sprite fallback,
         /// the same ladder SextantOcularBuilder uses (F229: the ResourceManager
         /// cannot see mod assets).</summary>
         private bool EnsureMaterial()
@@ -580,7 +580,7 @@ namespace UBOAT.Mods.RadioNavigation
                 streakMaterial = new Material(fromBundle);
             else
             {
-                Shader shader = ModBootstrapper.LoadBundleAsset(ShaderAssetName) as Shader
+                Shader shader = (ModBootstrapper.LoadBundleAsset(ShaderAssetName) as Shader).OrNull()
                     ?? Shader.Find("Sprites/Default");
                 if (shader == null)
                 {
@@ -620,7 +620,7 @@ namespace UBOAT.Mods.RadioNavigation
                 interiorMaterial = new Material(bundled);
             else
             {
-                Shader shader = ModBootstrapper.LoadBundleAsset(InteriorShaderAssetName) as Shader
+                Shader shader = (ModBootstrapper.LoadBundleAsset(InteriorShaderAssetName) as Shader).OrNull()
                     ?? Shader.Find(InteriorShaderName);
                 if (shader == null)
                 {

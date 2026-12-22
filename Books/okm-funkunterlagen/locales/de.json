@@ -1,0 +1,140 @@
+{
+  "lang": "de",
+  "bookTitle": "Funkunterlagen der U-Boote",
+  "cover.top": "OKM  /  B.d.U.",
+  "cover.main": "FUNK-\nUNTERLAGEN",
+  "cover.sub": "U-BOOT-FUNKDIENST",
+  "cover.bottom": "BORDABSCHRIFT",
+  "p0.stamp": "FUNKDIENST • BORDABSCHRIFT",
+  "p0.notice_title": "Nur für den Funkraum",
+  "p0.notice_body": "Diese Sammlung gibt datierte Befehle wieder. Alte Frequenzen gelten nicht nach einem neuen Befehl. Kein zeitgenössischer Originaldruck.",
+  "p0.copy_note": "Bordausgabe • Historische Rekonstruktion",
+  "p1.doc_code": "OKM / B.d.U.",
+  "p1.edition": "Bordausgabe • Historische Rekonstruktion",
+  "p1.authority": "OBERKOMMANDO DER KRIEGSMARINE",
+  "p1.title": "Funkunterlagen der U-Boote",
+  "p1.subtitle": "Stationsverzeichnis und Funksprüche",
+  "p1.desc": "Diese Sammlung gibt datierte Befehle wieder. Alte Frequenzen gelten nicht nach einem neuen Befehl. Kein zeitgenössischer Originaldruck.",
+  "p1.footer": "Bordausgabe • Historische Rekonstruktion",
+  "hdr.manual": "OKM / B.d.U. • FUNKUNTERLAGEN",
+  "toc.heading": "Inhaltsverzeichnis",
+  "toc.hint": "Zum Abschnitt auf den Eintrag klicken.",
+  "p3.title": "Sender und Wellen",
+  "p3.n1": "21,05 kHz: B.d.U.-Versuch vom 19.–20. April 1941. Keine Dauerwelle und kein Goliath.",
+  "p3.n2": "Goliath erst ab Frühjahr 1943. 15,5 kHz ist für eine Afrika-Sendung im Funkbericht von U 511 belegt.",
+  "p3.n3": "Diana: ab 18. Februar 1944, 08 Uhr, 16,55 kHz. Programm im Zweistundentakt.",
+  "p4.title": "Befehle und Änderungen",
+  "p4.n1": "Irland, Befehl 202: Rose Nr. 1 vom 13. Januar 1944 führt die Wellen-Kennwörter nach Uhrzeit.",
+  "p4.n2": "Irland: Nauen übernimmt am 9. Februar 1944 um 12 Uhr die Längstwellensendungen auf 23,08 kHz.",
+  "p4.n3": "Irland: ab 18. Februar, 08 Uhr, 15,22 kHz; Programm 10–12, 14–16, 18–20, 22–24 Uhr; Sammelruf 02–05 Uhr.",
+  "p5.title": "Aufnahme",
+  "p5.n1": "**Auswahl.** Am Platz der Enigma das Blatt nehmen. Blattecken oder Mausrad blättern durch die Sprüche. Datum und Uhrzeit prüfen. Der Vermerk «Übungsspruch» unten auf dem Blatt startet eine Übung.",
+  "p5.n2": "**Empfänger.** Mit Esc aufstehen und am Empfänger Platz nehmen, Gerät einschalten und Lautstärke erhöhen. Bereich Lä (Längstwelle) wählen. Frequenz und Grad der inneren Skala nennt der Hinweis, etwa 23,08 kHz, Grad 83. Die Welle hängt von Seegebiet und Datum ab. Den Block nehmen und die Morseaufnahme starten. Normale Spielgeschwindigkeit verwenden.",
+  "p5.n3": "**Aufnahme.** Auf das Blatt klicken: kurz für Punkt, lang für Strich, Pause für das nächste Zeichen. Die Gruppen werden selbständig getrennt. Auch die Kontrolllampe zeigt die Zeichen. «Gruppe» unter dem Block wechselt die Gruppe, «Streichen» löscht das letzte Zeichen.",
+  "p6.title": "Entzifferung und Ablage",
+  "p6.n1": "**Tagesschlüssel.** Den Schlüsselumschlag nehmen. Das Blatt für das Datum des Spruchs suchen und abstempeln. Der neue Schlüssel gilt ab 12 Uhr. Bis 31. Januar 1942 gilt M3, ab 1. Februar 1942 M4.",
+  "p6.n2": "**Zugang.** Den Kasten anklicken, um ihn heranzuziehen, dann den Deckel. Den 4-V-Stecker bei Bedarf abziehen. Walzenkasten links und Walzendeckel öffnen. Achse anheben.",
+  "p6.n3": "**Walzen.** Ersatzwalze und Platz anklicken. Zum Tauschen zweier normaler Walzen beide mit Umschalt anklicken. Bei M4 steht links Beta oder Gamma. UKW prüfen, ein Klick wechselt sie. Das Mausrad über einer Walze dreht den Ring.",
+  "p7.title": "Quellen und Spielhinweise",
+  "p7.n1": "KTB U 105, April 1941; Funkbericht U 511, Punkt f; Funkunterlagen U 505, Januar–Februar 1944.",
+  "p7.n2": "Station, Funkkreis und Programm sind nicht dasselbe. Befehl 203 enthält getrennte Amerika-Funkkreise.",
+  "p7.n3": "Den Bereich Lä 15–33 kHz hatte der echte T3PLLä38. Auf der Skala des Modells fehlt er, daher wird am inneren Gradkreis abgelesen. Für das Mittelmeer und die Botschaft in Tokio ist keine Welle bekannt, die Mod nimmt 16,55 kHz an.",
+  "p7.n4": "**Wellen.** Atlantik: Nauen 23,08 kHz, ab November 1943 wechselte die Welle oft. Nordmeer: Kootwijk 16,80 ab 1942. Ostasien: 15,66 kHz, ab Ende 1942 15,22, ab Februar 1944 21,05, ab Ende August 16,84. Eine Welle gilt bis zur nächsten bekannten. Einige Daten und Frequenzen sind erschlossen.",
+  "p7.n5": "**Betriebswörter.** SSD, BINE, WESPE oder MUCKE am Anfang heißt dringend. Vor VVV oder VON VON steht der Empfänger, danach der Absender. Zwischen zwei J steht ein Eigenname. Paare wie KB KB KB und ein fremdes Wort am Schluss einer Meldung verändern nur ihre Länge.",
+  "p5.n4": "**Wiederholung.** Die Karte neben dem Schlüsselzettel wiederholt die aktuelle Gruppe, auch langsam. Bei Abbruch neu abstimmen und Aufnahme erneut starten. Sprüche über 80 Gruppen kommen in Teilen: FORT am Schluss heißt Fortsetzung, der nächste Teil beginnt mit FORT und der Uhrzeit des vorigen. Jeder Teil hat seinen eigenen Schlüssel.",
+  "p5.n5": "**Übertragung.** Block ablegen, an die Enigma setzen und das Blatt nehmen. Mit OK auf der Karte die Zeichen prüfen. Nach der Tabelle A–Z eintragen, auch die beiden Kopfgruppen und ihre Wiederholung am Schluss. Rechtsklick legt das Blatt ab.",
+  "p5.table": "Internationales Morsealphabet",
+  "p5.example": "Beispiel. Kurz, lang und kurz ergibt R. Kurz, lang, kurz klicken und eine Pause lassen. Erst beim Übertragen der Morsezeichen den Buchstaben R eintragen.",
+  "p6.n4": "**Stecker.** Achse absenken, Deckel und Walzenkasten schließen. Steckbrett öffnen. Buchsen nach Tagesblatt paarweise verbinden. Zum Entfernen einen Stecker ziehen und die Klappe anklicken. Brett schließen und mit dem Mausrad die Grundstellung wählen.",
+  "p6.n5": "**Spruchkopf.** Die ersten acht Zeichen auf dem Blatt sind vier aufeinanderfolgende Paare. Jedes Paar in der Tabelle ersetzen. Jeweils den zweiten Buchstaben der Ersetzung in Spruchfolge nehmen. M3 benötigt die ersten drei, M4 alle vier.",
+  "p6.example": "Beispiel. Beginnt der Kopf mit AB und steht auf der Karte AB=QF, zuerst F drücken. Immer die Tabelle des jeweiligen Funkspruchs verwenden.",
+  "p6.n6": "**Spruchschlüssel.** Blatt ablegen und diese Buchstaben eintippen. Den Schlüssel an den Lampen ablesen und in den Fenstern einstellen. Den Text einzeln eingeben. Die ersten und letzten zwei Gruppen auslassen.",
+  "p6.n7": "**Lampen.** Jeder Lampenbuchstabe steht sofort auf dem Blatt. Bei einem Fehler den falschen Buchstaben anklicken und streichen, dann die rechte Walze einen Schritt zurückdrehen. «Von vorn beginnen» unten auf dem Blatt streicht den Text, der richtige Spruchschlüssel bleibt.",
+  "p6.n8": "**Journal.** Das fertige Blatt mit einem Klick auf die Funkkladde rechts abheften. Sonst öffnet die Kladde das Archiv. Der Entwurf gehört zum lokalen Spielstand. Abgebrochenen Empfang wiederholen.",
+  "p5.head": [
+    "Zeichen",
+    "Morse",
+    "Zeichen",
+    "Morse"
+  ],
+  "p5.rows": [
+    [
+      "A",
+      "• —",
+      "N",
+      "— •"
+    ],
+    [
+      "B",
+      "— • • •",
+      "O",
+      "— — —"
+    ],
+    [
+      "C",
+      "— • — •",
+      "P",
+      "• — — •"
+    ],
+    [
+      "D",
+      "— • •",
+      "Q",
+      "— — • —"
+    ],
+    [
+      "E",
+      "•",
+      "R",
+      "• — •"
+    ],
+    [
+      "F",
+      "• • — •",
+      "S",
+      "• • •"
+    ],
+    [
+      "G",
+      "— — •",
+      "T",
+      "—"
+    ],
+    [
+      "H",
+      "• • • •",
+      "U",
+      "• • —"
+    ],
+    [
+      "I",
+      "• •",
+      "V",
+      "• • • —"
+    ],
+    [
+      "J",
+      "• — — —",
+      "W",
+      "• — —"
+    ],
+    [
+      "K",
+      "— • —",
+      "X",
+      "— • • —"
+    ],
+    [
+      "L",
+      "• — • •",
+      "Y",
+      "— • — —"
+    ],
+    [
+      "M",
+      "— —",
+      "Z",
+      "— — • •"
+    ]
+  ]
+}

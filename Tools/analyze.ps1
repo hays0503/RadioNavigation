@@ -231,7 +231,7 @@ if ($IdeAudit) {
     exit 0
 }
 
-# RN audit: custom RadioNavigation analyzers (RN0001-RN0010, Harmony/Unity
+# RN audit: custom RadioNavigation analyzers (RN0001-RN0011, Harmony/Unity
 # rules) run as part of the Analysis.csproj compilation. Nothing else gates
 # on them, so a new RN hit can sit unnoticed between analyzer-test runs.
 # This phase rebuilds the analyzers + the analysis project and fails on any
@@ -293,15 +293,18 @@ if ($RnAudit) {
 # are deliberately excluded - they belong to 'full' periodic audits only.
 #
 #   dead code:          RCS1213 (unused member), RCS1163 (unused param, e.g. __instance)
-#   null/NRE safety:    RCS1146 (conditional access), RCS1128 (coalesce),
-#                       RCS1173 (coalesce vs if), RCS1221 (pattern vs as+nullcheck)
+#   null/NRE safety:    none from Roslynator. RCS1146 (conditional access),
+#                       RCS1128 / RCS1173 (coalesce) and RCS1221 (pattern vs
+#                       as+nullcheck) rewrite explicit checks into operators that
+#                       test the raw reference and miss Unity's destroyed
+#                       objects; RN0011 (custom analyzer) guards the opposite.
 #   correctness:        RCS1169 (make readonly), RCS1129 (redundant init),
 #                       RCS1238 (nested ?:), RCS1097 (redundant ToString),
 #                       RCS1258 (redundant enum flag)
 #   perf/allocation:    RCS1198 (boxing), RCS1188 (redundant async/await)
 #   serialization:      RCS1161 (enum explicit values - save-data stability)
 $quickRules = @(
-    "RCS1213","RCS1163","RCS1146","RCS1128","RCS1173","RCS1221",
+    "RCS1213","RCS1163",
     "RCS1169","RCS1129","RCS1238","RCS1097","RCS1258",
     "RCS1198","RCS1188","RCS1161"
 )

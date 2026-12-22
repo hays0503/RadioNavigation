@@ -176,6 +176,8 @@
     <Compile Include="SextantReadoutTests.cs" />
     <Compile Include="SextantRunningFixTests.cs" />
     <Compile Include="SunEphemerisCalibrationTests.cs" />
+    <Compile Include="TodSiderealCorrectionTests.cs" />
+    <Compile Include="PlanetNavigationTests.cs" />
     <Compile Include="CelestialDiscSizeTests.cs" />
     <Compile Include="CelestialCaptureTests.cs" />
     <Compile Include="SolarFlareRenderStateTests.cs" />
@@ -194,6 +196,9 @@
     <Compile Include="SextantSaveTests.cs" />
     <Compile Include="WarnOnceTests.cs" />
     <Compile Include="SceneEventHandlerPurgeTests.cs" />
+    <Compile Include="SaveHookTests.cs" />
+    <Compile Include="TestPaths.cs" />
+    <Compile Include="RadioTelegramFeedTests.cs" />
     <Compile Include="TypeMemberCacheTests.cs" />
     <Compile Include="LighthouseSpawnBudgetTests.cs" />
     <Compile Include="ConstellationLinesTests.cs" />
@@ -264,6 +269,11 @@
     <Compile Include="..\..\Source\Logic\Constants.cs" Link="Source\Logic\Constants.cs" />
     <Compile Include="..\..\Source\Logic\MorseAlphabet.cs" Link="Source\Logic\MorseAlphabet.cs" />
     <Compile Include="..\..\Source\Logic\BookModelMath.cs" Link="Source\Logic\BookModelMath.cs" />
+    <Compile Include="..\..\Source\Logic\BookMetadata.cs" Link="Source\Logic\BookMetadata.cs" />
+    <Compile Include="..\..\Source\Logic\BookPageCurlMath.cs" Link="Source\Logic\BookPageCurlMath.cs" />
+    <Compile Include="..\..\Source\Logic\BookHandPanMath.cs" Link="Source\Logic\BookHandPanMath.cs" />
+    <Compile Include="..\..\Source\Logic\BookRmbDragTracker.cs" Link="Source\Logic\BookRmbDragTracker.cs" />
+    <Compile Include="..\..\Source\Logic\BookActionBarLabels.cs" Link="Source\Logic\BookActionBarLabels.cs" />
     <Compile Include="..\..\Source\Logic\MorseDecoder.cs" Link="Source\Logic\MorseDecoder.cs" />
     <Compile Include="..\..\Source\Logic\MorseKeyer.cs" Link="Source\Logic\MorseKeyer.cs" />
     <Compile Include="..\..\Source\Logic\MorseTiming.cs" Link="Source\Logic\MorseTiming.cs" />
@@ -364,6 +374,7 @@
     <Compile Include="..\..\Source\Logic\CelestialEphemeris.cs" Link="Source\Logic\CelestialEphemeris.cs" />
     <Compile Include="..\..\Source\Logic\BodyRecommendation.cs" Link="Source\Logic\BodyRecommendation.cs" />
     <Compile Include="..\..\Source\Logic\SunEphemerisCalibration.cs" Link="Source\Logic\SunEphemerisCalibration.cs" />
+    <Compile Include="..\..\Source\Logic\TodSiderealCorrection.cs" Link="Source\Logic\TodSiderealCorrection.cs" />
     <Compile Include="..\..\Source\Logic\SunEphemeris.cs" Link="Source\Logic\SunEphemeris.cs" />
     <Compile Include="..\..\Source\Logic\SunDiscScale.cs" Link="Source\Logic\SunDiscScale.cs" />
     <Compile Include="..\..\Source\Logic\MoonDiscScale.cs" Link="Source\Logic\MoonDiscScale.cs" />
@@ -372,8 +383,10 @@
     <Compile Include="..\..\Source\UI\SextantWorksheet.cs" Link="Source\UI\SextantWorksheet.cs" />
     <Compile Include="..\..\Source\UI\SextantSolarOptics.cs" Link="Source\UI\SextantSolarOptics.cs" />
     <Compile Include="..\..\Source\Logic\SunDiscSighting.cs" Link="Source\Logic\SunDiscSighting.cs" />
+    <Compile Include="..\..\Source\Logic\PointDip.cs" Link="Source\Logic\PointDip.cs" />
     <Compile Include="..\..\Source\Logic\SolarSightAudit.cs" Link="Source\Logic\SolarSightAudit.cs" />
     <Compile Include="..\..\Source\Data\Sh5SunAlmanac.cs" Link="Source\Data\Sh5SunAlmanac.cs" />
+    <Compile Include="..\..\Source\Data\PlanetAlmanac.cs" Link="Source\Data\PlanetAlmanac.cs" />
     <Compile Include="..\..\Source\Logic\Sh5SolarNavigation.cs" Link="Source\Logic\Sh5SolarNavigation.cs" />
     <Compile Include="..\..\Source\Logic\SolarHeightReduction.cs" Link="Source\Logic\SolarHeightReduction.cs" />
     <Compile Include="..\..\Source\Logic\SolarSeaHorizon.cs" Link="Source\Logic\SolarSeaHorizon.cs" />
@@ -385,6 +398,8 @@
     <Compile Include="..\..\Source\Logic\GameTypeCache.cs" Link="Source\Logic\GameTypeCache.cs" />
     <Compile Include="..\..\Source\Logic\WarnOnce.cs" Link="Source\Logic\WarnOnce.cs" />
     <Compile Include="..\..\Source\Logic\SceneEventHandlerPurge.cs" Link="Source\Logic\SceneEventHandlerPurge.cs" />
+    <Compile Include="..\..\Source\Logic\SaveHook.cs" Link="Source\Logic\SaveHook.cs" />
+    <Compile Include="..\..\Source\Logic\RadioTelegramFeed.cs" Link="Source\Logic\RadioTelegramFeed.cs" />
     <Compile Include="..\..\Source\Logic\TypeMemberCache.cs" Link="Source\Logic\TypeMemberCache.cs" />
     <Compile Include="..\..\Source\Logic\LighthouseSpawnBudget.cs" Link="Source\Logic\LighthouseSpawnBudget.cs" />
     <Compile Include="..\..\Source\Data\ConstellationLines.cs" Link="Source\Data\ConstellationLines.cs" />
@@ -433,6 +448,12 @@
     <Compile Include="..\..\Source\Logic\RadioStationIconPixels.cs" Link="Source\Logic\RadioStationIconPixels.cs" />
     <Compile Include="..\..\Source\Logic\WorldWarRadioMatcher.cs" Link="Source\Logic\WorldWarRadioMatcher.cs" />
     <Compile Include="..\..\Source\Logic\MorseNotepadModel.cs" Link="Source\Logic\MorseNotepadModel.cs" />
+    <Compile Include="..\..\Source\Logic\CwPatternSymbolTracker.cs" Link="Source\Logic\CwPatternSymbolTracker.cs" />
+    <Compile Include="..\..\Source\Logic\NotepadSonneCallsignTracker.cs" Link="Source\Logic\NotepadSonneCallsignTracker.cs" />
+    <Compile Include="..\..\Source\Logic\NotepadSheetMath.cs" Link="Source\Logic\NotepadSheetMath.cs" />
+    <Compile Include="..\..\Source\Logic\NotepadHandPoseState.cs" Link="Source\Logic\NotepadHandPoseState.cs" />
+    <Compile Include="..\..\Source\Logic\NotepadSheetStrings.cs" Link="Source\Logic\NotepadSheetStrings.cs" />
+    <Compile Include="..\..\Source\Logic\NotepadActionBarLabels.cs" Link="Source\Logic\NotepadActionBarLabels.cs" />
     <Compile Include="..\..\Source\Logic\NavigationTableBookMath.cs" Link="Source\Logic\NavigationTableBookMath.cs" />
     <Compile Include="..\..\Source\Logic\DeskLampMath.cs" Link="Source\Logic\DeskLampMath.cs" />
     <Compile Include="..\..\Source\Logic\DeskLampLinkage.cs" Link="Source\Logic\DeskLampLinkage.cs" />

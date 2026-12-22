@@ -85,6 +85,31 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.InRange(delta2, 0.90, 1.15);
         }
 
+        /// <summary>Apparent geocentric RA/Dec of date from Skyfield + JPL DE421.
+        /// Mean Standish elements leave mutual perturbations: Venus/Mars ≤1.7′,
+        /// Jupiter/Saturn ≤5′ over 1939–1945 (the old J2000-as-of-date code was
+        /// off by up to 2.9°).</summary>
+        [Theory]
+        [InlineData(0, 2429500.5, 150.3060, 13.5107)]
+        [InlineData(0, 2430400.5, 309.2892, -10.1285)]
+        [InlineData(0, 2431300.5, 137.4138, 17.7691)]
+        [InlineData(1, 2429500.5, 296.9439, -27.0826)]
+        [InlineData(1, 2430400.5, 42.5588, 17.6914)]
+        [InlineData(1, 2431300.5, 162.2744, 8.5549)]
+        [InlineData(2, 2429500.5, 7.6765, 1.6209)]
+        [InlineData(2, 2430400.5, 69.9442, 21.7170)]
+        [InlineData(2, 2431300.5, 153.0023, 12.1211)]
+        [InlineData(3, 2429500.5, 29.9551, 9.4076)]
+        [InlineData(3, 2430400.5, 50.0620, 16.2661)]
+        [InlineData(3, 2431300.5, 95.2871, 22.5193)]
+        public void PlanetRaDec_MatchesDe421(int planetId, double jd, double raDeg, double decDeg)
+        {
+            Assert.True(AstroMath.PlanetRaDec(planetId, jd, out double ra, out double dec));
+            double d1 = dec, d2 = decDeg * Math.PI / 180.0, da = ra - raDeg * Math.PI / 180.0;
+            double sepArcmin = Math.Acos(Math.Min(1.0, Math.Sin(d1) * Math.Sin(d2) + Math.Cos(d1) * Math.Cos(d2) * Math.Cos(da))) * 180.0 / Math.PI * 60.0;
+            Assert.InRange(sepArcmin, 0.0, planetId < 2 ? 2.0 : 5.5);
+        }
+
         [Fact]
         public void PlanetRaDec_AllSupportedPlanets_ReturnFiniteCoordinates()
         {

@@ -122,7 +122,7 @@
     [
       "Moon",
       "Disc center (±0.1°)",
-      "Ship's ephemeris; the almanac has no Moon tables, so no manual reduction"
+      "Almanac pp. 75–111: GHA, δ every 6 h and HP; by hand — almanac p. 5"
     ],
     [
       "57 Stars",
@@ -156,7 +156,7 @@
   "fig1.streak_sub": "Horizontal star streak laid onto horizon",
   "p6.title": "4. Solar Reduction",
   "p6.n9": "Apply index error **IE** (±5′) to the raw drum angle **Hs** to obtain **h = Hs + IE/60**. Enter Table **F VIII** (pp. 8–11) with altitude **h**, eye height **0–14 m**, and month to get the **total signed correction**: **Ho = h + F VIII / 60**.",
-  "p6.n10": "In the almanac find the date, year and preceding 00/04/08/12/16/20 GMT row. Let τ be elapsed hours. Add 15° × τ to GHA₀. Add d × τ / 4 arcminutes to δ₀, keeping the printed sign of d.",
+  "p6.n10": "In the almanac find the date, year and preceding 00/04/08/12/16/20 GMT row. Let τ be elapsed hours. Add 15° × τ and g × τ / 4 arcminutes to GHA₀. Add d × τ / 4 arcminutes to δ₀. Keep the printed signs of d and g.",
   "p6.n11": "Local Hour Angle is **LHA = GHA + λE** (or **− λW**). Solving the navigational triangle at assumed position **(φg, λg)** gives computed altitude **Hc (h1)**, true azimuth **Az**, and intercept **a = 60 × (Ho − Hc)** NM.",
   "p6.ex1_title": "Verified Example A — Inputs & F VIII Reduction",
   "p6.ex1_rows": [
@@ -185,23 +185,23 @@
   "p6.ex2_rows": [
     [
       "08:00 GMT",
-      "GHA₀ 300°01.1′ · δ₀ +8°11.1′"
+      "GHA₀ 300°01.1′ · δ₀ +8°12.9′"
     ],
     [
-      "10:03:07 GMT · d = −3.6′/4h",
-      "GHA 330°47.85′ · δ +8°09.253′"
+      "10:03:07 GMT · d = −3.6′, g = +0.8′/4h",
+      "GHA 330°48.26′ · δ +8°11.053′"
     ],
     [
       "Local Hour Angle LHA",
-      "330°47.85′ + 6°12.15′ = 337°00.00′"
+      "330°48.26′ + 6°12.15′ = 337°00.41′"
     ],
     [
       "Computed Hc & True Azimuth Az",
-      "Hc = 39°42.3′ · Az = 149.8°"
+      "Hc = 39°44.1′ · Az = 149.8°"
     ],
     [
       "Intercept a = 60 × (Ho − Hc)",
-      "−18.21 NM (AWAY, 329.8°)"
+      "−20.05 NM (AWAY, 329.8°)"
     ]
   ],
   "p6.callout": "Warning: Table F VIII already combines semi-diameter SD, dip, and refraction R. Never apply them a second time!",
@@ -285,7 +285,7 @@
     [
       "Moon Horiz. Parallax HP",
       "+54′ … +61′ (P = HP × cos h)",
-      "Included topocentrically in Moon vector"
+      "Add to Ho: P = HP × cos Ho (HP from the almanac)"
     ],
     [
       "Index Error IE",
@@ -542,7 +542,7 @@
   "p20.sub": "Entry into the F-Tafel · I/IV: 0–90° and 270–360° · II/III: 90–270° · Δt: arc ↔ time",
   "f0.rule": "t_a = LHA / 15 for LHA ≤ 180° (body west of the meridian) and (360° − LHA) / 15 for LHA > 180° (east). Whole degrees from the left table, the arc-minute remainder from the Δt column: 1 s = 0.25′, 4 s = 1′, 1 min = 15′.",
   "p21.title": "GHA Increments and d-Corrections",
-  "p21.sub": "GHA = GHA₀ + ΔGHA · δ [°] = δ₀ [°] + d [′] × τ [h] / 240",
+  "p21.sub": "GHA = GHA₀ + ΔGHA + g [′] × τ [h] / 4 · δ = δ₀ + d [′] × τ [h] / 4",
   "inc.hr": "Hours",
   "inc.gha": "GHA increment",
   "inc.sun": "Sun",
@@ -639,27 +639,27 @@
   "manual.rows": [
     [
       "t = 360° − LHA (east) · δ · φ",
-      "23°00.0′ E · 8°09.3′ N · 55°00.0′ N"
+      "22°59.6′ E · 8°11.1′ N · 55°00.0′ N"
     ],
     [
       "A(t) + B(δ) = A(R)",
-      "40812 + 442 = 41254 → R = 22°45.2′"
+      "40824 + 445 = 41269 → R = 22°44.7′"
     ],
     [
       "A(δ) − B(R) = A(K)",
-      "84817 − 3519 = 81298 → K = 8°50.9′ N"
+      "84658 − 3516 = 81142 → K = 8°52.8′ N"
     ],
     [
       "K ~ φ (same name)",
-      "55°00.0′ − 8°50.9′ = 46°09.1′"
+      "55°00.0′ − 8°52.8′ = 46°07.2′"
     ],
     [
       "B(R) + B(K ~ φ) = A(Hc)",
-      "3519 + 15942 = 19461 → Hc = 39°42.3′"
+      "3516 + 15917 = 19433 → Hc = 39°44.2′"
     ],
     [
       "A(R) − B(Hc) = A(Z)",
-      "41254 − 11388 = 29866 → Z = 30°10.9′"
+      "41269 − 11407 = 29862 → Z = 30°11.1′"
     ],
     [
       "K < φ → 180° − Z, to E",
@@ -667,7 +667,7 @@
     ],
     [
       "a = Ho − Hc",
-      "39°24.1′ − 39°42.3′ = −18.2 NM (AWAY)"
+      "39°24.1′ − 39°44.2′ = −20.1 NM (AWAY)"
     ]
   ],
   "blank.cols": [
@@ -718,5 +718,59 @@
   "ab.title2": "Table A/B · 45°–90°",
   "ab.sub": "A = 100,000 · log cosec x · B = 100,000 · log sec x · columns every 10′",
   "ab.note": "Entering with an angle: find the degree row and the nearest minute columns, then interpolate linearly. Entering with a value: find the two neighbouring A values that bracket it and interpolate the angle. Procedure on p. 26.",
-  "ab.note2": "Near 90° the A values are almost constant, so an angle from A(K) < 300 is coarse. B is infinite at 90° (—). Example A, p. 26: A(23°00′) = 40812, B(8°09.3′) = 442."
+  "ab.note2": "Near 90° the A values are almost constant, so an angle from A(K) < 300 is coarse. B is infinite at 90° (—). Example A, p. 26: A(23°00′) = 40812, B(8°09.3′) = 442.",
+  "hdr.ftafel": "APPENDIX VIII — TABLES F I – F XI",
+  "toc.ft": "18. Using the F-Tafel: Procedure & Example",
+  "toc.f1": "19. F I: U, V, Gr. δ and P (0°–90°)",
+  "toc.f2": "20. F II: Log Sin",
+  "toc.f3": "21. F III: Time-Altitude Correction",
+  "toc.f45": "22. F IV: Latitude Correction · F V: Time ↔ Arc",
+  "toc.f67": "23. F VI, F VII: Moon and Star Total Corrections",
+  "toc.f910": "24. F IX, F X: Bubble-Sextant Corrections",
+  "toc.f11": "25. F XI: P to 1′ and Interpolation Table",
+  "ft.title": "Altitude and azimuth with the F-Tafel",
+  "ft.n1": "**Assumed position.** Round t to the nearest **4 min** (t_a, an F I column) and latitude to the whole degree (φa). Note **Δt = t − t_a** and **Δφ = φa − φg**: F III and F IV remove them.",
+  "ft.n2": "**Altitude.** F I (t_a, φa) → **U, V, Gr. δ**. U has the name of φ if t < 6ʰ, the opposite name if t > 6ʰ. Add δ + U by name, F II → log sin (δ + U); **log sin h = V + log sin (δ + U)**, back through F II → h.",
+  "ft.n3": "**Azimuth.** F I (t_a, δ) → **P** (below the dotted line and for h > 70° take it exactly from F XI with the interpolation table). Find that P in row h: the column's \"Azimut\" heading gives Az. From the **elevated** pole if t > 6ʰ or (δ same name as φ and δ > Gr. δ), otherwise from the depressed pole; Az east if t is east.",
+  "ft.n4": "**Corrections.** F III (φa, Az, Δt): **+** if t_a was taken too large, **−** if too small. F IV (Az, Δφ) — sign from the rule on p. 83. **h_r = h ± corr. t ± corr. φ** is the computed altitude at the DR; **a = Ho − h_r** toward/away along Az.",
+  "ft.check": "Example: Sun, φg 47°12′N, t 2ʰ37ᵐ10ˢ W, δ 8°20′N",
+  "ft.rows": [
+    [
+      "t_a · φa · Δt · Δφ",
+      "2ʰ36ᵐ (39°) · 47° N · +70ˢ · −12′"
+    ],
+    [
+      "F I (2ʰ36ᵐ, 47°)",
+      "U 35°55.9′ N · V 9.95579 · Gr. δ 39.8°"
+    ],
+    [
+      "δ + U → F II",
+      "44°15.9′ → log sin 9.84384"
+    ],
+    [
+      "V + log sin (δ + U)",
+      "9.79963 → h = 39°04.8′"
+    ],
+    [
+      "F XI (2ʰ36ᵐ, δ 8°20′) → P",
+      "51°29′; row h 39°: P under Azimut 53°"
+    ],
+    [
+      "δ < Gr. δ → depressed pole",
+      "Az = S 53° W = 233°"
+    ],
+    [
+      "F III (φ 46–48°, Az 53°, 70ˢ)",
+      "−9.6′ (t_a too small)"
+    ],
+    [
+      "F IV (Az 53°, Δφ −12′, depressed pole)",
+      "−7.2′"
+    ],
+    [
+      "h_r",
+      "39°04.8′ − 9.6′ − 7.2′ = 38°48.0′ (direct 38°48.1′)"
+    ]
+  ],
+  "ft.callout": "Tables F I–F XI (pp. 31–99) are recomputed from the formulas of the 1941 original and checked against the facsimile. **With this boat's sextant** stars and the Moon need no dip or refraction (p. 13), so F VI, F VII, F IX and F X are given for completeness; use F VIII for the Sun. Table A/B (pp. 26–29) remains a cross-check."
 }

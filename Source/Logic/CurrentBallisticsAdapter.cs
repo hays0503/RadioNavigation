@@ -30,20 +30,27 @@ namespace UBOAT.Mods.RadioNavigation
         private static bool torpedoInstalled;
         private static bool decoyInstalled;
         private static bool flareInstalled;
+        // Set when a FixedUpdate postfix throws: the hook stays patched (TryInstall
+        // must not patch it twice) but does nothing until the next Reset().
+        private static bool torpedoFaulted;
+        private static bool decoyFaulted;
+        private static bool ordnanceFaulted;
         private static FieldInfo shellsField;
-        private static FieldInfo splashedField;
+        private static AccessTools.FieldRef<Shell, bool> shellSplashed;
         private static FieldInfo calibreField;
         private static FieldInfo shellSpeedField;
         private static FieldInfo magazineSizeField;
         private static FieldInfo parentObservatorField;
-        private static FieldInfo decoyBodyField;
-        private static FieldInfo torpedoBodyField;
-        private static FieldInfo torpedoDudField;
-        private static FieldInfo torpedoGyroField;
-        private static FieldInfo torpedoPassedDistField;
-        private static FieldInfo torpedoLaunchTimeField;
-        private static FieldInfo torpedoOwnerField;
-        private static FieldInfo torpedoSpawnedField;
+        // Typed field accessors for the per-FixedUpdate hooks: no boxing, and a
+        // field whose type changes in a game update fails at install, not per frame.
+        private static AccessTools.FieldRef<SonarDecoy, Rigidbody> decoyBody;
+        private static AccessTools.FieldRef<Torpedo, Rigidbody> torpedoBody;
+        private static AccessTools.FieldRef<Torpedo, bool> torpedoDud;
+        private static AccessTools.FieldRef<Torpedo, float> torpedoGyro;
+        private static AccessTools.FieldRef<Torpedo, float> torpedoPassedDist;
+        private static AccessTools.FieldRef<Torpedo, long> torpedoLaunchTime;
+        private static AccessTools.FieldRef<Torpedo, Entity> torpedoOwner;
+        private static AccessTools.FieldRef<Torpedo, bool> torpedoSpawned;
         private static GameTime gameTime;
         private static Weather weather;
 
@@ -74,6 +81,9 @@ namespace UBOAT.Mods.RadioNavigation
             torpedoInstalled = false;
             decoyInstalled = false;
             flareInstalled = false;
+            torpedoFaulted = false;
+            decoyFaulted = false;
+            ordnanceFaulted = false;
             gameTime = null;
             weather = null;
             Guns.Clear();
@@ -108,7 +118,6 @@ namespace UBOAT.Mods.RadioNavigation
                 gunFire = typeof(Gun).GetMethod("Fire", InstanceNonPublic);
 
                 shellsField = typeof(Shell).GetField("shells", AnyStatic);
-                splashedField = typeof(Shell).GetField("splashed", InstanceNonPublic);
                 calibreField = typeof(Gun).GetField("calibre", InstanceNonPublic);
                 shellSpeedField = typeof(Gun).GetField("shellSpeed", InstanceNonPublic);
                 magazineSizeField = typeof(Gun).GetField("magazineSize", InstanceNonPublic);
@@ -116,7 +125,7 @@ namespace UBOAT.Mods.RadioNavigation
 
                 if (updateShells == null || dcFixedUpdate == null || hhFixedUpdate == null
                     || getDirection == null || gunFire == null
-                    || shellsField == null || splashedField == null)
+                    || shellsField == null || !TryFieldRef("splashed", out shellSplashed))
                 {
                     Debug.LogWarning(LogPrefix + "required hooks missing; ballistic wind & bracketing disabled");
                     return;
@@ -154,20 +163,39 @@ namespace UBOAT.Mods.RadioNavigation
             }
         }
 
+        /// <summary>
+        /// Typed accessor for a private field; false when the field is missing
+        /// or its type no longer matches <typeparamref name="F"/>.
+        /// </summary>
+        private static bool TryFieldRef<T, F>(string name, out AccessTools.FieldRef<T, F> accessor)
+        {
+            accessor = null;
+            FieldInfo field = typeof(T).GetField(name, InstanceNonPublic);
+            if (field == null || field.FieldType != typeof(F))
+                return false;
+            try
+            {
+                accessor = AccessTools.FieldRefAccess<T, F>(field);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning(LogPrefix + typeof(T).Name + "." + name + " accessor failed: " + ex.Message);
+                return false;
+            }
+        }
+
         private static void TryInstallTorpedoDrift(Harmony harmony)
         {
             MethodInfo torpedoFixed = typeof(Torpedo).GetMethod("FixedUpdate", DeclaredInstanceNonPublic, null, Type.EmptyTypes, null);
-            torpedoBodyField = typeof(Torpedo).GetField("rigidBody", InstanceNonPublic);
-            torpedoDudField = typeof(Torpedo).GetField("reportedAsDud", InstanceNonPublic);
-            torpedoGyroField = typeof(Torpedo).GetField("gyroAngle", InstanceNonPublic);
-            torpedoPassedDistField = typeof(Torpedo).GetField("passedDistance", InstanceNonPublic);
-            torpedoLaunchTimeField = typeof(Torpedo).GetField("launchTime", InstanceNonPublic);
-            torpedoOwnerField = typeof(Torpedo).GetField("owner", InstanceNonPublic);
-            torpedoSpawnedField = typeof(Torpedo).GetField("wasSpawnedInsteadLaunched", InstanceNonPublic);
-
-            if (torpedoFixed == null || torpedoBodyField == null || torpedoDudField == null
-                || torpedoGyroField == null || torpedoPassedDistField == null
-                || torpedoLaunchTimeField == null || torpedoOwnerField == null || torpedoSpawnedField == null)
+            if (torpedoFixed == null
+                || !TryFieldRef("rigidBody", out torpedoBody)
+                || !TryFieldRef("reportedAsDud", out torpedoDud)
+                || !TryFieldRef("gyroAngle", out torpedoGyro)
+                || !TryFieldRef("passedDistance", out torpedoPassedDist)
+                || !TryFieldRef("launchTime", out torpedoLaunchTime)
+                || !TryFieldRef("owner", out torpedoOwner)
+                || !TryFieldRef("wasSpawnedInsteadLaunched", out torpedoSpawned))
             {
                 Debug.LogWarning(LogPrefix + "torpedo hooks missing; torpedo current drift disabled");
                 return;
@@ -189,8 +217,7 @@ namespace UBOAT.Mods.RadioNavigation
         private static void TryInstallSonarDecoyDrift(Harmony harmony)
         {
             MethodInfo decoyFixed = typeof(SonarDecoy).GetMethod("FixedUpdate", DeclaredInstanceNonPublic, null, Type.EmptyTypes, null);
-            decoyBodyField = typeof(SonarDecoy).GetField("decoyRigidBody", InstanceNonPublic);
-            if (decoyFixed == null || decoyBodyField == null)
+            if (decoyFixed == null || !TryFieldRef("decoyRigidBody", out decoyBody))
             {
                 Debug.LogWarning(LogPrefix + "sonar decoy hooks missing; decoy current drift disabled");
                 return;
@@ -239,9 +266,23 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static void AfterSonarDecoyFixedUpdate(SonarDecoy __instance)
         {
-            if (!decoyInstalled || !__instance)
+            if (!decoyInstalled || decoyFaulted || !__instance)
                 return;
-            if (!(decoyBodyField?.GetValue(__instance) is Rigidbody body) || !body || body.isKinematic)
+            try
+            {
+                ApplySonarDecoyDrift(__instance);
+            }
+            catch (Exception ex)
+            {
+                decoyFaulted = true;
+                Debug.LogWarning(LogPrefix + "sonar decoy current drift disabled after an error: " + ex);
+            }
+        }
+
+        private static void ApplySonarDecoyDrift(SonarDecoy decoy)
+        {
+            Rigidbody body = decoyBody(decoy);
+            if (!body || body.isKinematic)
                 return;
             float dt = Time.fixedDeltaTime;
             if (dt <= 0f)
@@ -317,11 +358,25 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static void AfterTorpedoFixedUpdate(Torpedo __instance)
         {
-            if (!torpedoInstalled || !__instance)
+            if (!torpedoInstalled || torpedoFaulted || !__instance)
                 return;
-            if ((bool)torpedoDudField.GetValue(__instance))
+            try
+            {
+                ApplyTorpedoDrift(__instance);
+            }
+            catch (Exception ex)
+            {
+                torpedoFaulted = true;
+                Debug.LogWarning(LogPrefix + "torpedo current drift disabled after an error: " + ex);
+            }
+        }
+
+        private static void ApplyTorpedoDrift(Torpedo torpedo)
+        {
+            if (torpedoDud(torpedo))
                 return;
-            if (!(torpedoBodyField.GetValue(__instance) is Rigidbody body) || !body)
+            Rigidbody body = torpedoBody(torpedo);
+            if (!body)
                 return;
 
             float dt = Time.fixedDeltaTime;
@@ -337,17 +392,21 @@ namespace UBOAT.Mods.RadioNavigation
             if (!CurrentRuntimeAdapter.TrySampleWaterAtDepth(pos, depthMeters, out Vector3 waterMps))
                 return;
 
-            float gyro = (float)torpedoGyroField.GetValue(__instance);
-            float passed = (float)torpedoPassedDistField.GetValue(__instance);
-            long launchTicks = (long)torpedoLaunchTimeField.GetValue(__instance);
-            bool spawned = (bool)torpedoSpawnedField.GetValue(__instance);
-            Entity owner = torpedoOwnerField.GetValue(__instance) as Entity;
+            float gyro = torpedoGyro(torpedo);
+            float passed = torpedoPassedDist(torpedo);
+            long launchTicks = torpedoLaunchTime(torpedo);
+            bool spawned = torpedoSpawned(torpedo);
+            Entity owner = torpedoOwner(torpedo);
             bool hasOwnerVel = !spawned && owner is Ship ship && ship.RigidBody != null;
 
             float elapsedSec = ResolveElapsedLaunchSeconds(launchTicks);
             float blend = CurrentBallisticsMath.ComputeTorpedoLaunchWaterBlend(
                 !float.IsNaN(gyro), hasOwnerVel, passed, elapsedSec);
 
+            // Displacement, not velocity: Torpedo.FixedUpdate drives the body
+            // kinematically (MovePosition / set_velocity / set_position every step),
+            // so an added velocity would be overwritten, while a position offset is
+            // carried into the game's next step.
             Vector3 delta = CurrentBallisticsMath.ComputeTorpedoWaterDisplacement(waterMps, blend, dt);
             if (delta.x != 0f || delta.z != 0f)
                 body.position += delta;
@@ -364,7 +423,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static void AfterUpdateShells()
         {
-            if (!installed || shellsField == null || splashedField == null)
+            if (!installed || shellsField == null || shellSplashed == null)
                 return;
             float dt = Time.deltaTime;
             if (dt <= 0f)
@@ -385,7 +444,7 @@ namespace UBOAT.Mods.RadioNavigation
         {
             if (shell == null || shell is DepthCharge || shell is HedgehogProjectile)
                 return;
-            if ((bool)splashedField.GetValue(shell))
+            if (shellSplashed(shell))
                 return;
             Rigidbody body = shell.RigidBody;
             if (!body || body.isKinematic)
@@ -399,18 +458,31 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static void AfterDepthChargeFixedUpdate(DepthCharge __instance)
         {
-            ApplyOrdnanceStep(__instance, 0.00018f);
+            GuardedOrdnanceStep(__instance, 0.00018f);
         }
 
         private static void AfterHedgehogFixedUpdate(HedgehogProjectile __instance)
         {
-            ApplyOrdnanceStep(__instance, CurrentBallisticsMath.HedgehogAirDrag);
+            GuardedOrdnanceStep(__instance, CurrentBallisticsMath.HedgehogAirDrag);
+        }
+
+        private static void GuardedOrdnanceStep(Shell shell, float airDragFactor)
+        {
+            if (!installed || ordnanceFaulted || shell == null)
+                return;
+            try
+            {
+                ApplyOrdnanceStep(shell, airDragFactor);
+            }
+            catch (Exception ex)
+            {
+                ordnanceFaulted = true;
+                Debug.LogWarning(LogPrefix + "depth charge / hedgehog drift disabled after an error: " + ex);
+            }
         }
 
         private static void ApplyOrdnanceStep(Shell shell, float airDragFactor)
         {
-            if (!installed || shell == null || splashedField == null)
-                return;
             Rigidbody body = shell.RigidBody;
             if (!body || body.isKinematic)
                 return;
@@ -421,7 +493,7 @@ namespace UBOAT.Mods.RadioNavigation
 
             float surfaceY = ResolveSeaSurfaceY();
             Vector3 pos = body.position;
-            bool submerged = pos.y <= surfaceY || (bool)splashedField.GetValue(shell);
+            bool submerged = pos.y <= surfaceY || shellSplashed(shell);
             if (!submerged)
             {
                 Vector3 windMps = CurrentRuntimeAdapter.CurrentWindMps;

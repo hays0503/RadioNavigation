@@ -318,8 +318,7 @@ namespace UBOAT.Mods.RadioNavigation
         {
             if (requested != CurrentSettings.BundledAtlasValue)
                 return requested;
-            return System.IO.Path.Combine(Application.persistentDataPath,
-                "Mods", "RadioNavigation", "Source", "Data", "CurrentAtlas");
+            return ModPaths.Combine("Source", "Data", "CurrentAtlas");
         }
 
         private static bool TryInstall(Harmony harmony)

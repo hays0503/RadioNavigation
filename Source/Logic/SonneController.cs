@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Threading;
 using DWS.Common.InjectionFramework;
 using UBOAT.Game.Sandbox;
 using UBOAT.Game.Scene;
@@ -52,6 +53,12 @@ namespace UBOAT.Mods.RadioNavigation
         // F89/F115 race guard: tracks active OnAudioFilterRead calls and
         // defers DSP Reset if a slow callback overruns the bounded teardown wait.
         private readonly AudioCallbackTeardownGate teardownGate = new AudioCallbackTeardownGate();
+        // Set by the audio thread on the first synthesis exception (0/1 for
+        // Interlocked): later callbacks output silence instead of rethrowing.
+        private int audioFaulted;
+        // The audio thread only stores the exception (no allocation there,
+        // RN0007); Update logs it on the main thread.
+        private Exception audioFault;
 
         // Dominant-station decoding lives in SignalDecoder (extracted,
         // P5.6 slice SC-1); the controller keeps the gate inputs.
@@ -84,12 +91,7 @@ namespace UBOAT.Mods.RadioNavigation
             suppressAudioForTimeCompression = IsTimeCompressed(Time.timeScale);
             audioEngine = new AudioSynthesisEngine();
 
-            string tableDirectory = Path.Combine(
-                Application.persistentDataPath,
-                "Mods",
-                "RadioNavigation",
-                "Source",
-                "Data");
+            string tableDirectory = ModPaths.Combine("Source", "Data");
             if (!SonneBeam.Initialize(tableDirectory))
                 Debug.LogError("[RadioNav][SONNE] Failed to load bearing tables: " + SonneBeam.LastLoadError);
 
@@ -257,6 +259,9 @@ namespace UBOAT.Mods.RadioNavigation
 
         private void Update()
         {
+            Exception fault = Interlocked.Exchange(ref audioFault, null);
+            if (fault != null)
+                Debug.LogError("[RadioNav][SONNE] audio synthesis failed, radio audio muted for this session: " + fault);
             // Campaign sandbox not loaded (menu / early port load): the ship's
             // SandboxEntity.Position is still the new-game default and GameTime
             // is uninitialized — polling here would log garbage positions.
@@ -360,12 +365,27 @@ namespace UBOAT.Mods.RadioNavigation
 
             try
             {
+                if (audioFaulted != 0)
+                {
+                    Array.Clear(data, 0, data.Length);
+                    return;
+                }
                 T3AudioPowerSnapshot pwr = RadioPowerBus.ReadPowerSnapshot();
                 bool audioEnabled = pwr.RadioOn && !suppressAudioForTimeCompression;
                 audioEngine.ProcessAudio(
                     data, channels, stationManager.Stations, stationManager.Keyers,
                     stationManager.Carriers, pwr, audioEnabled, currentZoneIndex, SonneZoneIndex);
                 oscilloscopeTap.PushInterleaved(data, channels);
+            }
+            catch (Exception e)
+            {
+                // An exception thrown back into Unity would be logged for every
+                // buffer (tens per second) while the radio keeps failing. Keep
+                // the first one for Update to log, then output silence for the
+                // rest of this controller.
+                Array.Clear(data, 0, data.Length);
+                if (Interlocked.Exchange(ref audioFaulted, 1) == 0)
+                    Interlocked.Exchange(ref audioFault, e);
             }
             finally
             {

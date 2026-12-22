@@ -28,12 +28,12 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         [Fact]
         public void DialConversion_RoundTripsAndAppliesCrankRatio()
         {
-            Assert.Equal(-90f, T3PLLa38ControlMath.DialDegToCursorPanelAngle(-85f), 2);
+            Assert.Equal(-85f, T3PLLa38ControlMath.DialDegToCursorPanelAngle(-85f), 2);
             Assert.Equal(0f, T3PLLa38ControlMath.DialDegToCursorPanelAngle(0f), 2);
-            Assert.Equal(90f, T3PLLa38ControlMath.DialDegToCursorPanelAngle(85f), 2);
+            Assert.Equal(85f, T3PLLa38ControlMath.DialDegToCursorPanelAngle(90f), 2);
 
             float dial = T3PLLa38ControlMath.CursorPanelAngleToDialDeg(45f);
-            Assert.Equal(42.5f, dial, 2);
+            Assert.Equal(45f, dial, 2);
             Assert.Equal(45f, T3PLLa38ControlMath.DialDegToCursorPanelAngle(dial), 2);
         }
 

@@ -1,0 +1,255 @@
+{
+  "id": "okm-funkunterlagen",
+  "pageWidth": 1024,
+  "pageHeight": 1448,
+  "languages": [
+    "de",
+    "ru",
+    "en"
+  ],
+  "chapters": [
+    {
+      "id": "freq",
+      "titleKey": "p3.title",
+      "targetSpread": 1,
+      "printedPage": "3"
+    },
+    {
+      "id": "orders",
+      "titleKey": "p4.title",
+      "targetSpread": 2,
+      "printedPage": "4"
+    },
+    {
+      "id": "wire",
+      "titleKey": "p5.title",
+      "targetSpread": 2,
+      "printedPage": "5"
+    },
+    {
+      "id": "archive",
+      "titleKey": "p6.title",
+      "targetSpread": 3,
+      "printedPage": "6"
+    },
+    {
+      "id": "sources",
+      "titleKey": "p7.title",
+      "targetSpread": 3,
+      "printedPage": "7"
+    }
+  ],
+  "pages": [
+    {
+      "kind": "inside_cover",
+      "side": "left",
+      "printedPage": "",
+      "stampKey": "p0.stamp",
+      "noticeTitleKey": "p0.notice_title",
+      "noticeBodyKey": "p0.notice_body",
+      "copyNoteKey": "p0.copy_note"
+    },
+    {
+      "kind": "title_page",
+      "side": "right",
+      "printedPage": "I",
+      "topDocKey": "p1.doc_code",
+      "editionKey": "p1.edition",
+      "authorityKey": "p1.authority",
+      "titleKey": "p1.title",
+      "subtitleKey": "p1.subtitle",
+      "descKey": "p1.desc",
+      "footerKey": "p1.footer"
+    },
+    {
+      "kind": "toc_page",
+      "side": "left",
+      "printedPage": "2",
+      "headerKey": "hdr.manual",
+      "titleKey": "toc.heading",
+      "hintKey": "toc.hint"
+    },
+    {
+      "kind": "article",
+      "side": "right",
+      "printedPage": "3",
+      "headerKey": "hdr.manual",
+      "titleKey": "p3.title",
+      "blocks": [
+        {
+          "type": "numbered",
+          "num": "1",
+          "key": "p3.n1"
+        },
+        {
+          "type": "numbered",
+          "num": "2",
+          "key": "p3.n2"
+        },
+        {
+          "type": "numbered",
+          "num": "3",
+          "key": "p3.n3"
+        }
+      ]
+    },
+    {
+      "kind": "article",
+      "side": "left",
+      "printedPage": "4",
+      "headerKey": "hdr.manual",
+      "titleKey": "p4.title",
+      "blocks": [
+        {
+          "type": "numbered",
+          "num": "1",
+          "key": "p4.n1"
+        },
+        {
+          "type": "numbered",
+          "num": "2",
+          "key": "p4.n2"
+        },
+        {
+          "type": "numbered",
+          "num": "3",
+          "key": "p4.n3"
+        }
+      ]
+    },
+    {
+      "kind": "article",
+      "side": "right",
+      "printedPage": "5",
+      "headerKey": "hdr.manual",
+      "titleKey": "p5.title",
+      "blocks": [
+        {
+          "type": "numbered",
+          "num": "1",
+          "key": "p5.n1"
+        },
+        {
+          "type": "numbered",
+          "num": "2",
+          "key": "p5.n2"
+        },
+        {
+          "type": "numbered",
+          "num": "3",
+          "key": "p5.n3"
+        },
+        {
+          "type": "numbered",
+          "num": "4",
+          "key": "p5.n4"
+        },
+        {
+          "type": "numbered",
+          "num": "5",
+          "key": "p5.n5"
+        },
+        {
+          "type": "subhead",
+          "key": "p5.table"
+        },
+        {
+          "type": "kv_table",
+          "headersKey": "p5.head",
+          "rowsKey": "p5.rows"
+        },
+        {
+          "type": "callout",
+          "key": "p5.example"
+        }
+      ]
+    },
+    {
+      "kind": "article",
+      "side": "left",
+      "printedPage": "6",
+      "headerKey": "hdr.manual",
+      "titleKey": "p6.title",
+      "blocks": [
+        {
+          "type": "numbered",
+          "num": "1",
+          "key": "p6.n1"
+        },
+        {
+          "type": "numbered",
+          "num": "2",
+          "key": "p6.n2"
+        },
+        {
+          "type": "numbered",
+          "num": "3",
+          "key": "p6.n3"
+        },
+        {
+          "type": "numbered",
+          "num": "4",
+          "key": "p6.n4"
+        },
+        {
+          "type": "numbered",
+          "num": "5",
+          "key": "p6.n5"
+        },
+        {
+          "type": "callout",
+          "key": "p6.example"
+        },
+        {
+          "type": "numbered",
+          "num": "6",
+          "key": "p6.n6"
+        },
+        {
+          "type": "numbered",
+          "num": "7",
+          "key": "p6.n7"
+        },
+        {
+          "type": "numbered",
+          "num": "8",
+          "key": "p6.n8"
+        }
+      ]
+    },
+    {
+      "kind": "article",
+      "side": "right",
+      "printedPage": "7",
+      "headerKey": "hdr.manual",
+      "titleKey": "p7.title",
+      "blocks": [
+        {
+          "type": "numbered",
+          "num": "1",
+          "key": "p7.n1"
+        },
+        {
+          "type": "numbered",
+          "num": "2",
+          "key": "p7.n2"
+        },
+        {
+          "type": "numbered",
+          "num": "3",
+          "key": "p7.n3"
+        },
+        {
+          "type": "numbered",
+          "num": "4",
+          "key": "p7.n4"
+        },
+        {
+          "type": "numbered",
+          "num": "5",
+          "key": "p7.n5"
+        }
+      ]
+    }
+  ]
+}

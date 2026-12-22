@@ -84,6 +84,7 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
             }
 
+            notepad.ActionBar = this;
             bool inHands = notepad.IsFocusedInHands;
             bool nearBar = isVisible && IsPointNearPanel(mouseScreenPos, 20f);
             if (!NotepadActionBarLabels.StepHoverVisibility(inHands, pointerOverNotepad || nearBar, dt, ref hoverLinger))
@@ -114,11 +115,7 @@ namespace UBOAT.Mods.RadioNavigation
             if (!isVisible || !rootCanvas.IsNotNull() || !rootCanvas.enabled || !notepad.IsNotNull())
                 return false;
 
-            btnEnabled[0] = !notepad.IsAnimating;
-            btnEnabled[1] = notepad.CanFlipBackward;
-            btnEnabled[2] = notepad.CanFlipForward;
-            btnEnabled[3] = notepad.CanTearCurrent;
-            btnEnabled[4] = true;
+            ReadAvailableActions(notepad);
 
             int hoveredIdx = -1;
             for (int i = 0; i < ButtonCount; i++)
@@ -132,10 +129,42 @@ namespace UBOAT.Mods.RadioNavigation
             if (hoveredIdx < 0)
                 return false;
 
-            tooltip = NotepadActionBarLabels.FormatButtonTooltip(langCode, hoveredIdx, notepad.IsRecording, notepad.IsFocusedInHands);
+            tooltip = notepad.EditsManualDraft && NotepadActionBarLabels.IsPageButton(hoveredIdx)
+                ? NotepadActionBarLabels.FormatDraftTooltip(langCode, hoveredIdx)
+                : NotepadActionBarLabels.FormatButtonTooltip(langCode, hoveredIdx, notepad.IsRecording, notepad.IsFocusedInHands);
             if (mouseDown && btnEnabled[hoveredIdx])
                 InvokeButtonAction(notepad, hoveredIdx);
             return true;
+        }
+
+        /// <summary>The point is on (or within a few pixels of) a visible button of the bar.</summary>
+        internal bool IsPointerOverButtons(Vector2 screenPt)
+        {
+            if (!isVisible || !rootCanvas.IsNotNull() || !rootCanvas.enabled)
+                return false;
+            const float pad = 4f;
+            for (int i = 0; i < ButtonCount; i++)
+            {
+                RectTransform r = btnRects[i];
+                if (!r.IsNotNull())
+                    continue;
+                Vector3 c = r.position;
+                float halfW = r.rect.width * 0.5f + pad;
+                float halfH = r.rect.height * 0.5f + pad;
+                if (screenPt.x >= c.x - halfW && screenPt.x <= c.x + halfW && screenPt.y >= c.y - halfH && screenPt.y <= c.y + halfH)
+                    return true;
+            }
+            return false;
+        }
+
+        private void ReadAvailableActions(DeskNotepadRig notepad)
+        {
+            bool draft = notepad.EditsManualDraft;
+            btnEnabled[0] = !notepad.IsAnimating;
+            btnEnabled[1] = draft ? notepad.CanCommandDraft('<') : notepad.CanFlipBackward;
+            btnEnabled[2] = draft ? notepad.CanCommandDraft('>') : notepad.CanFlipForward;
+            btnEnabled[3] = draft || notepad.CanTearCurrent;
+            btnEnabled[4] = true;
         }
 
         internal void Hide()
@@ -152,6 +181,8 @@ namespace UBOAT.Mods.RadioNavigation
             NotepadActionBarLabels.ResolveButtons(
                 langCode, notepad.IsRecording, notepad.IsFocusedInHands,
                 out recText, out prevText, out nextText, out tearText, out handText);
+            if (notepad.EditsManualDraft)
+                NotepadActionBarLabels.ResolveDraftButtons(langCode, out prevText, out nextText, out tearText);
 
             btnLabels[0].text = recText;
             btnLabels[1].text = prevText;
@@ -249,13 +280,16 @@ namespace UBOAT.Mods.RadioNavigation
                     notepad.ToggleRecording();
                     break;
                 case 1:
-                    notepad.FlipBackward();
+                    if (notepad.EditsManualDraft) notepad.CommandDraft('<');
+                    else notepad.FlipBackward();
                     break;
                 case 2:
-                    notepad.FlipForward();
+                    if (notepad.EditsManualDraft) notepad.CommandDraft('>');
+                    else notepad.FlipForward();
                     break;
                 case 3:
-                    notepad.TearCurrentPage();
+                    if (notepad.EditsManualDraft) notepad.CommandDraft('\b');
+                    else notepad.TearCurrentPage();
                     break;
                 default:
                     notepad.ToggleHandFocus();

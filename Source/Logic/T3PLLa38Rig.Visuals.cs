@@ -70,7 +70,7 @@ namespace UBOAT.Mods.RadioNavigation
             bc.size = new Vector3(padX, padY, padZ);
             colliderMap[bc] = kind;
             controlColliders.Add(bc);
-            if (t.parent?.name == "Lid_Front")
+            if (t.parent.OrNull()?.name == "Lid_Front")
                 lidCollider = bc;
         }
 
@@ -518,8 +518,8 @@ namespace UBOAT.Mods.RadioNavigation
             float lidLightFactor = T3PLLa38ControlMath.ComputeFrontLidLightFactor(lidAttached, lidCurrentDeg);
             float frontMask = 0.15f + 0.85f * lidLightFactor;
 
-            dialMat?.SetColor(EmissionColorId, dialTint * (ls.DialEmission * frontMask));
-            voltmeterMat?.SetColor(EmissionColorId, voltTint * (ls.VoltmeterEmission * frontMask));
+            dialMat.OrNull()?.SetColor(EmissionColorId, dialTint * (ls.DialEmission * frontMask));
+            voltmeterMat.OrNull()?.SetColor(EmissionColorId, voltTint * (ls.VoltmeterEmission * frontMask));
             Color litFilament = new Color(1.0f, 0.36f, 0.05f) * ls.FilamentEmission;
             if (tubeSlotVisualsBuilt)
             {
@@ -528,7 +528,7 @@ namespace UBOAT.Mods.RadioNavigation
             }
             else
             {
-                filamentMat?.SetColor(EmissionColorId, litFilament);
+                filamentMat.OrNull()?.SetColor(EmissionColorId, litFilament);
             }
 
             if (dialLight != null)
@@ -536,7 +536,7 @@ namespace UBOAT.Mods.RadioNavigation
                 dialLight.color = pointTint;
                 dialLight.intensity = ls.PointLightIntensity * lidLightFactor;
             }
-            compassRig?.SetBacklight(ls.DialEmission, ls.PointLightIntensity * 0.45f, dialTint);
+            compassRig.OrNull()?.SetBacklight(ls.DialEmission, ls.PointLightIntensity * 0.45f, dialTint);
 
             float doorFactor = T3PLLa38ControlMath.ComputeTubeDoorLightFactor(doorCurrentDeg);
             float tubeInt = ls.TubeLightIntensity * (0.04f + 0.96f * doorFactor);

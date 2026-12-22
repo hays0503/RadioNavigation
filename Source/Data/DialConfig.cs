@@ -38,11 +38,15 @@ namespace UBOAT.Mods.RadioNavigation
 
     public static class DialConfig
     {
+        /// <summary>The very-low-frequency range that gives the set its name (Lä = Längstwelle),
+        /// 15-33 kHz. The dial plate prints no scale for it: it is read on the inner Grad circle.</summary>
+        internal const int LaengstwelleIndex = 5;
+
         public static readonly BandConfig[] Bands;
 
         static DialConfig()
         {
-            Bands = new BandConfig[5];
+            Bands = new BandConfig[6];
 
             Bands[0] = new BandConfig(
                 "I", "black", 70, 150, "kHz", 1, "kHz", 15f, 168.4f,
@@ -100,6 +104,35 @@ namespace UBOAT.Mods.RadioNavigation
                     { 3200, 147.6f }, { 3300, 153.2f }, { 3400, 158.7f }, { 3500, 164f },
                     { 3600, 169.3f }
                 });
+
+            Bands[LaengstwelleIndex] = new BandConfig(
+                "Lä", "white", 15, 33, "kHz", 1, "kHz", 10f, 170f,
+                new SortedList<float, float> { { 15, 10f }, { 33, 170f } });
+        }
+
+        /// <summary>The band whose scale holds <paramref name="frequencyKHz"/>, or -1.</summary>
+        internal static int BandOf(float frequencyKHz)
+        {
+            for (int i = 0; i < Bands.Length; i++)
+            {
+                if (frequencyKHz >= Bands[i].RangeMin && frequencyKHz <= Bands[i].RangeMax)
+                    return i;
+            }
+            return -1;
+        }
+
+        /// <summary>The inverse of <see cref="AngleToFrequency"/>.</summary>
+        internal static float FrequencyToAngle(float frequencyKHz, int bandIndex)
+        {
+            SortedList<float, float> points = Bands[bandIndex].ReferencePoints;
+            for (int i = 1; i < points.Count; i++)
+            {
+                if (frequencyKHz > points.Keys[i])
+                    continue;
+                float t = (frequencyKHz - points.Keys[i - 1]) / (points.Keys[i] - points.Keys[i - 1]);
+                return Mathf.Lerp(points.Values[i - 1], points.Values[i], t);
+            }
+            return Bands[bandIndex].AngleEnd;
         }
 
         public static float AngleToFrequency(float angle, int bandIndex)
@@ -152,8 +185,12 @@ namespace UBOAT.Mods.RadioNavigation
             if (band.Unit == "MHz")
                 return frequency.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " MHz";
 
-            // F161: kHz bands used to truncate sub-kHz detail (332.5 -> "333 kHz").
-            return frequency.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " kHz";
+            return Digits(frequency, bandIndex) + " kHz";
         }
+
+        /// <summary>F161: kHz bands used to truncate sub-kHz detail (332.5 -> "333 kHz").
+        /// Neighbouring very-low-frequency services are a few hundred hertz apart.</summary>
+        internal static string Digits(float frequencyKHz, int bandIndex) =>
+            frequencyKHz.ToString(bandIndex == LaengstwelleIndex ? "F2" : "F1", System.Globalization.CultureInfo.InvariantCulture);
     }
 }

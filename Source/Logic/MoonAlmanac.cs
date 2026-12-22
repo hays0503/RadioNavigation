@@ -23,7 +23,7 @@ namespace UBOAT.Mods.RadioNavigation
             double raRad, decRad;
             if (!AstroMath.MoonRaDec(jd, out raRad, out decRad))
                 return false;
-            double gha = (AstroMath.GmstDeg(jd) - raRad * 180.0 / Math.PI) % 360.0;
+            double gha = (AstroMath.GastDeg(jd) - raRad * 180.0 / Math.PI) % 360.0;
             ghaDeg = gha < 0.0 ? gha + 360.0 : gha;
             decDeg = decRad * 180.0 / Math.PI;
             hpArcMin = AstroMath.MoonParallaxDeg(jd) * 60.0;

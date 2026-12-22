@@ -85,7 +85,11 @@ namespace UBOAT.Mods.RadioNavigation
         internal const float CabinetDepthM = 0.2100f;
 
         internal const float DialHalfSpanDeg = 85f;
-        internal const float CursorPanelHalfSpanDeg = 90f;
+        // The pointer stands over the printed scale, so the two turn by the same angle.
+        internal const float CursorPanelHalfSpanDeg = DialHalfSpanDeg;
+        // Until December 2026 the scale ran 90 degrees against 85 of the pointer. Saves keep that
+        // unit, so an older game still opens on the frequency it was left on.
+        internal const float SavedDialRatio = 85f / 90f;
         internal const float TuningCrankGearRatio = 7f;
         internal const float PowerSwitchAngleDeg = 42f;
         internal const float RundSwitchAngleDeg = 44f;
@@ -101,8 +105,8 @@ namespace UBOAT.Mods.RadioNavigation
         internal const float ReglerSeiteMaxDeg = 265f;
 
         // Blender rotation_euler[1] band detents -> Unity localRotation.y = -BlenderY
-        internal static readonly float[] BandAnglesBlenderDeg = { 69.0f, 28.5f, 0.0f, -35.5f, -70.0f };
-        internal static readonly string[] BandRoman = { "I", "II", "III", "IV", "V" };
+        internal static readonly float[] BandAnglesBlenderDeg = { 69.0f, 28.5f, 0.0f, -35.5f, -70.0f, 105.0f };
+        internal static readonly string[] BandRoman = { "I", "II", "III", "IV", "V", "Lä (15–33 kHz, Grad)" };
 
         // Batterie / Rohren test selector positions (Blender Y deg)
         internal static readonly float[] BattTestAnglesBlenderDeg = { 0.0f, 12.5f, 25.0f, 39.5f, 49.3f, 64.0f, 75.0f, 89.0f, 103.0f };
@@ -204,6 +208,22 @@ namespace UBOAT.Mods.RadioNavigation
                 return 0f;
             float clamped = Clamp(cursorPanelAngle, -CursorPanelHalfSpanDeg, CursorPanelHalfSpanDeg);
             return clamped * (DialHalfSpanDeg / CursorPanelHalfSpanDeg);
+        }
+
+        // Where the plate really prints 10, 20 ... 170 Grad: its inner circle is not quite even.
+        private static readonly float[] PrintedGradDeg =
+        {
+            9.0f, 18.2f, 27.5f, 37.0f, 47.0f, 57.2f, 67.8f, 78.7f, 89.7f,
+            100.9f, 111.8f, 122.5f, 132.8f, 142.8f, 152.3f, 161.7f, 170.8f
+        };
+
+        /// <summary>The number the pointer covers on the printed 0-180 Grad circle.</summary>
+        internal static float PointerGrad(float scaleAngle)
+        {
+            int next = 1;
+            while (next < PrintedGradDeg.Length - 1 && scaleAngle > PrintedGradDeg[next]) next++;
+            float from = PrintedGradDeg[next - 1];
+            return 10f * (next + (scaleAngle - from) / (PrintedGradDeg[next] - from));
         }
 
         internal static float BandIndexToBlenderAngle(int bandIndex)
@@ -422,7 +442,7 @@ namespace UBOAT.Mods.RadioNavigation
             new System.Collections.Generic.Dictionary<T3ControlKind, string>
         {
             { T3ControlKind.PowerSwitch, "Питание (Aus / Ein)" },
-            { T3ControlKind.BandSelector, "Диапазон (I–V)" },
+            { T3ControlKind.BandSelector, "Диапазон (I–V, Lä)" },
             { T3ControlKind.DialCursor, "Шкала настройки" },
             { T3ControlKind.TuningCrank, "Точная настройка (1:7)" },
             { T3ControlKind.Volume, "Громкость (Lautstärke)" },
@@ -451,7 +471,7 @@ namespace UBOAT.Mods.RadioNavigation
             new System.Collections.Generic.Dictionary<T3ControlKind, string>
         {
             { T3ControlKind.PowerSwitch, "Power (Aus / Ein)" },
-            { T3ControlKind.BandSelector, "Band Selector (I–V)" },
+            { T3ControlKind.BandSelector, "Band Selector (I–V, Lä)" },
             { T3ControlKind.DialCursor, "Tuning Dial" },
             { T3ControlKind.TuningCrank, "Fine Tuning Crank (1:7)" },
             { T3ControlKind.Volume, "Volume (Lautstärke)" },

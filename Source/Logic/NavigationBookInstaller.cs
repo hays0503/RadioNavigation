@@ -169,18 +169,19 @@ namespace UBOAT.Mods.RadioNavigation
             ClearDeferredCameraExit();
         }
 
+        private const string SaveHookKey = "NavigationBook";
+
         private void InstallSaveHooks()
         {
             SavesManager resolved = ScriptableObjectSingleton.LoadSingleton<SavesManager>();
             if (resolved == null || resolved == savesManager)
                 return;
             UninstallSaveHooks();
-            PurgeSaveHandler(resolved, "LoadingInitialization", nameof(OnLoadingInitialization));
-            PurgeSaveHandler(resolved, "Loaded", nameof(OnLoaded));
-            PurgeSaveHandler(resolved, "SavingStarted", nameof(OnSavingStarted));
-            resolved.LoadingInitialization += OnLoadingInitialization;
-            resolved.Loaded += OnLoaded;
-            resolved.SavingStarted += OnSavingStarted;
+            SaveHooks.Attach(resolved, SaveHookKey,
+                loadingInitialization: OnLoadingInitialization,
+                loaded: OnLoaded,
+                savingStarted: OnSavingStarted,
+                legacyOwner: typeof(NavigationBookInstaller));
             savesManager = resolved;
         }
 
@@ -188,9 +189,7 @@ namespace UBOAT.Mods.RadioNavigation
         {
             if (savesManager == null)
                 return;
-            savesManager.LoadingInitialization -= OnLoadingInitialization;
-            savesManager.Loaded -= OnLoaded;
-            savesManager.SavingStarted -= OnSavingStarted;
+            SaveHooks.Detach(savesManager, SaveHookKey);
             savesManager = null;
         }
 
@@ -199,32 +198,34 @@ namespace UBOAT.Mods.RadioNavigation
             isSaveLoading = true;
             NavigationBookController[] ctrls = Object.FindObjectsOfType<NavigationBookController>();
             for (int i = 0; i < ctrls.Length; i++)
-                ctrls[i].OnDisable();
+                RunSaveStep(ctrls[i].OnDisable, "close before load");
         }
 
         private void OnLoaded(Queue<Action> queue)
         {
             isSaveLoading = true;
-            if (queue == null)
-                isSaveLoading = false;
-            else
-                queue.Enqueue(() => queue.Enqueue(() => isSaveLoading = false));
+            SaveHooks.Enqueue(queue, SaveHookKey, () => isSaveLoading = false, atTail: true);
         }
 
         private void OnSavingStarted()
         {
             NavigationBookController[] ctrls = Object.FindObjectsOfType<NavigationBookController>();
             for (int i = 0; i < ctrls.Length; i++)
-                ctrls[i].LeaveBeforeSaving();
+                RunSaveStep(ctrls[i].LeaveBeforeSaving, "leave before saving");
         }
 
-        private static void PurgeSaveHandler(SavesManager target, string eventName, string method)
+        /// <summary>These handlers run inside the game's own load/save events:
+        /// a book that fails to close must not abort the game's save or load.</summary>
+        private static void RunSaveStep(System.Action step, string what)
         {
-            FieldInfo field = typeof(SavesManager).GetField(eventName, BindingFlags.Instance | BindingFlags.NonPublic);
-            if (field == null)
-                return;
-            field.SetValue(target, SceneEventHandlerPurge.RemoveAll(
-                field.GetValue(target) as Delegate, typeof(NavigationBookInstaller).FullName, method));
+            try
+            {
+                step();
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("[RadioNav][Book] " + what + " failed, save/load continues: " + e);
+            }
         }
 
         private static void StepDeferredCameraExit()

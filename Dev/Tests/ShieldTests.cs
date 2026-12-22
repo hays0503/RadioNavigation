@@ -73,7 +73,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             // Bushmills.json:616 fix 89.9:57→53 — монотонность dots, иначе ошибка 3 знака =0.25°
             // Проверяем через SonneBeam (таблица загружается из Source/Data/Bushmills.json)
             // Инициализируем таблицы если нужно (тестовый раннер уже грузит через SonneBeamTests)
-            var root = new System.IO.DirectoryInfo(System.AppContext.BaseDirectory);
+            var root = new System.IO.DirectoryInfo(TestPaths.SearchStart);
             while (root != null && !System.IO.Directory.Exists(System.IO.Path.Combine(root.FullName, "Source", "Data")))
                 root = root.Parent;
             Assert.NotNull(root);

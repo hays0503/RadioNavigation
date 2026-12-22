@@ -56,6 +56,78 @@ namespace UBOAT.Mods.RadioNavigation
         private Transform cameraAnchor;
         private Transform dofTargetAnchor;
         private Quaternion baseLocalRotation = Quaternion.identity;
+        private Quaternion radioRotation;
+        private Vector3 radioEyeOffset;
+        private Vector3 radioFocusOffset;
+        private bool nextViewEnigma;
+        private Transform seatAnimationOrigin;
+        private Vector3 radioSeatOrigin;
+        private Quaternion radioSeatRotation;
+
+        internal void OrientSeatFor(bool forEnigma)
+        {
+            Transform stool = transform.parent;
+            if (stool == null) return;
+            if (seatAnimationOrigin == null)
+            {
+                seatAnimationOrigin = stool.Find("RadioDFAnimOrigin");
+                if (seatAnimationOrigin == null) return;
+                radioSeatOrigin = seatAnimationOrigin.localPosition;
+                radioSeatRotation = seatAnimationOrigin.localRotation;
+            }
+            seatAnimationOrigin.localPosition = radioSeatOrigin;
+            seatAnimationOrigin.localRotation = radioSeatRotation;
+            Transform target = forEnigma ? EnigmaTarget : null;
+            if (target == null) return;
+            Vector3 flat = Vector3.ProjectOnPlane(target.position - stool.position, stool.up);
+            if (flat.sqrMagnitude < .001f) return;
+            seatAnimationOrigin.rotation = Quaternion.LookRotation(flat, stool.up);
+            seatAnimationOrigin.position = stool.position - flat.normalized * .30f;
+        }
+
+        private bool enigmaView;
+
+        internal Transform EnigmaTarget
+        {
+            get
+            {
+                Transform radio = transform.parent == null ? null : transform.parent.parent;
+                return EnigmaBridge.FindSeatFocus(radio);
+            }
+        }
+
+        public bool IsEnigmaView => isSeated && enigmaView && EnigmaTarget != null;
+        public bool ReadingEnigmaBook => enigmaView && IsBookFocused();
+
+        internal bool SelectDeskView(bool forEnigma)
+        {
+            if (forEnigma && EnigmaTarget == null) return false;
+            nextViewEnigma = forEnigma;
+            return true;
+        }
+
+        private void SetDeskPose(bool atEnigma)
+        {
+            cameraAnchor.localPosition = radioEyeOffset;
+            if (dofTargetAnchor != null) dofTargetAnchor.localPosition = radioFocusOffset;
+            baseLocalRotation = radioRotation;
+            Transform target = atEnigma ? EnigmaTarget : null;
+            enigmaView = target != null;
+            if (target == null) return;
+            // Keep the eye on the stool, not above the machine. The radio desk brings the controls to the operator.
+            Transform stool = transform.parent;
+            // Both stools share the same books and last open spread.
+            Transform radio = stool.parent.Find("Radio.") ?? stool.parent;
+            AttachDeskBook(radio.Find(DeskBookRig.ElektraSonneObjectName)?.GetComponent<DeskBookRig>());
+            AttachOkmDeskBook(radio.Find(DeskBookRig.OkmBookObjectName)?.GetComponent<DeskBookRig>());
+            Vector3 toward = Vector3.ProjectOnPlane(target.position-stool.position,target.up);
+            if(toward.sqrMagnitude>.001f)
+                cameraAnchor.position = stool.position + target.up * 1.115f + toward.normalized * .035f;
+            Transform parent = cameraAnchor.parent;
+            Quaternion look = Quaternion.LookRotation(target.position - cameraAnchor.position, target.up);
+            baseLocalRotation = parent != null ? Quaternion.Inverse(parent.rotation) * look : look;
+            if (dofTargetAnchor != null) dofTargetAnchor.position = target.position;
+        }
         private T3PLLa38Rig receiverRig;
         private ResourceLink<InputAxis> horizontalLookAxis;
         private ResourceLink<InputAxis> verticalLookAxis;
@@ -67,7 +139,11 @@ namespace UBOAT.Mods.RadioNavigation
         private float currentFovDeg = RadioDFPoseMath.MaxZoomFovDeg;
         private float restoredFovDeg = RadioDFPoseMath.MaxZoomFovDeg;
         private static RadioDirectionFinderController seatedInstance;
+        internal static RadioDirectionFinderController SeatedForSave => IsPlayerAtChair ? seatedInstance : null;
         internal static bool IsPlayerAtChair => seatedInstance.IsNotNull() && seatedInstance.isSeated;
+        /// <summary>Seated and looking at the Enigma desk: the only place the
+        /// Enigma mod accepts its desk keys (F7 sheet, F9 notebook, ...).</summary>
+        internal static bool IsPlayerAtEnigma => IsPlayerAtChair && seatedInstance.IsEnigmaView;
 
         private bool hasRestoredFov;
         private readonly ReadingNearClipLease nearClipLease = new ReadingNearClipLease();
@@ -100,6 +176,8 @@ namespace UBOAT.Mods.RadioNavigation
         private readonly DeskLampTapTracker<DeskLampRig> lampTap = new DeskLampTapTracker<DeskLampRig>();
         private DeskLampRig hoveredLamp;
         private DeskBookRig deskBook;
+        private DeskBookRig navigationDeskBook;
+        private DeskBookRig okmDeskBook;
         private DeskNotepadRig deskNotepad;
         private string hoveredBookTooltip;
         private bool isPointerOverBook;
@@ -193,7 +271,9 @@ namespace UBOAT.Mods.RadioNavigation
             DetachAnchorGuard();
             cameraAnchor = camAnchor;
             dofTargetAnchor = dofAnchor;
-            baseLocalRotation = initialLocalRotation;
+            baseLocalRotation = radioRotation = initialLocalRotation;
+            radioEyeOffset = camAnchor.localPosition;
+            if (dofAnchor != null) radioFocusOffset = dofAnchor.localPosition;
             receiverRig = rig;
             AttachAnchorGuard(camAnchor);
             CacheCurrentDofTarget();
@@ -246,7 +326,14 @@ namespace UBOAT.Mods.RadioNavigation
 
         internal void AttachDeskBook(DeskBookRig book)
         {
-            deskBook = book;
+            deskBook = navigationDeskBook = book;
+        }
+
+        internal void AttachOkmDeskBook(DeskBookRig book)
+        {
+            okmDeskBook = book;
+            if (deskBook == null)
+                deskBook = book;
         }
 
         internal void AttachDeskNotepad(DeskNotepadRig notepad)
@@ -285,6 +372,8 @@ namespace UBOAT.Mods.RadioNavigation
             }
 
             RadioDirectionFinderInstaller.ClearDeferredCameraExit();
+            SetDeskPose(nextViewEnigma || enigmaView);
+            nextViewEnigma = false;
             EnsureCrewVisibility();
             CacheCurrentDofTarget();
             cachedMainCamera = ResolveRaycastCamera(controller);
@@ -310,13 +399,13 @@ namespace UBOAT.Mods.RadioNavigation
             UnityEngine.Camera fovCam = ResolvePrimaryCamera(controller);
             hasRestoredFov = fovCam != null;
             restoredFovDeg = fovCam != null ? fovCam.fieldOfView : RadioDFPoseMath.MaxZoomFovDeg;
-            targetFovDeg = RadioDFPoseMath.ClampZoomFov(restoredFovDeg);
+            targetFovDeg = enigmaView ? 54f : RadioDFPoseMath.ClampZoomFov(restoredFovDeg);
             currentFovDeg = targetFovDeg;
             WriteCameraFov(controller);
 
             anchor.localRotation = baseLocalRotation;
             EnsureAnchorGuardBound();
-            receiverRig?.SetCollidersEnabled(true);
+            receiverRig.OrNull()?.SetCollidersEnabled(true);
             RefreshObstructingCrew();
             DetachCameraTargetForTeardown(controller);
 
@@ -421,12 +510,12 @@ namespace UBOAT.Mods.RadioNavigation
 
             CacheCurrentDofTarget();
 
-            controller.MainCamera?.DisruptZoom();
+            controller.MainCamera.OrNull()?.DisruptZoom();
             TickCrewVisibilityPoll();
 
             StepLampTap();
             UpdateLookMode();
-            float scroll = Input.GetAxis("Mouse ScrollWheel");
+            float scroll = ReadSeatWheel();
 
             if (rmbLooking)
             {
@@ -443,19 +532,50 @@ namespace UBOAT.Mods.RadioNavigation
 
             TickHotkeyFeedbackTimer();
 
+            if (enigmaView && !IsBookFocused())
+            {
+                HideTooltip();
+                bookActionBar.Hide();
+                notepadActionBar.Hide();
+                if (deskNotepad.IsNotNull())
+                    deskNotepad.StepHandPose(Time.unscaledDeltaTime, ResolveRaycastCamera(controller));
+                HandleSeatedWheelScroll(controller, scroll);
+                AdvanceZoomSmoothing(controller);
+                return;
+            }
             HandleControlInteraction(controller);
             UnityEngine.Camera rayCam = ResolveRaycastCamera(controller);
-            if (deskBook.IsNotNull())
-                deskBook.StepBook(Time.unscaledDeltaTime, rayCam);
+            if (navigationDeskBook.IsNotNull())
+                navigationDeskBook.StepBook(Time.unscaledDeltaTime, rayCam);
+            if (okmDeskBook.IsNotNull())
+                okmDeskBook.StepBook(Time.unscaledDeltaTime, rayCam);
             if (deskNotepad.IsNotNull())
                 deskNotepad.StepHandPose(Time.unscaledDeltaTime, rayCam);
             SyncDeskActionBars(controller, rayCam);
-            HandleChartPlotHotkey(controller);
-            HandleHelpHotkey(controller);
-            RadioBearingLopMapLines.Shared.TryFlushPending();
+            if (!enigmaView)
+            {
+                HandleChartPlotHotkey(controller);
+                HandleHelpHotkey(controller);
+                RadioBearingLopMapLines.Shared.TryFlushPending();
+            }
             HandleSeatedWheelScroll(controller, scroll);
             AdvanceZoomSmoothing(controller);
             UpdateControllerTooltip();
+        }
+
+        /// <summary>This frame's wheel for the seat camera: zero while the Enigma desk uses the
+        /// wheel itself (key book, form, hovered rotor). Stops an in-flight zoom too, and no
+        /// scroll is queued for when the desk releases the wheel.</summary>
+        private float ReadSeatWheel()
+        {
+            float scroll = Input.GetAxis("Mouse ScrollWheel");
+            if (enigmaView && !IsBookFocused() && !IsNotepadFocused() &&
+                (Mathf.Abs(scroll) > 0.001f || currentFovDeg != targetFovDeg) && EnigmaBridge.IsWheelCaptured())
+            {
+                targetFovDeg = currentFovDeg;
+                return 0f;
+            }
+            return scroll;
         }
 
         private void SyncDeskActionBars(GenericCameraController controller, UnityEngine.Camera rayCam)
@@ -585,6 +705,15 @@ namespace UBOAT.Mods.RadioNavigation
             ExitStationState(activeController, true, true);
             ClearMapSuspendedSession(true);
             nearClipLease.Release();
+            ReleaseCursorVisibilityFlag();
+        }
+
+        // A seated save load tears the station down without running the camera exit. CursorManager
+        // outlives the scene, so a flag left by a destroyed station keeps the cursor visible and
+        // disables right-mouse look for the rest of the session.
+        private void ReleaseCursorVisibilityFlag()
+        {
+            GetService<CursorManager>()?.RemoveCursorVisibilityFlag(this);
         }
 
         public void OnDestroy()
@@ -594,6 +723,7 @@ namespace UBOAT.Mods.RadioNavigation
             ExitStationState(activeController, true, true);
             ClearMapSuspendedSession(true);
             nearClipLease.Release();
+            ReleaseCursorVisibilityFlag();
         }
 
         internal bool IsOperatorSuspendedForMap(PlayableCharacter character)

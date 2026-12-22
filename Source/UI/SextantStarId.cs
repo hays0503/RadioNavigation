@@ -352,11 +352,11 @@ namespace UBOAT.Mods.RadioNavigation
             }
 
             DateTime utc = GameTimeResolver.GetUtcNow();
-            if (body.Kind == CelestialBodyKind.Moon)
+            if (body.Kind == CelestialBodyKind.Moon || body.Kind == CelestialBodyKind.Planet)
             {
-                double jd = CelestialEphemeris.JdFor(CelestialBody.Moon(), utc);
+                double jd = CelestialEphemeris.JdFor(body, utc);
                 double lst = AstroMath.LstDeg(jd, lon);
-                if (!AstroMath.MoonTopocentricRaDec(jd, lat, lst,
+                if (!CelestialEphemeris.ComputeForObserver(body, utc, lat, lon,
                         out double raRad, out double decRad))
                     return false;
                 return EnuDirection(raRad, decRad, lst, lat, out dir, out altDeg);
@@ -451,7 +451,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         /// <summary>
         /// Nearest sightable body in the cone: measuring Sun, then the
-        /// Moon and the catalog stars by own ephemeris, closest wins.
+        /// Moon, the planets and the catalog stars by own ephemeris, closest wins.
         /// </summary>
         private CelestialBody FindNearestBody(out float bodyAltDeg, out Vector3 bodyDir,
             Vector3 pipFwd, double coneDeg,
@@ -490,8 +490,7 @@ namespace UBOAT.Mods.RadioNavigation
             double moonLst = AstroMath.LstDeg(moonJd, lon);
 
             double bestCos = Math.Cos(coneDeg * Mathf.Deg2Rad);
-            int bestHip = -1;
-            bool moonBest = false;
+            CelestialBody best = CelestialBody.None();
             float bestAlt = -1f;
             Vector3 bestDir = Vector3.zero;
 
@@ -504,7 +503,25 @@ namespace UBOAT.Mods.RadioNavigation
                 bestCos = moonCos;
                 bestAlt = moonAlt;
                 bestDir = moonDir;
-                moonBest = true;
+                best = CelestialBody.Moon();
+            }
+
+            for (int planetId = 0; planetId < CelestialBody.PlanetCount; planetId++)
+            {
+                CelestialBody planet = CelestialBody.Planet(planetId);
+                if (!CelestialEphemeris.ComputeForObserver(planet, utc, lat, lon,
+                        out double planetRa, out double planetDec))
+                    continue;
+                if (!EnuDirection(planetRa, planetDec, lstDeg, lat, out Vector3 planetDir, out float planetAlt)
+                    || planetAlt <= 0f)
+                    continue;
+                double planetCos = Vector3.Dot(pipFwd.normalized, planetDir);
+                if (planetCos <= bestCos)
+                    continue;
+                bestCos = planetCos;
+                bestAlt = planetAlt;
+                bestDir = planetDir;
+                best = planet;
             }
 
             int starHip;
@@ -515,28 +532,17 @@ namespace UBOAT.Mods.RadioNavigation
                     out starDir)
                 && starCos > bestCos)
             {
-                bestHip = starHip;
                 bestAlt = starAlt;
                 bestDir = starDir;
-                moonBest = false;
+                string name;
+                if (!NavStarNames.TryGetName(starHip, out name))
+                    name = "HIP " + starHip;
+                best = CelestialBody.Star(starHip, name);
             }
 
-            if (moonBest)
-            {
-                bodyAltDeg = bestAlt;
-                bodyDir = bestDir;
-                return CelestialBody.Moon();
-            }
-            if (bestHip >= 0)
-            {
-                bodyAltDeg = bestAlt;
-                bodyDir = bestDir;
-                string name;
-                if (!NavStarNames.TryGetName(bestHip, out name))
-                    name = "HIP " + bestHip;
-                return CelestialBody.Star(bestHip, name);
-            }
-            return CelestialBody.None();
+            bodyAltDeg = bestAlt;
+            bodyDir = bestDir;
+            return best;
         }
 
         private static CelestialBody FindSunInCone(Vector3 pipFwd, double coneDeg,

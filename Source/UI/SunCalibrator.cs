@@ -19,6 +19,18 @@ namespace UBOAT.Mods.RadioNavigation
 
         public void Load()
         {
+            if (TodSiderealPatch.Active)
+            {
+                // The native sky clock is fixed: the stored SUNDRIFT dt only
+                // measured the old TOD defect (≈ −6.4 min in November) and would
+                // now push the mod's ephemeris off the real Sun. Discard it.
+                if (PlayerPrefs.HasKey(SunCalibrationPrefsKey))
+                {
+                    PlayerPrefs.DeleteKey(SunCalibrationPrefsKey);
+                    Debug.Log(LogPrefix + " SUNDRIFT calibration discarded: TOD sidereal fix active");
+                }
+                return;
+            }
             float saved = PlayerPrefs.GetFloat(SunCalibrationPrefsKey, 0f);
             if (Math.Abs(saved) > 1e-4)
             {
@@ -55,6 +67,14 @@ namespace UBOAT.Mods.RadioNavigation
                 Debug.Log(string.Format(CultureInfo.InvariantCulture,
                     "{0} SUNDRIFT calibration kept: dt={1:F2} min (series active)",
                     LogPrefix, SunEphemerisCalibration.DeltaMinutes));
+                return;
+            }
+
+            if (TodSiderealPatch.Active)
+            {
+                // Native sky follows real UT: no clock error left to absorb.
+                SunEphemerisCalibration.SetDelta(0);
+                worksheet.InvalidateCard();
                 return;
             }
 

@@ -7,9 +7,11 @@ namespace UBOAT.Mods.RadioNavigation.Tests
     /// P1b (CELESTIAL_REALISM_PLAN): the generated StarCatalog's effective
     /// epoch is 1926.0, not the 1942.0 its header claims — the converter
     /// applied a 74-year shift from J2000. Runtime precession must start from
-    /// CatalogEpochJd. Etalons below are independent: J2000 Hipparcos
-    /// positions + proper motion precessed with a separate implementation
-    /// (Python/Meeus 21.2-21.4); the catalog chain reproduces them to ≤0.002°.
+    /// CatalogEpochJd. Etalons below are independent APPARENT places of date:
+    /// Stellarium hip_gaia3 (Gaia DR3, J2016, full 6D astrometry) observed
+    /// with Skyfield + JPL DE421 (precession, nutation, aberration, light
+    /// deflection). The catalog chain (precession + nutation + aberration)
+    /// reproduces them to ≤0.2′; precession alone left up to 0.66′.
     /// </summary>
     public sealed class StarPrecessionTests
     {
@@ -35,16 +37,16 @@ namespace UBOAT.Mods.RadioNavigation.Tests
 
         private static readonly Etalon[] Etalons =
         {
-            new Etalon(32349, "Sirius",   100.6152, -16.6308, 100.6483, -16.6349, 100.6813, -16.6391),
-            new Etalon(91262, "Vega",     278.7183,  38.7259, 278.7436,  38.7286, 278.7690,  38.7314),
-            new Etalon(69673, "Arcturus", 213.2195,  19.4993, 213.2537,  19.4836, 213.2879,  19.4680),
-            new Etalon(24608, "Capella",   78.0446,  45.9381,  78.1000,  45.9412,  78.1554,  45.9443),
-            new Etalon(24436, "Rigel",     77.9012,  -8.2707,  77.9372,  -8.2672,  77.9733,  -8.2637),
-            new Etalon(27989, "Betelgeuse",87.9670,   7.3973,  88.0076,   7.3979,  88.0482,   7.3985),
-            new Etalon(11767, "Polaris",   25.4898,  88.9738,  25.9380,  88.9889,  26.3992,  89.0038),
-            new Etalon(97649, "Altair",   296.9519,   8.7059, 296.9884,   8.7138, 297.0250,   8.7217),
-            new Etalon(102098, "Deneb",   309.8379,  45.0615, 309.8635,  45.0722, 309.8890,  45.0830),
-            new Etalon(65474, "Spica",    200.4940, -10.8435, 200.5335, -10.8592, 200.5730, -10.8748),
+            new Etalon(32349, "Sirius", 100.6242, -16.6334, 100.6537, -16.6379, 100.6839, -16.6401),
+            new Etalon(91262, "Vega", 278.7132, 38.7276, 278.7360, 38.7309, 278.7592, 38.7317),
+            new Etalon(69673, "Arcturus", 213.2194, 19.4970, 213.2497, 19.4833, 213.2815, 19.4678),
+            new Etalon(24608, "Capella", 78.0574, 45.9377, 78.1071, 45.9397, 78.1577, 45.9442),
+            new Etalon(24436, "Rigel", 77.9096, -8.2730, 77.9418, -8.2706, 77.9750, -8.2657),
+            new Etalon(27989, "Betelgeuse", 87.9761, 7.3951, 88.0124, 7.3949, 88.0497, 7.3972),
+            new Etalon(11767, "Polaris", 25.7168, 88.9797, 26.1590, 88.9928, 26.4993, 89.0074),
+            new Etalon(97649, "Altair", 296.9495, 8.7081, 296.9822, 8.7159, 297.0158, 8.7216),
+            new Etalon(102098, "Deneb", 309.8343, 45.0657, 309.8576, 45.0759, 309.8800, 45.0844),
+            new Etalon(65474, "Spica", 200.4965, -10.8434, 200.5320, -10.8572, 200.5680, -10.8722),
         };
 
         private static double JdOfYear(double year)
@@ -100,7 +102,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             CelestialEphemeris.PrecessCatalog(rawRaDeg, rawDecDeg, JdOfYear(year),
                 out double ra, out double dec);
             double sep = SeparationDeg(ra / Deg2Rad, dec / Deg2Rad, expRa, expDec);
-            Assert.True(sep <= 0.01, string.Format(
+            Assert.True(sep <= 0.2 / 60.0, string.Format(
                 "{0} {1:F0}: chain separation {2:F4} deg", e.Name, year, sep));
         }
 
@@ -110,7 +112,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             // Precessing from the measured catalog epoch must return the row
             // unchanged; if CatalogEpochJd were wrong this fails immediately.
             CelestialEphemeris.TryGetStarRaDec(32349, out double ra, out double dec);
-            CelestialEphemeris.PrecessCatalog(ra / Deg2Rad, dec / Deg2Rad,
+            AstroMath.Precess(ra, dec, CelestialEphemeris.CatalogEpochJd,
                 CelestialEphemeris.CatalogEpochJd, out double ra2, out double dec2);
             Assert.Equal(ra, ra2, 9);
             Assert.Equal(dec, dec2, 9);

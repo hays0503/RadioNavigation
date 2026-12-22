@@ -40,7 +40,7 @@ namespace UBOAT.Mods.RadioNavigation
         private void SetLoopRelativeDeg(float targetDeg)
         {
             loopRelativeDeg = T3PLLa38DfMath.Normalize360(targetDeg);
-            compassRig?.SetLoopAngle(loopRelativeDeg);
+            compassRig.OrNull()?.SetLoopAngle(loopRelativeDeg);
             exteriorAntenna.Sync(ResolveCurrentPlayerShip(), loopRelativeDeg);
             PushDfStateToSonne();
         }
@@ -167,7 +167,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         private void SetBandFrom3D(int index)
         {
-            bandIndex = T3PLLa38ControlMath.ClampInt(index, 0, 4);
+            bandIndex = T3PLLa38ControlMath.ClampInt(index, 0, DialConfig.Bands.Length - 1);
             ApplyBandTransform();
             PushTuningToSonne(SonneController.Instance);
             PushDfStateToSonne();

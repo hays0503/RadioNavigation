@@ -2793,6 +2793,143 @@ namespace RadioNavigation.SourceCheck
         /// WarnOnce.ShouldLog + Debug.LogWarning (first failure visible, no
         /// spam); behavior (fallback values) is unchanged.
         /// </summary>
+        /// <summary>
+        /// Save-hook gate: mod code reaches SavesManager's LoadingInitialization,
+        /// Loaded and SavingStarted only through SaveHooks, which guards every
+        /// participant. A direct subscription would let one exception abort the
+        /// game's save or load again. CelestialWorldHost is the documented
+        /// exception (instance-scoped, own lifecycle harness).
+        /// </summary>
+        [Fact]
+        public void SaveManagerEvents_AreReachedOnlyThroughSaveHooks()
+        {
+            if (!ModCompiler.HasModSource) return;
+
+            var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "SaveHooks.cs", "CelestialWorldHost.cs" };
+            var events = new[] { ".LoadingInitialization", ".Loaded", ".SavingStarted" };
+            var problems = new List<string>();
+            foreach (var path in ModCompiler.EnumerateSources())
+            {
+                string file = Path.GetFileName(path);
+                if (allowed.Contains(file))
+                    continue;
+                var root = CSharpSyntaxTree.ParseText(File.ReadAllText(path), path: path).GetRoot();
+                foreach (var assign in root.DescendantNodes().OfType<AssignmentExpressionSyntax>())
+                {
+                    if (!assign.IsKind(SyntaxKind.AddAssignmentExpression)
+                        && !assign.IsKind(SyntaxKind.SubtractAssignmentExpression))
+                        continue;
+                    string left = assign.Left.ToString();
+                    if (!events.Any(e => left.EndsWith(e, StringComparison.Ordinal)))
+                        continue;
+                    var line = assign.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+                    problems.Add($"{file}:{line} '{assign}' — subscribe through SaveHooks.Attach/Detach");
+                }
+            }
+
+            Assert.True(problems.Count == 0,
+                $"{problems.Count} direct SavesManager subscription(s):\n" + string.Join("\n", problems));
+        }
+
+        /// <summary>
+        /// Cross-mod contract gate: RadioNavigation's EnigmaBridge and Enigma's
+        /// RadioNavigationBridge must name the same objects, types and members,
+        /// and the members Enigma reflects on must keep the visibility its lookup
+        /// uses (public methods and IsEnigmaView; non-public IsFocusedInHands).
+        /// A mismatch compiles fine in both mods and only fails in game. Skipped
+        /// when the Enigma mod is not checked out next to RadioNavigation.
+        /// </summary>
+        [Fact]
+        public void EnigmaContract_BothModsAgree()
+        {
+            if (!ModCompiler.HasModSource) return;
+            string enigmaBridge = Path.GetFullPath(Path.Combine(ModCompiler.ModRoot, "..", "Enigma",
+                "Source", "Funkraum", "RadioNavigationBridge.cs"));
+            if (!File.Exists(enigmaBridge)) return;
+
+            var roots = ParseAllSources();
+            var rn = FindSourceType(roots, "EnigmaBridge");
+            Assert.NotNull(rn);
+            var enigma = CSharpSyntaxTree.ParseText(File.ReadAllText(enigmaBridge)).GetRoot()
+                .DescendantNodes().OfType<ClassDeclarationSyntax>()
+                .Single(c => c.Identifier.Text == "RadioNavigationBridge");
+
+            var problems = new List<string>();
+            Dictionary<string, string> rnNames = ConstStrings(rn), enigmaNames = ConstStrings(enigma);
+            foreach (string name in new[] { "SeatObjectName", "NotepadObjectName", "SeatTypeName",
+                "SeatEnigmaViewProperty", "NotepadTypeName", "NotepadInHandsProperty", "NotepadOfferMethod",
+                "NotepadReadMethod", "NotepadClearMethod", "NotepadCommandMethod", "NotepadWaveMethod",
+                "MachineModelPrefix", "SeatFocusName" })
+            {
+                string a, b;
+                rnNames.TryGetValue(name, out a);
+                enigmaNames.TryGetValue(name, out b);
+                if (a == null || b == null || a != b)
+                    problems.Add($"{name}: RadioNavigation '{a}' vs Enigma '{b}'");
+            }
+
+            var notepad = FindSourceType(roots, "DeskNotepadRig");
+            var seat = FindSourceType(roots, "RadioDirectionFinderController");
+            foreach (string method in new[] { "OfferEnigmaRadioTraffic", "ReadEnigmaRadioTraffic", "ClearEnigmaRadioTraffic",
+                "TakeManualEnigmaCommand", "SetManualEnigmaWave" })
+            {
+                var m = notepad == null ? null : notepad.Members.OfType<MethodDeclarationSyntax>()
+                    .FirstOrDefault(x => x.Identifier.Text == method);
+                if (m == null || !m.Modifiers.Any(SyntaxKind.PublicKeyword) || m.Modifiers.Any(SyntaxKind.StaticKeyword))
+                    problems.Add($"DeskNotepadRig.{method} must stay a public instance method (Enigma: GetMethod)");
+            }
+            var inHands = notepad == null ? null : notepad.Members.OfType<PropertyDeclarationSyntax>()
+                .FirstOrDefault(x => x.Identifier.Text == "IsFocusedInHands");
+            if (inHands == null || inHands.Modifiers.Any(SyntaxKind.PublicKeyword) || inHands.Modifiers.Any(SyntaxKind.StaticKeyword))
+                problems.Add("DeskNotepadRig.IsFocusedInHands must stay a non-public instance property (Enigma: NonPublic|Instance)");
+            var view = seat == null ? null : seat.Members.OfType<PropertyDeclarationSyntax>()
+                .FirstOrDefault(x => x.Identifier.Text == "IsEnigmaView");
+            if (view == null || !view.Modifiers.Any(SyntaxKind.PublicKeyword) || view.Modifiers.Any(SyntaxKind.StaticKeyword))
+                problems.Add("RadioDirectionFinderController.IsEnigmaView must stay a public instance property (Enigma: GetProperty)");
+
+            Assert.True(problems.Count == 0,
+                $"{problems.Count} Enigma contract mismatch(es):\n" + string.Join("\n", problems));
+        }
+
+        /// <summary>Values of the type's const string fields: literals, nameof(...)
+        /// and '+' concatenations of those, as the C# compiler folds them.</summary>
+        private static Dictionary<string, string> ConstStrings(TypeDeclarationSyntax type)
+        {
+            var result = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var field in type.Members.OfType<FieldDeclarationSyntax>())
+            {
+                if (!field.Modifiers.Any(SyntaxKind.ConstKeyword))
+                    continue;
+                foreach (var v in field.Declaration.Variables)
+                {
+                    string value = v.Initializer == null ? null : FoldConstString(v.Initializer.Value);
+                    if (value != null)
+                        result[v.Identifier.Text] = value;
+                }
+            }
+            return result;
+        }
+
+        private static string FoldConstString(ExpressionSyntax expression)
+        {
+            if (expression is LiteralExpressionSyntax literal && literal.IsKind(SyntaxKind.StringLiteralExpression))
+                return literal.Token.ValueText;
+            if (expression is BinaryExpressionSyntax binary && binary.IsKind(SyntaxKind.AddExpression))
+            {
+                string left = FoldConstString(binary.Left), right = FoldConstString(binary.Right);
+                return left == null || right == null ? null : left + right;
+            }
+            if (expression is InvocationExpressionSyntax call && call.Expression.ToString() == "nameof"
+                && call.ArgumentList.Arguments.Count == 1)
+            {
+                string text = call.ArgumentList.Arguments[0].Expression.ToString();
+                return text.Substring(text.LastIndexOf('.') + 1);
+            }
+            if (expression is ParenthesizedExpressionSyntax parens)
+                return FoldConstString(parens.Expression);
+            return null;
+        }
+
         [Fact]
         public void NoSilentCatches()
         {
@@ -3072,6 +3209,17 @@ namespace RadioNavigation.SourceCheck
                     || (inv.Expression is MemberAccessExpressionSyntax qualified
                         && qualified.Name is IdentifierNameSyntax qname
                         && qname.Identifier.Text == name));
+        }
+
+        /// <summary>True when <paramref name="scope"/> calls SaveHooks.Attach with
+        /// the named argument <paramref name="argumentName"/> (loadingInitialization,
+        /// loaded or savingStarted).</summary>
+        private static bool AttachesSaveHook(SyntaxNode scope, string argumentName)
+        {
+            return scope.DescendantNodes().OfType<InvocationExpressionSyntax>()
+                .Any(inv => inv.Expression.ToString() == "SaveHooks.Attach"
+                    && inv.ArgumentList.Arguments.Any(a => a.NameColon != null
+                        && a.NameColon.Name.Identifier.Text == argumentName));
         }
 
         private static TypeDeclarationSyntax FindSourceType(
@@ -6984,12 +7132,10 @@ namespace RadioNavigation.SourceCheck
                     && !f.Modifiers.Any(SyntaxKind.StaticKeyword)))
                     problems.Add("carrier has no instance string Payload");
                 var install = FindMethod(persistence, "TryInstall");
-                foreach (string name in new[] { "LoadingInitialization", "Loaded", "SavingStarted" })
+                foreach (string name in new[] { "loadingInitialization", "loaded", "savingStarted" })
                 {
-                    if (install == null || !install.DescendantNodes().OfType<AssignmentExpressionSyntax>()
-                        .Any(a => a.IsKind(SyntaxKind.AddAssignmentExpression)
-                            && a.Left.ToString().EndsWith("." + name, StringComparison.Ordinal)))
-                        problems.Add("astro save does not subscribe to " + name);
+                    if (install == null || !AttachesSaveHook(install, name))
+                        problems.Add("astro save does not subscribe to " + name + " through SaveHooks.Attach");
                 }
                 var save = FindMethod(persistence, "OnSavingStarted");
                 if (save == null || !InvokesName(save, "CaptureState")
@@ -7174,11 +7320,9 @@ namespace RadioNavigation.SourceCheck
             {
                 if (FindMethod(sanitizer, "TryInstall") == null)
                     problems.Add("MapSaveSanitizer.TryInstall not found");
-                if (!sanitizer.DescendantNodes().OfType<IdentifierNameSyntax>()
-                    .Any(n => n.Identifier.Text == "SavingStarted"))
+                if (!AttachesSaveHook(sanitizer, "savingStarted"))
                     problems.Add("MapSaveSanitizer never hooks SavesManager.SavingStarted — autosaves would re-serialize junk rows");
-                if (!sanitizer.DescendantNodes().OfType<IdentifierNameSyntax>()
-                    .Any(n => n.Identifier.Text == "Loaded"))
+                if (!AttachesSaveHook(sanitizer, "loaded"))
                     problems.Add("MapSaveSanitizer never hooks SavesManager.Loaded — a polluted save would materialize before cleanup");
             }
 

@@ -19,31 +19,34 @@ namespace UBOAT.Mods.RadioNavigation
         private const string Prefix = "RadioNav SIGHTLINE ";
         public const double HalfLengthNm = 20;
 
-        public static SextantLopSegment[] Build(RunningFixCalculator calc, double courseDeg, double speedKn)
+        /// <summary>Each line is transferred to the latest sight by the run made
+        /// good between the two sights (RunningFixCalculator.RunBetween), the
+        /// same transfer the solver and the sight book use.</summary>
+        public static SextantLopSegment[] Build(RunningFixCalculator calc)
         {
             var result = new List<SextantLopSegment>(6);
-            DateTime latest = LatestUtc(calc);
-            Add(result, calc.Observation1, 1, latest, courseDeg, speedKn);
-            Add(result, calc.Observation2, 2, latest, courseDeg, speedKn);
-            Add(result, calc.Observation3, 3, latest, courseDeg, speedKn);
+            SextantObservation latest = Latest(calc);
+            Add(result, calc.Observation1, 1, latest);
+            Add(result, calc.Observation2, 2, latest);
+            Add(result, calc.Observation3, 3, latest);
             return result.ToArray();
         }
 
-        private static DateTime LatestUtc(RunningFixCalculator calc)
+        private static SextantObservation Latest(RunningFixCalculator calc)
         {
-            DateTime latest = DateTime.MinValue;
-            if (calc.Observation1 != null) latest = calc.Observation1.Utc;
-            if (calc.Observation2 != null && calc.Observation2.Utc > latest) latest = calc.Observation2.Utc;
-            if (calc.Observation3 != null && calc.Observation3.Utc > latest) latest = calc.Observation3.Utc;
+            SextantObservation latest = calc.Observation1;
+            if (calc.Observation2 != null && (latest == null || calc.Observation2.Utc > latest.Utc)) latest = calc.Observation2;
+            if (calc.Observation3 != null && (latest == null || calc.Observation3.Utc > latest.Utc)) latest = calc.Observation3;
             return latest;
         }
 
         private static void Add(List<SextantLopSegment> result, SextantObservation obs, int slot,
-            DateTime latest, double course, double speed)
+            SextantObservation latest)
         {
             if (obs == null)
                 return;
-            double run = speed * Math.Max(0, (latest - obs.Utc).TotalHours);
+            double course, run;
+            RunningFixCalculator.RunBetween(obs, latest, out course, out run);
             LineOfPosition original = RunningFixCalculator.BuildLop(obs);
             SextantLopSegment segment;
             if (TrySegment(original, slot, false, run == 0, obs.Utc, out segment))
@@ -51,7 +54,7 @@ namespace UBOAT.Mods.RadioNavigation
             if (run == 0)
                 return; // O=T: do not draw two indistinguishable copies
             LineOfPosition moved = RunningFixCalculator.TranslateLop(original, course, run);
-            if (TrySegment(moved, slot, true, false, latest, out segment))
+            if (TrySegment(moved, slot, true, false, latest.Utc, out segment))
                 result.Add(segment);
         }
 

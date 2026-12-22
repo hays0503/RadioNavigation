@@ -13,7 +13,6 @@ namespace UBOAT.Mods.RadioNavigation
     internal sealed class CPlathAnimatedActor
     {
         const string BundleName = "cplath_animated";
-        object bundle;
         GameObject model;
         CPlathAdaptiveAnimationPlayer player;
         CPlathAdaptiveMechanismRig mechanisms;
@@ -34,7 +33,7 @@ namespace UBOAT.Mods.RadioNavigation
         internal GameObject PointerModel { get { return initialized ? model : null; } }
         internal CPlathAdaptiveAnimationPlayer.Phase Phase { get { return player != null ? player.CurrentPhase : CPlathAdaptiveAnimationPlayer.Phase.Stowed; } }
         internal static bool Installed
-        { get { return File.Exists(Path.Combine(Application.persistentDataPath, "Mods", "RadioNavigation", "CPlath", BundleName)); } }
+        { get { return File.Exists(ModPaths.Combine("CPlath", BundleName)); } }
 
         internal void Take()
         {
@@ -52,24 +51,12 @@ namespace UBOAT.Mods.RadioNavigation
 
         void Create()
         {
-            Type type = GameTypeCache.Resolve("UnityEngine.AssetBundle", "UnityEngine.AssetBundleModule");
-            if (type == null) throw new InvalidOperationException("AssetBundle API unavailable");
-            if (bundle == null)
-            {
-                var loaded = Method(type, "GetAllLoadedAssetBundles", true, 0).Invoke(null, null) as IEnumerable;
-                if (loaded != null) foreach (object candidate in loaded)
-                {
-                    var unity = candidate as UnityEngine.Object;
-                    if (unity != null && unity.name == BundleName) { bundle = candidate; break; }
-                }
-            }
-            if (bundle == null) bundle = Method(type, "LoadFromFile", true, 1).Invoke(null,
-                new object[] { Path.Combine(Application.persistentDataPath, "Mods", "RadioNavigation", "CPlath", BundleName) });
+            object bundle = AssetBundles.FindOrLoad(BundleName, ModPaths.Combine("CPlath", BundleName));
             if (bundle == null) throw new InvalidOperationException("Animated C. Plath bundle failed to load");
-            string[] assets = Method(type, "GetAllAssetNames", false, 0).Invoke(bundle, null) as string[];
-            if (assets == null) throw new InvalidOperationException("Animated asset inventory unavailable");
-            Func<string, UnityEngine.Object> load = suffix => Method(type, "LoadAsset", false, 1).Invoke(bundle,
-                new object[] { assets.Single(a => a.EndsWith("/"+suffix, StringComparison.OrdinalIgnoreCase)) }) as UnityEngine.Object;
+            string[] assets = AssetBundles.AssetNames(bundle);
+            if (assets.Length == 0) throw new InvalidOperationException("Animated asset inventory unavailable");
+            Func<string, UnityEngine.Object> load = suffix => AssetBundles.LoadAsset(bundle,
+                assets.Single(a => a.EndsWith("/"+suffix, StringComparison.OrdinalIgnoreCase)));
             var prefab = load("CPlath_Animated_UBOAT.prefab") as GameObject;
             var bindings = load("mechanism_bindings.json") as TextAsset;
             clips = new[] { "RaiseHoldLower", "EnterRead", "ReadHold", "ExitRead" }
@@ -192,11 +179,6 @@ namespace UBOAT.Mods.RadioNavigation
                 if (field != null) return field.GetValue(instance);
             }
             return null;
-        }
-        static MethodInfo Method(Type type, string name, bool isStatic, int count)
-        {
-            var flags = BindingFlags.Public | (isStatic ? BindingFlags.Static : BindingFlags.Instance);
-            return type.GetMethods(flags).Single(m => m.Name == name && !m.IsGenericMethod && m.GetParameters().Length == count);
         }
     }
 }

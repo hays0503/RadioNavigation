@@ -78,20 +78,21 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.Equal(0.5, d.EyeWeight);
             Assert.Equal(10.761166666666666, d.BaseArcMin, 10);
             Assert.Equal(-0.1, d.MonthArcMin);
-            Assert.Equal(337, obs.LhaDeg, 10);
+            Assert.Equal(337.00683981481484, obs.LhaDeg, 10);
             // Independently evaluated spherical formula, NOT the earlier chat's
             // 149.86/149.9 azimuth and rounded 39°42.25′ height.
-            Assert.Equal(39.704547918709515, obs.HcDeg, 10);
-            Assert.Equal(149.81869927153878, obs.AzDeg, 10);
-            Assert.Equal(-18.211708455903874, obs.InterceptNm, 9);
+            Assert.Equal(39.73521902641478, obs.HcDeg, 10);
+            Assert.Equal(149.81575704747544, obs.AzDeg, 10);
+            Assert.Equal(-20.051974918219884, obs.InterceptNm, 9);
             string text = SightBookText.Compose(new SextantSaveSnapshot { Observation1 = obs }, null);
             Assert.Contains("глаз(высота глаза) = 5.500000 м; месяц = 9", text);
             Assert.Contains("b(базовая поправка) = 10.7612′", text);
             Assert.Contains("F VIII(сохранённая полная поправка) = 10.6612′", text);
             Assert.Contains("GHA₀(угол строки) = 300°01.100′", text);
             Assert.Contains("d(изменение за четыре часа) = -3.60′", text);
-            Assert.Contains("LHA(местный часовой угол) = 337°00.000′", text);
-            Assert.Contains("t(меньший часовой угол) = 23°00.000′", text);
+            Assert.Contains("g(поправка за четыре часа) = 0.80′", text);
+            Assert.Contains("LHA(местный часовой угол) = 337°00.410′", text);
+            Assert.Contains("t(меньший часовой угол) = 22°59.590′", text);
             Assert.Contains("Готовые минуты ещё раз на 60 не умножай", text);
             Assert.DoesNotContain("149.8 — округление", text);
             Assert.DoesNotContain("9.98881", text);
@@ -258,7 +259,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             calc.Record(Star(CelestialBody.Star(69673, "Arcturus"), time, 0));
             calc.Record(Star(CelestialBody.Star(102098, "Deneb"), time, 0.5));
             CockedHatResult hat;
-            Assert.True(calc.CalculateTriangleFix(0, 0, 2, out hat));
+            Assert.True(calc.CalculateTriangleFix(2, out hat));
             Assert.True(hat.UsedBestPairFallback);
             Assert.True(hat.RadiusNm > 6);
             double p = (hat.SideANm + hat.SideBNm + hat.SideCNm) / 2;
@@ -300,10 +301,10 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             a.AzDeg = 0; b.AzDeg = 90; c.AzDeg = 0;
             calc.Record(a); calc.Record(b); calc.Record(c);
             CockedHatResult hat;
-            Assert.True(calc.CalculateTriangleFix(90, 12, 2, out hat));
+            Assert.True(calc.CalculateTriangleFix(2, out hat));
             Assert.True(hat.UsedBestPairFallback);
             double pairLat, pairLon;
-            Assert.True(calc.CalculateFix(90, 12, out pairLat, out pairLon));
+            Assert.True(calc.CalculateFix(out pairLat, out pairLon));
             Assert.Equal(pairLat, hat.FixLatDeg, 10);
             Assert.Equal(pairLon, hat.FixLonDeg, 10);
             string book = null;
@@ -332,7 +333,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             var calc = new RunningFixCalculator();
             calc.Record(a); calc.Record(b); calc.Record(c);
             CockedHatResult hat;
-            Assert.True(calc.CalculateTriangleFix(0, 0, 2, out hat));
+            Assert.True(calc.CalculateTriangleFix(2, out hat));
             Assert.False(hat.UsedBestPairFallback);
             string book = null;
             var worksheet = new SextantWorksheet(new Position(), text => book = text);
@@ -372,6 +373,13 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             return RunningFixCalculator.BuildObservation(time, truth.HcDeg + error, 54 + 5.0 / 60, 18 + 10.0 / 60, body);
         }
 
+        /// <summary>Moves the recorded DR <paramref name="eastNm"/> nautical miles east.</summary>
+        private static SextantObservation EastOf(SextantObservation obs, double eastNm)
+        {
+            obs.DrLonDeg += eastNm / (60.0 * Math.Cos(obs.DrLatDeg * Math.PI / 180.0));
+            return obs;
+        }
+
         [Fact]
         public void SightBook_DegenerateTriangleDoesNotInventZeroMetrics()
         {
@@ -385,16 +393,18 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         {
             var calc = new RunningFixCalculator();
             var body = CelestialBody.Star(91262, "Vega");
-            calc.Record(Star(body, Time, 0));
-            calc.Record(Star(body, Time.AddMinutes(5), 0));
-            calc.Record(Star(body, Time.AddMinutes(10), 0));
-            string three = SightBookFixText.ComposeTransfers(calc, 90, 12, true, true);
+            // The boat runs east at 12 kn: the recorded DR moves 1 NM per 5 min.
+            calc.Record(EastOf(Star(body, Time, 0), 0));
+            calc.Record(EastOf(Star(body, Time.AddMinutes(5), 0), 1));
+            calc.Record(EastOf(Star(body, Time.AddMinutes(10), 0), 2));
+            string three = SightBookFixText.ComposeTransfers(calc, true);
             Assert.Contains("S(ход лодки для переноса) = 2.000 морской мили", three);
+            Assert.Contains("V(скорость над грунтом) = 12.000 узла", three);
+            Assert.Contains("K(курс над грунтом) = 90.000°", three);
             Assert.Contains("[F3a]", three);
-            string two = SightBookFixText.ComposeTransfers(calc, 90, 12, false, false);
+            string two = SightBookFixText.ComposeTransfers(calc, false);
             Assert.Contains("S(ход лодки для переноса) = 1.000 морской мили", two);
             Assert.DoesNotContain("[F3a]", two);
-            Assert.Contains("оценка курса/скорости устарела", two);
             Assert.Contains(Time.AddMinutes(5).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture), two);
         }
 

@@ -5,6 +5,11 @@ namespace UnityEngine
     public static class Mathf
     {
         public const float Rad2Deg = 57.29578f;
+        public const float PI = (float)Math.PI;
+
+        public static float Sin(float f) => (float)Math.Sin(f);
+
+        public static float Abs(float f) => Math.Abs(f);
 
         public static int RoundToInt(float f) => (int)Math.Round(f);
 

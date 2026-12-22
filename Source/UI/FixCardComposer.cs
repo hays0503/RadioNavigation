@@ -41,7 +41,7 @@ namespace UBOAT.Mods.RadioNavigation
         // ephemeris is now the Meeus-47 series (±0.1° instead of ±0.3°).
         // "P: справка" opens the on-screen F-Tafel legend.
         private const string FixCardAssumptions =
-            "LL: F VIII; \u043F\u0440\u043E\u0447\u0438\u0435 \u0431\u0435\u0437 \u0440\u0435\u0444\u0440\u0430\u043A\u0446\u0438\u0438/dip \u00B7 " +
+            "LL: F VIII; \u0437\u0432\u0451\u0437\u0434\u044B/\u043F\u043B\u0430\u043D\u0435\u0442\u044B/\u041B\u0443\u043D\u0430 \u2212dip \u0430\u0432\u0442\u043E, \u0431\u0435\u0437 \u0440\u0435\u0444\u0440\u0430\u043A\u0446\u0438\u0438 \u00B7 " +
             "\u041B\u0443\u043D\u0430 \u00B10.1\u00B0 " +
             "(\u043F\u0430\u0440\u0430\u043B\u043B\u0430\u043A\u0441 \u0443\u0447\u0442\u0451\u043D) \u00B7 " +
             "P: \u0441\u043F\u0440\u0430\u0432\u043A\u0430";
@@ -315,6 +315,9 @@ namespace UBOAT.Mods.RadioNavigation
             if (obs.HoSampleCount > 1)
                 sb.Append(' ').Append(ComposeBurst(obs.HoSigmaArcMin,
                     obs.HoSampleCount, obs.HoRejectedCount));
+            if (obs.PointReductionVersion == 1)
+                sb.Append("  dip −").Append(obs.PointDipArcMin.ToString("F1", CultureInfo.InvariantCulture))
+                  .Append('′');
             if (obs.IndexErrorArcMin != 0.0)
                 sb.Append('\n').Append(ComposeIndexError(obs.IndexErrorArcMin));
             sb.Append("  h1 ").Append(SextantDmFormat.FormatDm(obs.HcDeg));

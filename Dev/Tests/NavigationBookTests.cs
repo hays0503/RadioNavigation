@@ -8,7 +8,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
     {
         private static string FindBooksRoot()
         {
-            string dir = AppContext.BaseDirectory;
+            string dir = TestPaths.SearchStart;
             for (int i = 0; i < 8 && !string.IsNullOrEmpty(dir); i++)
             {
                 string cand = Path.Combine(dir, "Books");
@@ -388,13 +388,20 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.NotNull(meta);
             Assert.Equal("astronav-ftafel", meta.BookId);
             Assert.Equal(lang, meta.Language);
-            Assert.Equal(30, meta.PageCount);
-            Assert.Equal(15, meta.SpreadCount);
+            // Pages 31-99 are the full F-Tafel F I-F XI (Tools/ftafel_pages.py), compiled once into common/.
+            Assert.Equal(100, meta.PageCount);
+            Assert.Equal(50, meta.SpreadCount);
             Assert.Equal(2, meta.TocPageIndex);
-            Assert.Equal(18, meta.TocEntries.Count);
+            Assert.Equal(26, meta.TocEntries.Count);
 
             for (int p = 0; p < meta.PageCount; p++)
-                Assert.True(File.Exists(Path.Combine(langDir, "p" + p.ToString("D2") + ".jpg")));
+            {
+                string name = "p" + p.ToString("D2") + ".jpg";
+                bool local = File.Exists(Path.Combine(langDir, name));
+                bool common = File.Exists(Path.Combine(compiled, "common", name));
+                Assert.True(local ^ common, "page " + p + " must exist in exactly one of " + lang + "/ or common/");
+                Assert.Equal(p >= 31, common);
+            }
 
             for (int i = 0; i < meta.TocEntries.Count; i++)
             {

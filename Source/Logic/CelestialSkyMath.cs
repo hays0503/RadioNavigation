@@ -88,7 +88,7 @@ namespace UBOAT.Mods.RadioNavigation
             CelestialSkyVector observer = Observer(input, gast);
             CelestialSkyBody sun = Sun(input, tt, observer, gast);
             CelestialSkyBody moon = Moon(input, tt, observer, gast);
-            List<CelestialSkyBody> stars = Stars(input, tt, gast, eps, dp, de);
+            List<CelestialSkyBody> stars = Stars(input, tt, gast);
             return new CelestialSkyState(snapshotVersion, input, ut, tt, dt, gmst, gast, sun, moon, stars);
         }
 
@@ -119,8 +119,7 @@ namespace UBOAT.Mods.RadioNavigation
             return new CelestialSkyBody(0, ToEnu(topocentric.Unit, input, gast), ra, dec, topocentric.Length, diameter, input);
         }
 
-        private static List<CelestialSkyBody> Stars(CelestialSkyInput input, double tt, double gast,
-            double eps, double dp, double de)
+        private static List<CelestialSkyBody> Stars(CelestialSkyInput input, double tt, double gast)
         {
             var result = new List<CelestialSkyBody>();
             var seen = new HashSet<int>();
@@ -129,8 +128,8 @@ namespace UBOAT.Mods.RadioNavigation
                 if (!star.IsNav || star.Hip <= 0 || !seen.Add(star.Hip)) continue;
                 double ra, dec;
                 AstroMath.Precess(star.RaDeg * R, star.DecDeg * R, CatalogEpochJd, tt, out ra, out dec);
+                AstroMath.ApplyNutationAberration(ra, dec, tt, out ra, out dec);
                 CelestialSkyVector eq = FromRaDec(ra, dec);
-                eq = RotateX(RotateZ(RotateX(eq, -eps), dp / 3600 * R), eps + de / 3600 * R);
                 result.Add(new CelestialSkyBody(star.Hip, ToEnu(eq, input, gast),
                     Math.Atan2(eq.Y, eq.X), Math.Asin(Math.Max(-1.0, Math.Min(1.0, eq.Z))),
                     double.PositiveInfinity, 0, input));
@@ -158,9 +157,5 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static CelestialSkyVector FromRaDec(double ra, double dec)
         { return new CelestialSkyVector(Math.Cos(dec) * Math.Cos(ra), Math.Cos(dec) * Math.Sin(ra), Math.Sin(dec)); }
-        private static CelestialSkyVector RotateX(CelestialSkyVector v, double a)
-        { return new CelestialSkyVector(v.X, Math.Cos(a) * v.Y - Math.Sin(a) * v.Z, Math.Sin(a) * v.Y + Math.Cos(a) * v.Z); }
-        private static CelestialSkyVector RotateZ(CelestialSkyVector v, double a)
-        { return new CelestialSkyVector(Math.Cos(a) * v.X - Math.Sin(a) * v.Y, Math.Sin(a) * v.X + Math.Cos(a) * v.Y, v.Z); }
     }
 }

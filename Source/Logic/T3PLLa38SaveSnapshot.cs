@@ -158,7 +158,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         private bool IsValid()
         {
-            return InRange(BandIndex, 0, 4)
+            return InRange(BandIndex, 0, DialConfig.Bands.Length - 1)
                 && InRange(DialBlenderDeg, -T3PLLa38ControlMath.DialHalfSpanDeg, T3PLLa38ControlMath.DialHalfSpanDeg)
                 && InRange(VolumeDeg, -T3PLLa38ControlMath.VolumeMaxDeg, T3PLLa38ControlMath.VolumeMaxDeg)
                 && InRange(FeedbackDeg, -T3PLLa38ControlMath.FeedbackMaxDeg, T3PLLa38ControlMath.FeedbackMaxDeg)

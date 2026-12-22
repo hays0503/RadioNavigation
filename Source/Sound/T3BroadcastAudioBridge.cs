@@ -189,7 +189,7 @@ namespace UBOAT.Mods.RadioNavigation
                 resourceManager = framework.GetInstance<ResourceManager>();
 
             IPlayerShipProxy proxy = framework.GetInstance<IPlayerShipProxy>();
-            PlayerShip liveShip = proxy?.CurrentShip ?? framework.GetInstance<PlayerShip>();
+            PlayerShip liveShip = (proxy?.CurrentShip).OrNull() ?? framework.GetInstance<PlayerShip>();
             if (!ReferenceEquals(liveShip, cachedShip) || cachedShip.IsNull())
             {
                 if (cachedShip.IsNotNull() || activeStationIndex >= 0)
@@ -486,7 +486,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         private bool ShouldStartTrackPaused()
         {
-            if (playbackPaused || owner?.IsAudioSuppressedForTimeCompression != false)
+            if (playbackPaused || owner.OrNull()?.IsAudioSuppressedForTimeCompression != false)
                 return true;
             T3AudioPowerSnapshot pwr = RadioPowerBus.ReadPowerSnapshot();
             if (!pwr.RadioOn || pwr.TubeAudioGain <= 0f)
@@ -559,7 +559,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         private void ClearExternalAudioFlags()
         {
-            StationManager manager = owner?.StationManager;
+            StationManager manager = owner.OrNull()?.StationManager;
             if (manager == null || manager.Stations == null)
                 return;
             for (int i = 0; i < manager.Stations.Length; i++)

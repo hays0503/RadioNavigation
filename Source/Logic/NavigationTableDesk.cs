@@ -61,7 +61,7 @@ namespace UBOAT.Mods.RadioNavigation
         /// </summary>
         internal void PrepareOpenSpot(DeskBookRig book)
         {
-            if (book?.IsRestingClosed != true || book.OpenPlacementPinned)
+            if (book.OrNull()?.IsRestingClosed != true || book.OpenPlacementPinned)
                 return;
             Vector3[] spots = book.OpenSpots;
             if (spots.Length == 0)
@@ -97,7 +97,7 @@ namespace UBOAT.Mods.RadioNavigation
         /// <summary>Starts carrying <paramref name="book"/>; the grab point stays under the pointer.</summary>
         internal bool TryBeginDrag(DeskBookRig book, Ray ray)
         {
-            if (book?.CanDragOnDesk != true)
+            if (book.OrNull()?.CanDragOnDesk != true)
                 return false;
             Vector3 pivot = book.DeskPivotLocal;
             Vector3 hit;
@@ -126,7 +126,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         internal void EndDrag()
         {
-            dragged?.SetDragged(false);
+            dragged.OrNull()?.SetDragged(false);
             dragged = null;
         }
 

@@ -122,7 +122,7 @@
     [
       "Mond",
       "Scheibenmitte (±0,1°)",
-      "Bordephemeride; das Jahrbuch hat keine Mondtafeln, daher keine Handrechnung"
+      "Jahrbuch S. 75–111: GHA, δ alle 6 h und HP; Handrechnung — Jahrbuch S. 5"
     ],
     [
       "57 Sterne",
@@ -156,7 +156,7 @@
   "fig1.streak_sub": "Waagerechter Sternstrich auf der Kimm",
   "p6.title": "4. Sonnenbeschickung",
   "p6.n9": "Aus der rohen Ablesung **Hs** ergibt sich mit der Indexberichtigung **IB** (±5′) die Höhe **h = Hs + IB/60**. Tafel **F VIII** (S. 8–11) liefert die **Gesamtbeschickung** nach Höhe **h**, Augeshöhe **0–14 m** und Monat: **Ho = h + F VIII / 60**.",
-  "p6.n10": "Im Jahrbuch Datum, Jahr und vorhergehende Zeile 00/04/08/12/16/20 GMT aufsuchen. τ ist die verstrichene Zeit in Stunden. Zu GHA₀ 15° × τ addieren. Zu δ₀ kommen d × τ / 4 Bogenminuten mit dem Vorzeichen von d.",
+  "p6.n10": "Im Jahrbuch Datum, Jahr und vorhergehende Zeile 00/04/08/12/16/20 GMT aufsuchen. τ ist die verstrichene Zeit in Stunden. Zu GHA₀ 15° × τ und g × τ / 4 Bogenminuten addieren. Zu δ₀ d × τ / 4 Bogenminuten addieren. Die gedruckten Vorzeichen von d und g mitnehmen.",
   "p6.n11": "Der Ortsstundenwinkel ist **LHA = GHA + λO** (für Westlänge **− λW**). Aus dem nautischen Dreieck am Koppelort **(φg, λg)** folgen Rechenhöhe **Hc (h1)**, Azimut **Az** und der Höhenunterschied **a = 60 × (Ho − Hc)** sm.",
   "p6.ex1_title": "Geprüftes Beispiel A — Eingänge & Tafel F VIII",
   "p6.ex1_rows": [
@@ -185,23 +185,23 @@
   "p6.ex2_rows": [
     [
       "08:00 GMT",
-      "GHA₀ 300°01.1′ · δ₀ +8°11.1′"
+      "GHA₀ 300°01.1′ · δ₀ +8°12.9′"
     ],
     [
-      "10:03:07 GMT · d = −3.6′/4h",
-      "GHA 330°47.85′ · δ +8°09.253′"
+      "10:03:07 GMT · d = −3.6′, g = +0.8′/4h",
+      "GHA 330°48.26′ · δ +8°11.053′"
     ],
     [
       "Ortsstundenwinkel LHA",
-      "330°47.85′ + 6°12.15′ = 337°00.00′"
+      "330°48.26′ + 6°12.15′ = 337°00.41′"
     ],
     [
       "Rechenhöhe Hc & Azimut Az",
-      "Hc = 39°42.3′ · Az = 149.8°"
+      "Hc = 39°44.1′ · Az = 149.8°"
     ],
     [
       "Höhenunterschied a = 60 × (Ho − Hc)",
-      "−18.21 sm (VOM Gestirn weg, 329.8°)"
+      "−20.05 sm (VOM Gestirn weg, 329.8°)"
     ]
   ],
   "p6.callout": "Wichtig: Tafel F VIII enthält bereits Halbmesser SD, Kimmtiefe und Refraktion. Niemals ein zweites Mal anbringen!",
@@ -285,7 +285,7 @@
     [
       "Mond-Horizontalparallaxe",
       "+54′ … +61′ (P = HP × cos h)",
-      "Topozentrisch im Mondort berücksichtigt"
+      "Zu Ho addieren: P = HP × cos Ho (HP aus dem Jahrbuch)"
     ],
     [
       "Indexberichtigung IB",
@@ -542,7 +542,7 @@
   "p20.sub": "Eingang in die F-Tafel · I/IV: 0–90° und 270–360° · II/III: 90–270° · Δt: Bogen ↔ Zeit",
   "f0.rule": "t_a = LHA / 15 für LHA ≤ 180° (Gestirn westlich des Meridians), (360° − LHA) / 15 für LHA > 180° (östlich). Ganze Grade aus der linken Tafel, Bogenminuten über die Spalte Δt: 1 s = 0,25′, 4 s = 1′, 1 min = 15′.",
   "p21.title": "GHA-Zuwachs und d-Beschickung",
-  "p21.sub": "GHA = GHA₀ + ΔGHA · δ [°] = δ₀ [°] + d [′] × τ [h] / 240",
+  "p21.sub": "GHA = GHA₀ + ΔGHA + g [′] × τ [h] / 4 · δ = δ₀ + d [′] × τ [h] / 4",
   "inc.hr": "Stunden",
   "inc.gha": "GHA-Zuwachs",
   "inc.sun": "Sonne",
@@ -639,27 +639,27 @@
   "manual.rows": [
     [
       "t = 360° − LHA (östlich) · δ · φ",
-      "23°00,0′ E · 8°09,3′ N · 55°00,0′ N"
+      "22°59,6′ E · 8°11,1′ N · 55°00,0′ N"
     ],
     [
       "A(t) + B(δ) = A(R)",
-      "40812 + 442 = 41254 → R = 22°45,2′"
+      "40824 + 445 = 41269 → R = 22°44,7′"
     ],
     [
       "A(δ) − B(R) = A(K)",
-      "84817 − 3519 = 81298 → K = 8°50,9′ N"
+      "84658 − 3516 = 81142 → K = 8°52,8′ N"
     ],
     [
       "K ~ φ (gleichnamig)",
-      "55°00,0′ − 8°50,9′ = 46°09,1′"
+      "55°00,0′ − 8°52,8′ = 46°07,2′"
     ],
     [
       "B(R) + B(K ~ φ) = A(Hc)",
-      "3519 + 15942 = 19461 → Hc = 39°42,3′"
+      "3516 + 15917 = 19433 → Hc = 39°44,2′"
     ],
     [
       "A(R) − B(Hc) = A(Z)",
-      "41254 − 11388 = 29866 → Z = 30°10,9′"
+      "41269 − 11407 = 29862 → Z = 30°11,1′"
     ],
     [
       "K < φ → 180° − Z, nach E",
@@ -667,7 +667,7 @@
     ],
     [
       "a = Ho − Hc",
-      "39°24,1′ − 39°42,3′ = −18,2 sm (VOM Gestirn weg)"
+      "39°24,1′ − 39°44,2′ = −20,1 sm (VOM Gestirn weg)"
     ]
   ],
   "blank.cols": [
@@ -718,5 +718,59 @@
   "ab.title2": "Tafel A/B · 45°–90°",
   "ab.sub": "A = 100 000 · log cosec x · B = 100 000 · log sec x · Spalten alle 10′",
   "ab.note": "Eingang mit Winkel: Gradzeile und nächste Minutenspalten aufsuchen, dazwischen linear einschalten. Eingang mit Tafelwert: die beiden benachbarten A-Werte suchen, zwischen denen er liegt, und den Winkel einschalten. Rechengang auf S. 26.",
-  "ab.note2": "Nahe 90° sind die A-Werte fast gleich, ein Winkel aus A(K) < 300 ist daher ungenau. B ist bei 90° unendlich (—). Beispiel A, S. 26: A(23°00′) = 40812, B(8°09,3′) = 442."
+  "ab.note2": "Nahe 90° sind die A-Werte fast gleich, ein Winkel aus A(K) < 300 ist daher ungenau. B ist bei 90° unendlich (—). Beispiel A, S. 26: A(23°00′) = 40812, B(8°09,3′) = 442.",
+  "hdr.ftafel": "ANLAGE VIII — TAFELN F I – F XI",
+  "toc.ft": "18. Gebrauch der F-Tafel: Gang und Beispiel",
+  "toc.f1": "19. F I: U, V, Gr. δ und P (0°–90°)",
+  "toc.f2": "20. F II: log sin",
+  "toc.f3": "21. F III: Zeithöhenverbesserung",
+  "toc.f45": "22. F IV: Breitenhöhenverb. · F V: Zeit ↔ Bogen",
+  "toc.f67": "23. F VI, F VII: Gesamtbeschickung Mond, Sterne",
+  "toc.f910": "24. F IX, F X: Beschickung Libellenquadrant",
+  "toc.f11": "25. F XI: P auf 1′ und Schaltwerte",
+  "ft.title": "Höhe und Azimut mit der F-Tafel",
+  "ft.n1": "**Angenommener Ort.** t auf volle **4 Minuten** abrunden (t_a, Spalte der F I), Breite auf den vollen Grad (φa). **Δt = t − t_a** und **Δφ = φa − φg** notieren: F III und F IV beseitigen sie.",
+  "ft.n2": "**Höhe.** F I (t_a, φa) → **U, V, Gr. δ**. U gleichnamig mit φ, wenn t < 6ʰ, ungleichnamig, wenn t > 6ʰ. δ + U nach Namen bilden, F II → log sin (δ + U); **log sin h = V + log sin (δ + U)**, mit F II zurück → h.",
+  "ft.n3": "**Azimut.** F I (t_a, δ) → **P** (unterhalb der punktierten Linie und für h > 70° genau aus F XI mit Schaltwerten). P in der Zeile h aufsuchen: die Überschrift „Azimut“ der Spalte gibt Az. Vom **oberen** Pol, wenn t > 6ʰ oder (δ gleichnamig mit φ und δ > Gr. δ), sonst vom unteren Pol; Az östlich, wenn t östlich.",
+  "ft.n4": "**Verbesserungen.** F III (φa, Az, Δt): **+**, wenn t_a zu groß, **−**, wenn zu klein angenommen. F IV (Az, Δφ) — Vorzeichen nach Seite 83. **h_r = h ± Verb. f. t ± Verb. f. φ** ist die gerechnete Höhe im gegißten Ort; **a = Ho − h_r** hin/weg in Richtung Az.",
+  "ft.check": "Beispiel: Sonne, φg 47°12′N, t 2ʰ37ᵐ10ˢ W, δ 8°20′N",
+  "ft.rows": [
+    [
+      "t_a · φa · Δt · Δφ",
+      "2ʰ36ᵐ (39°) · 47° N · +70ˢ · −12′"
+    ],
+    [
+      "F I (2ʰ36ᵐ, 47°)",
+      "U 35°55,9′ N · V 9,95579 · Gr. δ 39,8°"
+    ],
+    [
+      "δ + U → F II",
+      "44°15,9′ → log sin 9,84384"
+    ],
+    [
+      "V + log sin (δ + U)",
+      "9,79963 → h = 39°04,8′"
+    ],
+    [
+      "F XI (2ʰ36ᵐ, δ 8°20′) → P",
+      "51°29′; Zeile h 39°: P unter Azimut 53°"
+    ],
+    [
+      "δ < Gr. δ → unterer Pol",
+      "Az = S 53° W = 233°"
+    ],
+    [
+      "F III (φ 46–48°, Az 53°, 70ˢ)",
+      "−9,6′ (t_a zu klein)"
+    ],
+    [
+      "F IV (Az 53°, Δφ −12′, unterer Pol)",
+      "−7,2′"
+    ],
+    [
+      "h_r",
+      "39°04,8′ − 9,6′ − 7,2′ = 38°48,0′ (direkt 38°48,1′)"
+    ]
+  ],
+  "ft.callout": "Die Tafeln F I–F XI (S. 31–99) sind nach den Formeln der Ausgabe 1941 neu berechnet und mit dem Faksimile verglichen. **Mit dem Sextanten dieses Bootes** brauchen Sterne und Mond keine Kimmtiefe und Strahlenbrechung (S. 13); F VI, F VII, F IX und F X stehen der Vollständigkeit halber da, für die Sonne gilt F VIII. Tafel A/B (S. 26–29) bleibt Gegenprobe."
 }

@@ -60,7 +60,7 @@ namespace UBOAT.Mods.RadioNavigation
                 return false;
             double hc, az;
             Place(gha, dec, latDeg, lonDeg, out hc, out az);
-            double gamma = AstroMath.GmstDeg(AstroMath.ToJulianDay(utc));
+            double gamma = AstroMath.GastDeg(AstroMath.ToJulianDay(utc));
             double lha = RunningFixCalculator.Normalize360(gha + lonDeg);
             int quadrant = (int)(lha / 90) + 1;
             if (quadrant > 4)

@@ -36,6 +36,23 @@ namespace UBOAT.Mods.RadioNavigation
         public double ObserverLatDeg;
         public double ObserverLonDeg;
 
+        /// <summary>The rendered sea horizon of this frame is known
+        /// (<see cref="EyeHeightM"/>, <see cref="HorizonAltitudeDeg"/>). Point
+        /// bodies (stars, planets, Moon centre) need it to remove the dip.</summary>
+        public bool HorizonKnown;
+
+        /// <summary>Horizon-only snapshot for a point-body sight.</summary>
+        public static SunDiscSighting PointHorizon(double eyeHeightM, double horizonAltitudeDeg)
+        {
+            return new SunDiscSighting
+            {
+                Limb = SunSightLimb.LowerLimb,
+                HorizonKnown = true,
+                EyeHeightM = eyeHeightM,
+                HorizonAltitudeDeg = horizonAltitudeDeg
+            };
+        }
+
         /// <summary>No known measuring solar disc (including non-solar sights).</summary>
         public static SunDiscSighting None
         {
@@ -48,7 +65,12 @@ namespace UBOAT.Mods.RadioNavigation
         /// </summary>
         public SunDiscSighting ForBody(CelestialBody body)
         {
-            return body.Kind == CelestialBodyKind.Sun && !body.IsNone ? this : None;
+            if (body.IsNone)
+                return None;
+            if (body.Kind == CelestialBodyKind.Sun)
+                return this;
+            // Non-solar sights keep only the horizon, never a solar disc.
+            return HorizonKnown ? PointHorizon(EyeHeightM, HorizonAltitudeDeg) : None;
         }
 
         /// <summary>

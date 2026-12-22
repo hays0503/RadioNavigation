@@ -26,6 +26,8 @@
 # (all targets are UnityEngine.Object types, where the overloaded operator keeps
 # fake-null semantics, or plain references). One genuine hardening was added:
 # LighthouseBeamGlow.ApplyDotLayout now null-checks the dot/halo rects.
+# 2026-12-21: six more V3080 hits in NavigationBookController
+# (SuppressWorldPointer and the Probe* helpers) were fixed the same way.
 
 //-V::3105
 //-V::3106

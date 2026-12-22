@@ -14,9 +14,27 @@ namespace UBOAT.Mods.RadioNavigation
 {
     public sealed partial class RadioDirectionFinderController
     {
-        public static string ProbeAimAtStool()
+        private static RadioDirectionFinderActivator FindProbeStation(bool atEnigma)
         {
-            RadioDirectionFinderController ctrl = FindObjectOfType<RadioDirectionFinderController>();
+            foreach (var activator in FindObjectsOfType<RadioDirectionFinderActivator>())
+                if (activator.CipherOnly == atEnigma)
+                    return activator;
+            return null;
+        }
+
+        private static RadioDirectionFinderController FindProbeController()
+        {
+            if (IsPlayerAtChair) return seatedInstance;
+            var radio = FindProbeStation(false);
+            return radio != null ? radio.GetComponent<RadioDirectionFinderController>() : null;
+        }
+
+        public static string ProbeAimAtStool() => AimAtProbeStool(false);
+        public static string ProbeAimAtEnigmaStool() => AimAtProbeStool(true);
+        private static string AimAtProbeStool(bool atEnigma)
+        {
+            var station = FindProbeStation(atEnigma);
+            var ctrl = station != null ? station.GetComponent<RadioDirectionFinderController>() : null;
             GameMainCamera cam = GameMainCamera.Instance;
             if (ctrl == null || cam == null)
                 return "missing-controller-or-cam";
@@ -56,11 +74,16 @@ namespace UBOAT.Mods.RadioNavigation
             return string.Format("aimed yaw={0:F1} pitch={1:F1} sel={2} hovered={3}", yaw, pitch, sel != null, hovered);
         }
 
-        public static string ProbeEnterStation()
+        public static string ProbeEnterStation() => ProbeEnterSeatedView(false);
+
+        // Drives the same native action as the FPP context menu, without mutating the desk.
+        public static string ProbeEnterEnigmaStation() => ProbeEnterSeatedView(true);
+
+        private static string ProbeEnterSeatedView(bool atEnigma)
         {
             try
             {
-                RadioDirectionFinderActivator activator = FindObjectOfType<RadioDirectionFinderActivator>();
+                RadioDirectionFinderActivator activator = FindProbeStation(atEnigma);
                 GameMainCamera cam = GameMainCamera.Instance;
                 if (activator == null || cam == null)
                     return "missing-activator-or-cam";
@@ -71,7 +94,7 @@ namespace UBOAT.Mods.RadioNavigation
                 if (ch == null)
                     return "no-character";
 
-                var template = new SitAtDirectionFinderAction(activator);
+                SitAtDirectionFinderAction template = atEnigma ? new SitAtEnigmaAction(activator) : new SitAtDirectionFinderAction(activator);
                 ActionStateData state = template.GetState(activator, ch, false, true, default(ActionContext));
                 if (state.ActionState != ActionState.Enabled)
                     return "state=" + state.ActionState;
@@ -81,7 +104,7 @@ namespace UBOAT.Mods.RadioNavigation
                 instance.AddCharacter(ch);
                 if (instance.Stage != CharacterActionStage.Completed && ch.ActionQueue != null)
                     ch.ActionQueue.ResetAndAddPreStarted(instance);
-                UBOAT.Game.Core.AI.AIBehaviour topBehaviour = ch.Ai?.GetActiveBehaviour<UBOAT.Game.Core.AI.AIBehaviour>();
+                UBOAT.Game.Core.AI.AIBehaviour topBehaviour = ch.Ai.OrNull()?.GetActiveBehaviour<UBOAT.Game.Core.AI.AIBehaviour>();
                 string topAct = topBehaviour != null ? topBehaviour.GetType().Name : "none";
                 return string.Format(
                     "entered cam={0} prev={1} targ={2} int={3} slot={4} res={5} act={6} topAi={7}",
@@ -101,7 +124,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         public static string ProbeLookDelta(float deltaYaw, float deltaPitch)
         {
-            RadioDirectionFinderController ctrl = FindObjectOfType<RadioDirectionFinderController>();
+            RadioDirectionFinderController ctrl = FindProbeController();
             if (ctrl == null)
                 return "missing-controller";
             if (ctrl.cameraAnchor == null)
@@ -115,7 +138,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         public static string ProbeRequestExit()
         {
-            RadioDirectionFinderController ctrl = FindObjectOfType<RadioDirectionFinderController>();
+            RadioDirectionFinderController ctrl = FindProbeController();
             GameMainCamera cam = GameMainCamera.Instance;
             if (ctrl == null || cam == null)
                 return "missing-controller-or-cam";
@@ -131,7 +154,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         public static string ProbeNotepadAction(string action)
         {
-            RadioDirectionFinderController ctrl = FindObjectOfType<RadioDirectionFinderController>();
+            RadioDirectionFinderController ctrl = FindProbeController();
             if (ctrl == null)
                 return "missing-controller";
             if (!ctrl.deskNotepad.IsNotNull())
@@ -141,7 +164,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         public static string ProbeNotepadScreenPos()
         {
-            RadioDirectionFinderController ctrl = FindObjectOfType<RadioDirectionFinderController>();
+            RadioDirectionFinderController ctrl = FindProbeController();
             if (ctrl == null)
                 return "missing";
             if (!ctrl.deskNotepad.IsNotNull())

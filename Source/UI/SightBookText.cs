@@ -73,6 +73,22 @@ namespace UBOAT.Mods.RadioNavigation
                     "Полудиаметр, наклон горизонта и рефракцию повторно не добавляй.", "3a");
                 return;
             }
+            if (obs.PointReductionVersion == 1)
+            {
+                double h = obs.HoDeg + obs.PointDipArcMin / 60.0;
+                Card(sb, "1", "КАКАЯ ВЫСОТА ПОСЛЕ ПОПРАВКИ НУЛЯ?",
+                    "ИП(поправка нуля) = " + Number(obs.IndexErrorArcMin) + "′",
+                    "Поправка нуля внесена в отсчёт барабана при записи.",
+                    "h(высота над горизонтом в окуляре) = " + Angle(h),
+                    "Это высота над видимым горизонтом; он опущен из-за высоты глаза.", "2a");
+                Card(sb, "2", "КАКОВО НАКЛОНЕНИЕ ГОРИЗОНТА?",
+                    "Глаз над водой = " + Number(obs.PointEyeHeightM, "F1") + " м; dip(наклонение) = " +
+                    Number(obs.PointDipArcMin, "F1") + "′",
+                    "Вычти наклонение из h: Ho = h − dip / 60. Рефракции нет.",
+                    "Ho(исправленная высота) = " + Angle(obs.HoDeg),
+                    StoredHeightNote(obs.BodyKind), "3a");
+                return;
+            }
             Card(sb, "1", "ЧТО СОХРАНЕНО О ПОПРАВКЕ НУЛЯ?",
                 "ИП(поправка нуля) = " + Number(obs.IndexErrorArcMin) + "′",
                 "Прочитай сохранённую запись; сырой отсчёт для этой записи не сохранён.",
@@ -85,9 +101,20 @@ namespace UBOAT.Mods.RadioNavigation
                 "Ho(сохранённая измеренная высота) = " + Angle(obs.HoDeg),
                 model,
                 "Ho(высота для сравнения) = " + Angle(obs.HoDeg),
-                obs.BodyKind == CelestialBodyKind.Moon
-                    ? "Луна: измеряется центр диска; параллакс учтён в направлении светила. Это модель мода, не бумажная лунная редукция."
-                    : "Значение уже содержит принятую при записи инструментальную поправку; повторно её не вносить.", "3a");
+                StoredHeightNote(obs.BodyKind), "3a");
+        }
+
+        private static string StoredHeightNote(CelestialBodyKind kind)
+        {
+            switch (kind)
+            {
+                case CelestialBodyKind.Moon:
+                    return "Луна: измеряется центр диска; параллакс учтён в направлении светила. Это модель мода, не бумажная лунная редукция.";
+                case CelestialBodyKind.Planet:
+                    return "Планета: точка, как звезда; параллакс (Венера до 0,5′) учтён в направлении светила. Вручную: P = HP × cos Ho из таблицы планет.";
+                default:
+                    return "Поправка нуля и наклонение горизонта уже внесены при записи; повторно не вносить.";
+            }
         }
 
         private static void AppendSolarCorrection(StringBuilder sb, SextantObservation obs)
@@ -157,8 +184,9 @@ namespace UBOAT.Mods.RadioNavigation
                     "; τ(время после строки) = " + Number(d.Hours, "F6") + " часа",
                     "Часы включают минуты / 60 и секунды / 3600; не десятичную запись циферблата.", "3b");
                 Card(sb, "3b", "КАКОЙ ГРИНВИЧСКИЙ ЧАСОВОЙ УГОЛ?",
-                    "GHA₀(угол строки) = " + Angle(d.GhaDeg) + "; τ(время после строки) = " + Number(d.Hours, "F6") + " часа",
-                    "Прибавь 15° за каждый час; результат приведи к диапазону 0–360°.",
+                    "GHA₀(угол строки) = " + Angle(d.GhaDeg) + "; g(поправка за четыре часа) = " +
+                    Number(d.GhaIncrementArcMin) + "′; τ(время после строки) = " + Number(d.Hours, "F6") + " часа",
+                    "Прибавь 15° за каждый час и g × τ / 4 со знаком; результат приведи к диапазону 0–360°.",
                     "GHA(сохранённый гринвичский часовой угол) = " + Angle(obs.GhaBodyDeg),
                     "Шаг 15°/час относится к солнечной таблице ежегодника, не к Луне или звёздам.", "3c");
                 Card(sb, "3c", "КАКОЕ СКЛОНЕНИЕ?",
@@ -199,7 +227,9 @@ namespace UBOAT.Mods.RadioNavigation
                 case CelestialBodyKind.Moon:
                     return "Луна: направление рассчитано топоцентрически, для места наблюдателя; параллакс уже учтён.";
                 case CelestialBodyKind.Star:
-                    return "Звезда: каталог эпохи 1926.0 с прецессией к дате; калибровка времени серии не применяется.";
+                    return "Звезда: каталог эпохи 1926.0 с прецессией, нутацией и аберрацией к дате; калибровка времени серии не применяется.";
+                case CelestialBodyKind.Planet:
+                    return "Планета: GHA и δ из таблицы планет Nautisches Jahrbuch (строки 00/12 GMT, DE421); направление топоцентрическое.";
                 default:
                     return "Солнце: расчёт сохранён по прежней эфемериде.";
             }

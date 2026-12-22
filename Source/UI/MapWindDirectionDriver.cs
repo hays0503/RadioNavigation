@@ -195,7 +195,7 @@ namespace UBOAT.Mods.RadioNavigation
             mapUi = candidate;
             reference = label;
             groupRect = iconRect;
-            container = (iconRect.parent as RectTransform) ?? iconRect;
+            container = (iconRect.parent as RectTransform).OrNull() ?? iconRect;
             rootCanvas = container.GetComponentInParent<Canvas>();
             if (rootCanvas != null)
                 rootCanvas = rootCanvas.rootCanvas;

@@ -156,11 +156,11 @@ namespace UBOAT.Mods.RadioNavigation
             lastLstDeg = lstDeg;
             lastLatitude = latitude;
             lastRebuildRealtime = Time.realtimeSinceStartup;
-            RebuildMesh(cam, latitude, lstDeg, jd);
+            RebuildMesh(cam, latitude, longitude, lstDeg, utc);
             meshRenderer.enabled = true;
         }
 
-        private void RebuildMesh(Camera cam, float latitude, double lstDeg, double jd)
+        private void RebuildMesh(Camera cam, float latitude, float longitude, double lstDeg, DateTime utc)
         {
             vertices.Clear();
             triangles.Clear();
@@ -170,9 +170,11 @@ namespace UBOAT.Mods.RadioNavigation
             float radius = CameraResolver.SafeRadius(cam);
             for (int planetId = 0; planetId < PlanetCount; planetId++)
             {
+                // Same topocentric almanac place the sextant identifies and
+                // reduces (CelestialEphemeris), so the drawn disc is the Hc body.
                 double ra, dec;
-                bool hasCoordinates = AstroMath.PlanetRaDec(planetId, jd, out ra, out dec);
-                if (!hasCoordinates)
+                if (!CelestialEphemeris.ComputeForObserver(CelestialBody.Planet(planetId), utc,
+                        latitude, longitude, out ra, out dec))
                     continue;
 
                 AstroMath.RaDecToEnu(ra, dec, lstDeg, latitude,

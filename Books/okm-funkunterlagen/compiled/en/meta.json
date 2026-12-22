@@ -1,0 +1,57 @@
+{
+  "bookId": "okm-funkunterlagen",
+  "language": "en",
+  "title": "U-boat wireless papers",
+  "pageWidth": 1024,
+  "pageHeight": 1448,
+  "pageCount": 8,
+  "spreadCount": 4,
+  "tocPageIndex": 2,
+  "tocEntries": [
+    {
+      "chapterId": "freq",
+      "label": "Stations and frequencies",
+      "targetSpread": 1,
+      "uMin": 0.082,
+      "vMin": 0.7831,
+      "uMax": 0.918,
+      "vMax": 0.8273
+    },
+    {
+      "chapterId": "orders",
+      "label": "Orders and amendments",
+      "targetSpread": 2,
+      "uMin": 0.082,
+      "vMin": 0.7265,
+      "uMax": 0.918,
+      "vMax": 0.7707
+    },
+    {
+      "chapterId": "wire",
+      "label": "Receiving a telegram",
+      "targetSpread": 2,
+      "uMin": 0.082,
+      "vMin": 0.6699,
+      "uMax": 0.918,
+      "vMax": 0.7141
+    },
+    {
+      "chapterId": "archive",
+      "label": "Deciphering and filing",
+      "targetSpread": 3,
+      "uMin": 0.082,
+      "vMin": 0.6133,
+      "uMax": 0.918,
+      "vMax": 0.6575
+    },
+    {
+      "chapterId": "sources",
+      "label": "Sources and game notes",
+      "targetSpread": 3,
+      "uMin": 0.082,
+      "vMin": 0.5566,
+      "uMax": 0.918,
+      "vMax": 0.6008
+    }
+  ]
+}

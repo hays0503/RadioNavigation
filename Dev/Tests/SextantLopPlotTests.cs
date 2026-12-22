@@ -11,10 +11,20 @@ namespace UBOAT.Mods.RadioNavigation.Tests
 
         private static SextantObservation Sight(DateTime utc, double azimuth, double intercept)
         {
+            return Sight(utc, azimuth, intercept, 0, 0);
+        }
+
+        /// <summary>A sight whose DR lies <paramref name="northNm"/>/<paramref name="eastNm"/>
+        /// from the base DR: the run made good between sights is the DR difference.</summary>
+        private static SextantObservation Sight(DateTime utc, double azimuth, double intercept,
+            double northNm, double eastNm)
+        {
+            double lat = 48 + northNm / 60;
             return new SextantObservation
             {
                 Utc = utc, AzDeg = azimuth, InterceptNm = intercept,
-                HoDeg = 30 + intercept / 60, HcDeg = 30, DrLatDeg = 48, DrLonDeg = -15
+                HoDeg = 30 + intercept / 60, HcDeg = 30, DrLatDeg = lat,
+                DrLonDeg = -15 + eastNm / (60 * Math.Cos((48 + lat) / 2 * Math.PI / 180))
             };
         }
 
@@ -28,7 +38,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             var calc = new RunningFixCalculator();
             var obs = Sight(Time, azimuth, intercept);
             calc.Record(obs);
-            SextantLopSegment line = Assert.Single(SextantLopPlot.Build(calc, 0, 0));
+            SextantLopSegment line = Assert.Single(SextantLopPlot.Build(calc));
             LineOfPosition expected = RunningFixCalculator.BuildLop(obs);
             Assert.Equal(expected.TangentLatDeg, (line.StartLat + line.EndLat) / 2, 10);
             Assert.Equal(expected.TangentLonDeg, (line.StartLon + line.EndLon) / 2, 10);
@@ -45,14 +55,17 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         {
             var calc = new RunningFixCalculator();
             calc.Record(Sight(Time, 150, -0.1));
-            calc.Record(Sight(Time.AddHours(1), 205, -1.7));
-            SextantLopSegment[] lines = SextantLopPlot.Build(calc, 90, 8);
+            calc.Record(Sight(Time.AddHours(1), 205, -1.7, 0, 8)); // 8 NM east in the hour
+            RunningFixCalculator.RunBetween(calc.Observation1, calc.Observation2, out double course, out double run);
+            Assert.Equal(90, course, 9);
+            Assert.Equal(8, run, 9);
+            SextantLopSegment[] lines = SextantLopPlot.Build(calc);
             Assert.Equal(3, lines.Length); // O1, T1, O2=T2
             var first = lines.Single(l => l.Slot == 1 && !l.Transferred);
             var moved = lines.Single(l => l.Slot == 1 && l.Transferred);
             Assert.Equal(Time, first.Utc);
             Assert.Equal(Time.AddHours(1), moved.Utc);
-            var expected = RunningFixCalculator.TranslateLop(RunningFixCalculator.BuildLop(calc.Observation1), 90, 8);
+            var expected = RunningFixCalculator.TranslateLop(RunningFixCalculator.BuildLop(calc.Observation1), course, run);
             Assert.Equal(expected.TangentLatDeg, (moved.StartLat + moved.EndLat) / 2, 10);
             Assert.Equal(expected.TangentLonDeg, (moved.StartLon + moved.EndLon) / 2, 10);
             Assert.Equal(first.StartLat, moved.StartLat, 10);
@@ -63,14 +76,16 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         public void LopPlot_ThreeMovingSightsGiveFiveLinesAndThirdSlotReplacementIsBounded()
         {
             var calc = new RunningFixCalculator();
+            // 7 kn on 045: north = east = 7 * cos 45 NM per hour.
+            double leg = 7 * Math.Cos(Math.PI / 4);
             calc.Record(Sight(Time, 150, 0));
-            calc.Record(Sight(Time.AddHours(1), 205, 0));
-            calc.Record(Sight(Time.AddHours(2), 242, 0));
-            var first = SextantLopPlot.Build(calc, 45, 7);
+            calc.Record(Sight(Time.AddHours(1), 205, 0, leg, leg));
+            calc.Record(Sight(Time.AddHours(2), 242, 0, 2 * leg, 2 * leg));
+            var first = SextantLopPlot.Build(calc);
             Assert.Equal(5, first.Length);
             Assert.Equal(2, first.Count(l => l.Transferred));
-            calc.Record(Sight(Time.AddHours(3), 250, 0));
-            var updated = SextantLopPlot.Build(calc, 45, 7);
+            calc.Record(Sight(Time.AddHours(3), 250, 0, 3 * leg, 3 * leg));
+            var updated = SextantLopPlot.Build(calc);
             Assert.Equal(5, updated.Length);
             Assert.Equal(Time.AddHours(3), updated.Single(l => l.Slot == 3).Utc);
             Assert.All(updated.Where(l => l.Transferred), l => Assert.Equal(Time.AddHours(3), l.Utc));
@@ -82,9 +97,9 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             var calc = new RunningFixCalculator();
             calc.Record(Sight(Time, 120, 0));
             calc.Record(Sight(Time, 210, 0));
-            Assert.All(SextantLopPlot.Build(calc, 90, 10), l => Assert.True(l.Coincident));
-            calc.Record(Sight(Time.AddHours(2), 240, 0));
-            var stopped = SextantLopPlot.Build(calc, 90, 0);
+            Assert.All(SextantLopPlot.Build(calc), l => Assert.True(l.Coincident));
+            calc.Record(Sight(Time.AddHours(2), 240, 0)); // same DR two hours later: stopped
+            var stopped = SextantLopPlot.Build(calc);
             Assert.Equal(3, stopped.Length);
             Assert.All(stopped, l => Assert.False(l.Transferred));
         }
@@ -96,10 +111,10 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             var obs = Sight(Time, 0, 0);
             obs.DrLatDeg = 90;
             calc.Record(obs);
-            Assert.Empty(SextantLopPlot.Build(calc, 0, 0));
+            Assert.Empty(SextantLopPlot.Build(calc));
             obs.DrLatDeg = 48;
             obs.HoDeg = double.NaN;
-            Assert.Empty(SextantLopPlot.Build(calc, 0, 0));
+            Assert.Empty(SextantLopPlot.Build(calc));
         }
 
         [Theory]
@@ -217,7 +232,8 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             worksheet.LopPlotRestored = () => restores++;
             Assert.False(worksheet.CaptureObservation(CelestialBody.None(), 30));
             Assert.Empty(outputs);
-            Assert.True(worksheet.CaptureObservation(CelestialBody.Star(11767, "Polaris"), 55));
+            Assert.True(worksheet.CaptureObservation(CelestialBody.Star(11767, "Polaris"), 55, 0, 1, 0,
+                CelestialCaptureTests.Horizon));
             Assert.Single(outputs);
             Assert.Single(outputs[0]);
             worksheet.ReportBlockedSight(SightBlock.Low);

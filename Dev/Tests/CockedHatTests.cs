@@ -62,7 +62,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             calc.Record(FromTruth(Arcturus, T0, TrueLat, TrueLon));
             calc.Record(FromTruth(Deneb, T0, TrueLat, TrueLon));
 
-            Assert.True(calc.CalculateTriangleFix(0.0, 0.0, 2, out CockedHatResult hat));
+            Assert.True(calc.CalculateTriangleFix(2, out CockedHatResult hat));
             Assert.True(hat.Ok);
             Assert.False(hat.UsedBestPairFallback);
 
@@ -93,7 +93,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             double truthLat, truthLon;
             TruthAt(last, course, speed, out truthLat, out truthLon);
 
-            Assert.True(calc.CalculateTriangleFix(course, speed, 2, out CockedHatResult hat));
+            Assert.True(calc.CalculateTriangleFix(2, out CockedHatResult hat));
             double error = RunningFixCalculator.DistanceNm(hat.FixLatDeg, hat.FixLonDeg,
                 truthLat, truthLon);
             Assert.True(error < 0.05, "moving centre error " + error + " NM");
@@ -110,7 +110,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             bad.HoDeg += 1.0; // a full degree of mis-aim
             calc.Record(bad);
 
-            Assert.True(calc.CalculateTriangleFix(0.0, 0.0, 2, out CockedHatResult hat));
+            Assert.True(calc.CalculateTriangleFix(2, out CockedHatResult hat));
             Assert.True(hat.Ok);
             Assert.True(hat.RadiusNm > 5.0, "gross error must inflate the hat, R=" + hat.RadiusNm);
             Assert.Equal("rough", RunningFixCalculator.TriangleGrade(hat.RadiusNm));
@@ -126,7 +126,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             calc.Record(FromTruth(Vega, T0, TrueLat, TrueLon));
             calc.Record(FromTruth(Arcturus, T0, TrueLat, TrueLon));
 
-            Assert.True(calc.CalculateTriangleFix(0.0, 0.0, 2, out CockedHatResult hat));
+            Assert.True(calc.CalculateTriangleFix(2, out CockedHatResult hat));
             Assert.True(hat.Ok);
             Assert.True(hat.UsedBestPairFallback);
             double error = RunningFixCalculator.DistanceNm(hat.FixLatDeg, hat.FixLonDeg,
@@ -142,7 +142,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             calc.Record(FromTruth(Arcturus, T0, TrueLat, TrueLon));
             calc.Record(FromTruth(Deneb, T0, TrueLat, TrueLon));
 
-            Assert.True(calc.CalculateTriangleFix(0.0, 0.0, 2, out CockedHatResult hat));
+            Assert.True(calc.CalculateTriangleFix(2, out CockedHatResult hat));
 
             // The sides recomputed from the published vertices must match the
             // sides of the hat (A = B∩C, B = C∩A, C = A∩B).
@@ -172,7 +172,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             bad.HoDeg += 0.5; // ~30 NM of mis-aim
             calc.Record(bad);
 
-            Assert.True(calc.CalculateTriangleFix(0.0, 0.0, 2, out CockedHatResult hat));
+            Assert.True(calc.CalculateTriangleFix(2, out CockedHatResult hat));
             Assert.True(hat.Ok);
             Assert.True(hat.UsedBestPairFallback, "a rough hat must publish the pair");
             Assert.True(hat.RadiusNm > RunningFixCalculator.MaxPublishRadiusNm,
@@ -181,6 +181,35 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             double error = RunningFixCalculator.DistanceNm(hat.FixLatDeg, hat.FixLonDeg,
                 TrueLat, TrueLon);
             Assert.True(error < 1.0, "pair fix error " + error + " NM");
+        }
+
+        /// <summary>
+        /// The suspect sight must be found whichever slot it is in. Shifting any
+        /// one line of a hat gives a similar triangle, so a vertex-distance rule
+        /// picks the same pair every time and only passes for one slot; the
+        /// rule must come from the sights themselves (their intercepts).
+        /// </summary>
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(2)]
+        public void RoughHat_DropsTheMisaimedSightInAnySlot(int badSlot)
+        {
+            CelestialBody[] bodies = { Vega, Arcturus, Deneb };
+            var calc = new RunningFixCalculator();
+            for (int i = 0; i < bodies.Length; i++)
+            {
+                SextantObservation obs = FromTruth(bodies[i], T0, TrueLat, TrueLon);
+                if (i == badSlot)
+                    obs.HoDeg += 0.5; // ~30 NM of mis-aim
+                calc.Record(obs);
+            }
+
+            Assert.True(calc.CalculateTriangleFix(2, out CockedHatResult hat));
+            Assert.True(hat.UsedBestPairFallback, "a rough hat must publish a pair");
+            double error = RunningFixCalculator.DistanceNm(hat.FixLatDeg, hat.FixLonDeg,
+                TrueLat, TrueLon);
+            Assert.True(error < 1.0, "bad slot " + badSlot + ": pair fix error " + error + " NM");
         }
 
         [Fact]
@@ -198,10 +227,10 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             var calc = new RunningFixCalculator();
             calc.Record(FromTruth(Vega, T0, TrueLat, TrueLon));
             calc.Record(FromTruth(Arcturus, T0, TrueLat, TrueLon));
-            Assert.False(calc.CalculateTriangleFix(0.0, 0.0, 2, out _));
+            Assert.False(calc.CalculateTriangleFix(2, out _));
 
             calc.Record(FromTruth(Deneb, T0, TrueLat, TrueLon));
-            Assert.True(calc.CalculateTriangleFix(0.0, 0.0, 2, out _));
+            Assert.True(calc.CalculateTriangleFix(2, out _));
         }
 
         [Fact]

@@ -45,6 +45,9 @@ namespace UBOAT.Mods.RadioNavigation
         public void OnLoaded()
         {
             Debug.Log("[RadioNav][Main] RadioNavigation v" + Assembly.GetExecutingAssembly().GetName().Version + ", UBOAT " + Application.version);
+            // A game update is the usual reason a later step throws, so the
+            // drift warning must be in the log before any of them runs.
+            WarnOnGameVersionDrift();
 
             // Reset cross-scene state on EVERY load. The game creates a new
             // Main instance per hot reload (Mod.InitializeAssembly), so an
@@ -58,61 +61,112 @@ namespace UBOAT.Mods.RadioNavigation
             // is owner-string based and therefore copy-agnostic; 0Harmony 2.2.2
             // has no UnpatchSelf, and a bare UnpatchAll() would remove other
             // mods' patches (F139).
+            //
+            // Every step runs under Guard: one subsystem failing (typically a
+            // reflected game API renamed by an update) must not abort the rest
+            // of the bootstrap, above all the scene-event subscription.
             Harmony owner = new Harmony("UBOAT.Mods.RadioNavigation");
-            GameStarLayerSuppressor.ResetForReload();
-            GameCelestialSizePatch.ResetForReload();
-            owner.UnpatchAll(owner.Id);
-            T3BatteryTooltipPatch.ResetCache();
-            LighthousePlacer.Reset();
-            LighthouseBeamGlow.ResetStatics(); // ADR-017: GPU + hook утечка маяка
-            GameTimeResolver.Reset();
-            ClockSecondsDriver.EnsureRunning();
-            MapWindDirectionDriver.EnsureRunning();
-            MapCurrentVectorsDriver.EnsureRunning();
-            SceneContentBuilder.EnsureWorldSource();
+            harmony = owner;
+            Guard("GameStarLayerSuppressor.ResetForReload", () => GameStarLayerSuppressor.ResetForReload());
+            Guard("GameCelestialSizePatch.ResetForReload", () => GameCelestialSizePatch.ResetForReload());
+            Guard("Harmony.UnpatchAll", () => owner.UnpatchAll(owner.Id));
+            Guard("T3BatteryTooltipPatch.ResetCache", () => T3BatteryTooltipPatch.ResetCache());
+            Guard("LighthousePlacer.Reset", () => LighthousePlacer.Reset());
+            Guard("LighthouseBeamGlow.ResetStatics", () => LighthouseBeamGlow.ResetStatics()); // ADR-017: GPU + hook утечка маяка
+            Guard("GameTimeResolver.Reset", () => GameTimeResolver.Reset());
+            Guard("ClockSecondsDriver.EnsureRunning", () => ClockSecondsDriver.EnsureRunning());
+            Guard("MapWindDirectionDriver.EnsureRunning", () => MapWindDirectionDriver.EnsureRunning());
+            Guard("MapCurrentVectorsDriver.EnsureRunning", () => MapCurrentVectorsDriver.EnsureRunning());
+            Guard("SceneContentBuilder.EnsureWorldSource", () => SceneContentBuilder.EnsureWorldSource());
             // Lifecycle sweep (risk register iter2): stale cross-scene
             // state that the four resets above do not cover — camera hook
             // + cached cameras, radio power latch, type/member caches
             // (game update may rename), stale fix pin.
-            CameraResolver.ResetForReload();
-            RadioPowerBus.Reset();
-            GameTypeCache.Clear();
-            TypeMemberCache.Clear();
-            SkyVisibilityResolver.Reset();
-            CloudOcclusionBinding.Reset();
-            SkyMaterialProbe.Reset();
-            WarnOnce.Reset();
-            FixMapMarker.Clear();
-            CurrentBallisticsAdapter.Reset();
+            Guard("CameraResolver.ResetForReload", () => CameraResolver.ResetForReload());
+            Guard("RadioPowerBus.Reset", () => RadioPowerBus.Reset());
+            Guard("GameTypeCache.Clear", () => GameTypeCache.Clear());
+            Guard("TypeMemberCache.Clear", () => TypeMemberCache.Clear());
+            Guard("SkyVisibilityResolver.Reset", () => SkyVisibilityResolver.Reset());
+            Guard("CloudOcclusionBinding.Reset", () => CloudOcclusionBinding.Reset());
+            Guard("SkyMaterialProbe.Reset", () => SkyMaterialProbe.Reset());
+            Guard("WarnOnce.Reset", () => WarnOnce.Reset());
+            Guard("FixMapMarker.Clear", () => FixMapMarker.Clear());
+            Guard("CurrentBallisticsAdapter.Reset", () => CurrentBallisticsAdapter.Reset());
             Debug.Log("[RadioNav][Main] Previous patches removed, runtime state reset (reload)");
 
-            harmony = owner;
-            HarmonyPatchInstaller.Apply(harmony);
+            Guard("HarmonyPatchInstaller.Apply", () => HarmonyPatchInstaller.Apply(owner));
 
-            // Current transport adapter: enabled by default using the bundled ORA-20C 1939-1945 atlas unless opted out via CurrentSettings.
+            // Current transport adapter: enabled by default using the bundled
+            // ORA-20C 1939-1945 atlas unless opted out via CurrentSettings
             // (PlayerPrefs or RADIONAV_* env).
-            // Default-on unless opted out (PlayerPrefs or RADIONAV_* env).
-            CurrentRuntimeAdapter.EnsureRunning(harmony);
-            CurrentRouteRuntime.TryInstall(harmony);
-            CurrentStrategicDrift.TryInstall(harmony);
-            CurrentBallisticsAdapter.TryInstall(harmony);
+            Guard("CurrentRuntimeAdapter.EnsureRunning", () => CurrentRuntimeAdapter.EnsureRunning(owner));
+            Guard("CurrentRouteRuntime.TryInstall", () => CurrentRouteRuntime.TryInstall(owner));
+            Guard("CurrentStrategicDrift.TryInstall", () => CurrentStrategicDrift.TryInstall(owner));
+            Guard("CurrentBallisticsAdapter.TryInstall", () => CurrentBallisticsAdapter.TryInstall(owner));
 
             // Save/load hygiene for the native map points: prune duplicate
             // owned rows before the game's restore (Loaded) and before every
             // serialization (SavingStarted). Retried on scene start until the
             // SavesManager singleton resolves.
-            MapSaveSanitizer.TryInstall();
-            SextantSavePersistence.TryInstall();
-            CurrentRouteRuntime.TryInstallLoadingListener();
+            Guard("MapSaveSanitizer.TryInstall", () => MapSaveSanitizer.TryInstall());
+            Guard("SextantSavePersistence.TryInstall", () => SextantSavePersistence.TryInstall());
+            Guard("CurrentRouteRuntime.TryInstallLoadingListener", () => CurrentRouteRuntime.TryInstallLoadingListener());
 
-            // Dev-console diagnostics (calibration probe: rn_lighthouse_height)
-            LighthouseHeightProbe.EnsureRegistered();
+            // Dev-console diagnostics (calibration probe: rn_lighthouse_height;
+            // land/water sweep: rn_lighthouse_landprobe).
+            Guard("LighthouseHeightProbe.EnsureRegistered", () => LighthouseHeightProbe.EnsureRegistered());
+            Guard("LighthouseLandSweep.EnsureRegistered", () => LighthouseLandSweep.EnsureRegistered());
 
-            // Dev-console diagnostic (land/water sweep: rn_lighthouse_landprobe)
-            LighthouseLandSweep.EnsureRegistered();
+            // Almanacs and the Leuchtfeuer fleet registry (map markers for all,
+            // 3D gated by LighthousePlacer), each loaded independently from
+            // the same data directory as the Sonne tables.
+            string lighthouseDataDirectory = ModPaths.Combine("Source", "Data");
+            Guard("Sh5SunAlmanac.Initialize", () =>
+            {
+                if (!Sh5SunAlmanac.Initialize(lighthouseDataDirectory))
+                    Debug.LogError("[RadioNav][Sun] SH5 almanac unavailable: " + Sh5SunAlmanac.LastError);
+            });
+            Guard("PlanetAlmanac.Initialize", () =>
+            {
+                if (!PlanetAlmanac.Initialize(lighthouseDataDirectory))
+                    Debug.LogError("[RadioNav][Sky] planet almanac unavailable: " + PlanetAlmanac.LastError);
+            });
+            Guard("LeuchtfeuerRegistry.Initialize", () => LoadLeuchtfeuerRegistry(lighthouseDataDirectory));
 
-            // Leuchtfeuer fleet registry (map markers for all, 3D gated by
-            // LighthousePlacer). Same data directory as the Sonne tables.
+            // A hot reload loads a NEW assembly without unloading the old one;
+            // the old instance's SceneEventsListener handlers survive and root
+            // it. Purge them before re-subscribing (F219).
+            Guard("SceneEventsListener subscription", SubscribeSceneEvents);
+            Guard("build diagnostics", LogBuildDiagnostics);
+        }
+
+        /// <summary>Runs one bootstrap step; a failure is logged with the step
+        /// name and the bootstrap continues with the next step.</summary>
+        private static void Guard(string step, Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("[RadioNav][Main] startup step '" + step + "' failed, continuing: " + e);
+            }
+        }
+
+        private static void WarnOnGameVersionDrift()
+        {
+            if (!string.Equals(Application.version, VerifiedGameVersion, StringComparison.Ordinal))
+            {
+                Debug.LogWarning("[RadioNav][DIAG] game version drift: running " + Application.version +
+                    ", verified against " + VerifiedGameVersion +
+                    ". Re-verify ResourceGUI.GetTooltipContents and the reflected map/save APIs —" +
+                    " a target rename fails SILENTLY.");
+            }
+        }
+
+        private static void LoadLeuchtfeuerRegistry(string dataDirectory)
+        {
             // Dedupe only against ENABLED curated profiles — a disabled
             // curated entry must not shadow its own DB twin.
             var enabledCurated = new System.Collections.Generic.List<LighthouseProfile>();
@@ -124,15 +178,7 @@ namespace UBOAT.Mods.RadioNavigation
                 }
             }
 
-            string lighthouseDataDirectory = System.IO.Path.Combine(
-                Application.persistentDataPath,
-                "Mods",
-                "RadioNavigation",
-                "Source",
-                "Data");
-            if (!Sh5SunAlmanac.Initialize(lighthouseDataDirectory))
-                Debug.LogError("[RadioNav][Sun] SH5 almanac unavailable: " + Sh5SunAlmanac.LastError);
-            if (!LeuchtfeuerRegistry.Initialize(lighthouseDataDirectory, enabledCurated))
+            if (!LeuchtfeuerRegistry.Initialize(dataDirectory, enabledCurated))
             {
                 Debug.LogError("[RadioNav][Lighthouse] Leuchtfeuer registry failed: " +
                     LeuchtfeuerRegistry.LastLoadError + " — continuing with curated profiles only");
@@ -142,36 +188,31 @@ namespace UBOAT.Mods.RadioNavigation
                 Debug.Log("[RadioNav][Lighthouse] Leuchtfeuer registry loaded: " +
                     LeuchtfeuerRegistry.Profiles.Count + " theater profiles");
             }
+        }
 
-            // A hot reload loads a NEW assembly without unloading the old one;
-            // the old instance's SceneEventsListener handlers survive and root
-            // it. Purge them before re-subscribing (F219).
+        private void SubscribeSceneEvents()
+        {
             PurgeStaleSceneHandlers();
             SceneEventsListener.OnSceneStart -= SceneEventsListener_OnSceneStart;
             SceneEventsListener.OnSceneAwake -= SceneEventsListener_OnSceneAwake;
             SceneEventsListener.OnSceneStart += SceneEventsListener_OnSceneStart;
             SceneEventsListener.OnSceneAwake += SceneEventsListener_OnSceneAwake;
+        }
 
-            // F240: the in-game assembly carries no version stamp (the game
-            // compiles Source/*.cs itself → always 0.0.0.0), so the manifest
-            // version plus a content fingerprint is the only way to tell which
-            // build a log belongs to. The log also has no timestamps (measured:
-            // 29 of 34 lines in a 90 s window were mod diagnostics), which is
-            // why a "which build / when" answer took dozens of manual probes.
+        /// <summary>F240: the in-game assembly carries no version stamp (the game
+        /// compiles Source/*.cs itself → always 0.0.0.0), so the manifest
+        /// version plus a content fingerprint is the only way to tell which
+        /// build a log belongs to. The log also has no timestamps (measured:
+        /// 29 of 34 lines in a 90 s window were mod diagnostics), which is
+        /// why a "which build / when" answer took dozens of manual probes.</summary>
+        private void LogBuildDiagnostics()
+        {
             Debug.Log("[RadioNav][DIAG] version=" + Assembly.GetExecutingAssembly().GetName().Version +
                 " manifest=" + ManifestVersion() +
                 " fingerprint=leuchtfeuer:" + LeuchtfeuerRegistry.Profiles.Count +
                 " game=" + Application.version +
                 " di=" + (InjectionFramework.Instance.IsNotNull() ? "ok" : "null") +
                 " resourceManager=" + (resourceManager.IsNotNull() ? "ok" : "null"));
-
-            if (!string.Equals(Application.version, VerifiedGameVersion, StringComparison.Ordinal))
-            {
-                Debug.LogWarning("[RadioNav][DIAG] game version drift: running " + Application.version +
-                    ", verified against " + VerifiedGameVersion +
-                    ". Re-verify ResourceGUI.GetTooltipContents and the reflected map/save APIs —" +
-                    " a target rename fails SILENTLY.");
-            }
         }
 
         /// <summary>F240: manifest version as a string ("2.1"). The game compiles
@@ -184,8 +225,7 @@ namespace UBOAT.Mods.RadioNavigation
         {
             try
             {
-                string path = Path.Combine(
-                    Application.persistentDataPath, "Mods", "RadioNavigation", "Manifest.json");
+                string path = ModPaths.Combine("Manifest.json");
                 if (!File.Exists(path))
                     return "?";
                 const string marker = "\"version\"";
@@ -359,7 +399,7 @@ namespace UBOAT.Mods.RadioNavigation
             // F176: the GUI hierarchy path is a single source of truth
             // here; keep it in one constant and fail loudly if the game
             // renames the container.
-            Transform viewport = GameObject.Find(MainSceneViewportPath)?.transform;
+            Transform viewport = GameObject.Find(MainSceneViewportPath).OrNull()?.transform;
             if (viewport.IsNull())
             {
                 Debug.LogWarning("[RadioNav][Main] '" + MainSceneViewportPath + "' not found \u2014 GUI hierarchy may have changed in this UBOAT version");
@@ -404,10 +444,6 @@ namespace UBOAT.Mods.RadioNavigation
         }
 
         private const string BundleFileName = "testui";
-        // Reflection handle: AssetBundle lives in UnityEngine.AssetBundleModule,
-        // which the mod's compile reference set (and possibly the game's mod
-        // compiler) does not include, so the type must not be named directly.
-        private static object fallbackBundle;
 
         private GameObject CreateSceneHostRoot(Transform viewport)
         {
@@ -417,51 +453,6 @@ namespace UBOAT.Mods.RadioNavigation
             root.AddComponent<SonneController>();
             root.AddComponent<ChronometerOverlayHandler>();
             return root;
-        }
-
-        private static void EnsureFallbackBundleLoaded(Type bundleType)
-        {
-            if (bundleType == null)
-                return;
-
-            if (fallbackBundle == null)
-                fallbackBundle = FindLoadedBundle(bundleType);
-
-            if (fallbackBundle != null)
-                return;
-
-            string path = System.IO.Path.Combine(
-                Application.persistentDataPath, "Mods", "RadioNavigation", "Bundles", BundleFileName);
-            if (!System.IO.File.Exists(path))
-            {
-                if (WarnOnce.ShouldLog("ModBootstrapper.FallbackBundleMissing"))
-                    Debug.LogWarning("[RadioNav][Main] bundle missing: " + path);
-                return;
-            }
-
-            MethodInfo loadFromFile = FindMethod(bundleType, "LoadFromFile", isStatic: true, parameterCount: 1);
-            if (loadFromFile != null)
-                fallbackBundle = loadFromFile.Invoke(null, new object[] { path });
-        }
-
-        private static object FindLoadedBundle(Type bundleType)
-        {
-            MethodInfo all = FindMethod(bundleType, "GetAllLoadedAssetBundles", isStatic: true, parameterCount: 0);
-            if (all == null)
-                return null;
-            if (!(all.Invoke(null, null) is System.Collections.IEnumerable bundles))
-                return null;
-            PropertyInfo nameProperty = bundleType.GetProperty(
-                "name", BindingFlags.Public | BindingFlags.Instance, null, typeof(string), Type.EmptyTypes, null);
-            foreach (object bundle in bundles)
-            {
-                if (bundle == null)
-                    continue;
-                string name = nameProperty != null ? nameProperty.GetValue(bundle) as string : null;
-                if (name == BundleFileName)
-                    return bundle;
-            }
-            return null;
         }
 
         /// <summary>
@@ -478,21 +469,13 @@ namespace UBOAT.Mods.RadioNavigation
         {
             try
             {
-                Type bundleType = GameTypeCache.Resolve("UnityEngine.AssetBundle", "UnityEngine.AssetBundleModule");
-                if (bundleType == null)
-                    return null;
-
-                EnsureFallbackBundleLoaded(bundleType);
-                if (fallbackBundle == null)
-                    return null;
-
-                MethodInfo loadAsset = FindMethod(bundleType, "LoadAsset", isStatic: false, parameterCount: 1);
-                if (loadAsset == null)
+                object bundle = AssetBundles.FindOrLoad(BundleFileName, ModPaths.Combine("Bundles", BundleFileName));
+                if (bundle == null)
                     return null;
 
                 // Unity accepts both the asset name and its full project path.
-                UnityEngine.Object asset = loadAsset.Invoke(fallbackBundle, new object[] { assetName }) as UnityEngine.Object
-                    ?? loadAsset.Invoke(fallbackBundle, new object[] { "Assets/Packages/testui/" + assetName }) as UnityEngine.Object;
+                UnityEngine.Object asset = AssetBundles.LoadAsset(bundle, assetName).OrNull()
+                    ?? AssetBundles.LoadAsset(bundle, "Assets/Packages/testui/" + assetName);
                 if (asset != null)
                     return asset;
 
@@ -501,17 +484,12 @@ namespace UBOAT.Mods.RadioNavigation
                 // live under "Sprite/IconLighthouse" (container key) and
                 // LoadAsset("IconLighthouse") misses them. Match the asset's
                 // leaf name against GetAllAssetNames() and load by that path.
-                MethodInfo allNames = FindMethod(bundleType, "GetAllAssetNames", isStatic: false, parameterCount: 0);
-                if (allNames == null)
-                    return null;
-                string[] names = allNames.Invoke(fallbackBundle, null) as string[];
-                if (names == null)
-                    return null;
+                string[] names = AssetBundles.AssetNames(bundle);
                 for (int i = 0; i < names.Length; i++)
                 {
                     if (names[i] == null || !BundleLeafMatches(names[i], assetName))
                         continue;
-                    asset = loadAsset.Invoke(fallbackBundle, new object[] { names[i] }) as UnityEngine.Object;
+                    asset = AssetBundles.LoadAsset(bundle, names[i]);
                     if (asset != null)
                         return asset;
                 }
@@ -550,24 +528,5 @@ namespace UBOAT.Mods.RadioNavigation
                 && string.Equals(leaf, assetName.Substring(0, nameDot), StringComparison.OrdinalIgnoreCase);
         }
 
-        /// <summary>
-        /// First non-generic public method with the given name/static/arity.
-        /// Avoids Type.GetMethod AmbiguousMatchException when an overload shares
-        /// the name (e.g. AssetBundle.LoadAsset vs LoadAsset&lt;T&gt;).
-        /// </summary>
-        private static MethodInfo FindMethod(Type type, string name, bool isStatic, int parameterCount)
-        {
-            foreach (MethodInfo method in type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static))
-            {
-                if (method.Name != name || method.IsGenericMethodDefinition)
-                    continue;
-                if (method.IsStatic != isStatic)
-                    continue;
-                if (method.GetParameters().Length != parameterCount)
-                    continue;
-                return method;
-            }
-            return null;
-        }
     }
 }

@@ -13,7 +13,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
     {
         private static void EnsureTables()
         {
-            DirectoryInfo directory = new DirectoryInfo(System.AppContext.BaseDirectory);
+            DirectoryInfo directory = new DirectoryInfo(TestPaths.SearchStart);
             while (directory != null
                 && !Directory.Exists(Path.Combine(directory.FullName, "Source", "Data")))
             {

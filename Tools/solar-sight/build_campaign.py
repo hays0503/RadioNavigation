@@ -1,4 +1,7 @@
-"""Reproducible SH5 Sun pack; originals are read-only, output is artifacts/.
+"""HISTORICAL: SH5 Sun pack (RNS1) extracted from the PDF; output is artifacts/.
+
+Superseded 2026-12-10 by build_sun_ephemeris.py (JPL DE421, RNS2): the SH5
+declination is compressed by up to 40′. Sh5SunAlmanac no longer loads RNS1.
 
 Uses positional year columns, including the EMPTY non-leap Feb 29 columns.
 The d column is the signed FOUR-hour declination increment (PDF p.73).

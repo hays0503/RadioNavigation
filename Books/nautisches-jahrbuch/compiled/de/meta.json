@@ -4,8 +4,8 @@
   "title": "Nautisches Jahrbuch 1939–1945",
   "pageWidth": 1024,
   "pageHeight": 1448,
-  "pageCount": 152,
-  "spreadCount": 76,
+  "pageCount": 202,
+  "spreadCount": 101,
   "tocPageIndex": 2,
   "tocEntries": [
     {
@@ -13,7 +13,7 @@
       "label": "Titelblatt",
       "targetSpread": 0,
       "uMin": 0.082,
-      "vMin": 0.7956,
+      "vMin": 0.8025,
       "uMax": 0.918,
       "vMax": 0.8273
     },
@@ -22,18 +22,27 @@
       "label": "Gebrauchsanweisung und Beispiel",
       "targetSpread": 1,
       "uMin": 0.082,
-      "vMin": 0.761,
+      "vMin": 0.7749,
       "uMax": 0.918,
-      "vMax": 0.7928
+      "vMax": 0.7997
     },
     {
       "chapterId": "moonuse",
       "label": "Mond: Gebrauch und Beispiel",
       "targetSpread": 2,
       "uMin": 0.082,
-      "vMin": 0.7265,
+      "vMin": 0.7472,
       "uMax": 0.918,
-      "vMax": 0.7583
+      "vMax": 0.7721
+    },
+    {
+      "chapterId": "planetuse",
+      "label": "Planeten: Gebrauch und Beispiel",
+      "targetSpread": 3,
+      "uMin": 0.082,
+      "vMin": 0.7196,
+      "uMax": 0.918,
+      "vMax": 0.7445
     },
     {
       "chapterId": "aries1",
@@ -42,158 +51,194 @@
       "uMin": 0.082,
       "vMin": 0.692,
       "uMax": 0.918,
-      "vMax": 0.7238
+      "vMax": 0.7169
     },
     {
       "chapterId": "aries2",
       "label": "Frühlingspunkt γ · Juli – Dezember",
-      "targetSpread": 8,
+      "targetSpread": 9,
       "uMin": 0.082,
-      "vMin": 0.6575,
+      "vMin": 0.6644,
       "uMax": 0.918,
       "vMax": 0.6892
     },
     {
       "chapterId": "sun01",
       "label": "Sonne · Januar",
-      "targetSpread": 14,
+      "targetSpread": 15,
       "uMin": 0.082,
-      "vMin": 0.6229,
+      "vMin": 0.6367,
       "uMax": 0.918,
-      "vMax": 0.6547
+      "vMax": 0.6616
     },
     {
       "chapterId": "sun02",
       "label": "Sonne · Februar",
       "targetSpread": 16,
       "uMin": 0.082,
-      "vMin": 0.5884,
+      "vMin": 0.6091,
       "uMax": 0.918,
-      "vMax": 0.6202
+      "vMax": 0.634
     },
     {
       "chapterId": "sun03",
       "label": "Sonne · März",
       "targetSpread": 18,
       "uMin": 0.082,
-      "vMin": 0.5539,
+      "vMin": 0.5815,
       "uMax": 0.918,
-      "vMax": 0.5856
+      "vMax": 0.6064
     },
     {
       "chapterId": "sun04",
       "label": "Sonne · April",
       "targetSpread": 20,
       "uMin": 0.082,
-      "vMin": 0.5193,
+      "vMin": 0.5539,
       "uMax": 0.918,
-      "vMax": 0.5511
+      "vMax": 0.5787
     },
     {
       "chapterId": "sun05",
       "label": "Sonne · Mai",
       "targetSpread": 22,
       "uMin": 0.082,
-      "vMin": 0.4848,
+      "vMin": 0.5262,
       "uMax": 0.918,
-      "vMax": 0.5166
+      "vMax": 0.5511
     },
     {
       "chapterId": "sun06",
       "label": "Sonne · Juni",
       "targetSpread": 24,
       "uMin": 0.082,
-      "vMin": 0.4503,
+      "vMin": 0.4986,
       "uMax": 0.918,
-      "vMax": 0.482
+      "vMax": 0.5235
     },
     {
       "chapterId": "sun07",
       "label": "Sonne · Juli",
-      "targetSpread": 25,
+      "targetSpread": 26,
       "uMin": 0.082,
-      "vMin": 0.4157,
+      "vMin": 0.471,
       "uMax": 0.918,
-      "vMax": 0.4475
+      "vMax": 0.4959
     },
     {
       "chapterId": "sun08",
       "label": "Sonne · August",
-      "targetSpread": 27,
+      "targetSpread": 28,
       "uMin": 0.082,
-      "vMin": 0.3812,
+      "vMin": 0.4434,
       "uMax": 0.918,
-      "vMax": 0.413
+      "vMax": 0.4682
     },
     {
       "chapterId": "sun09",
       "label": "Sonne · September",
-      "targetSpread": 29,
+      "targetSpread": 30,
       "uMin": 0.082,
-      "vMin": 0.3467,
+      "vMin": 0.4157,
       "uMax": 0.918,
-      "vMax": 0.3785
+      "vMax": 0.4406
     },
     {
       "chapterId": "sun10",
       "label": "Sonne · Oktober",
-      "targetSpread": 31,
+      "targetSpread": 32,
       "uMin": 0.082,
-      "vMin": 0.3122,
+      "vMin": 0.3881,
       "uMax": 0.918,
-      "vMax": 0.3439
+      "vMax": 0.413
     },
     {
       "chapterId": "sun11",
       "label": "Sonne · November",
-      "targetSpread": 33,
+      "targetSpread": 34,
       "uMin": 0.082,
-      "vMin": 0.2776,
+      "vMin": 0.3605,
       "uMax": 0.918,
-      "vMax": 0.3094
+      "vMax": 0.3854
     },
     {
       "chapterId": "sun12",
       "label": "Sonne · Dezember",
       "targetSpread": 35,
       "uMin": 0.082,
-      "vMin": 0.2431,
+      "vMin": 0.3329,
       "uMax": 0.918,
-      "vMax": 0.2749
+      "vMax": 0.3577
     },
     {
       "chapterId": "moon1",
       "label": "Mond · Januar – Juni",
-      "targetSpread": 37,
+      "targetSpread": 38,
       "uMin": 0.082,
-      "vMin": 0.2086,
+      "vMin": 0.3052,
       "uMax": 0.918,
-      "vMax": 0.2403
+      "vMax": 0.3301
     },
     {
       "chapterId": "moon2",
       "label": "Mond · Juli – Dezember",
-      "targetSpread": 46,
+      "targetSpread": 47,
       "uMin": 0.082,
-      "vMin": 0.174,
+      "vMin": 0.2776,
       "uMax": 0.918,
-      "vMax": 0.2058
+      "vMax": 0.3025
+    },
+    {
+      "chapterId": "venus",
+      "label": "♀ Venus · Januar – Dezember",
+      "targetSpread": 56,
+      "uMin": 0.082,
+      "vMin": 0.25,
+      "uMax": 0.918,
+      "vMax": 0.2749
+    },
+    {
+      "chapterId": "mars",
+      "label": "♂ Mars · Januar – Dezember",
+      "targetSpread": 62,
+      "uMin": 0.082,
+      "vMin": 0.2224,
+      "uMax": 0.918,
+      "vMax": 0.2472
+    },
+    {
+      "chapterId": "jupiter",
+      "label": "♃ Jupiter · Januar – Dezember",
+      "targetSpread": 68,
+      "uMin": 0.082,
+      "vMin": 0.1948,
+      "uMax": 0.918,
+      "vMax": 0.2196
+    },
+    {
+      "chapterId": "saturn",
+      "label": "♄ Saturn · Januar – Dezember",
+      "targetSpread": 74,
+      "uMin": 0.082,
+      "vMin": 0.1671,
+      "uMax": 0.918,
+      "vMax": 0.192
     },
     {
       "chapterId": "twn",
       "label": "Nautische Dämmerung · nördliche Breiten",
-      "targetSpread": 56,
+      "targetSpread": 80,
       "uMin": 0.082,
       "vMin": 0.1395,
       "uMax": 0.918,
-      "vMax": 0.1713
+      "vMax": 0.1644
     },
     {
       "chapterId": "tws",
       "label": "Nautische Dämmerung · südliche Breiten",
-      "targetSpread": 66,
+      "targetSpread": 90,
       "uMin": 0.082,
-      "vMin": 0.105,
+      "vMin": 0.1119,
       "uMax": 0.918,
       "vMax": 0.1367
     }

@@ -110,12 +110,12 @@ namespace UBOAT.Mods.RadioNavigation
             ActionActivationContext activationContext)
         {
             return LocalizedString.CreateUnlocalized(
-                NavigationTableBookMath.GetReadActionLabel(GetCurrentLanguage(), ResolveTableBook(activator)));
+                NavigationTableBookMath.GetReadActionLabel(GameLanguageResolver.GetCurrentLanguage(), ResolveTableBook(activator)));
         }
 
         public override string GetLocalizedDescription(Activator activator, PlayableCharacter character)
         {
-            return NavigationTableBookMath.GetReadActionDescription(GetCurrentLanguage(), ResolveTableBook(activator));
+            return NavigationTableBookMath.GetReadActionDescription(GameLanguageResolver.GetCurrentLanguage(), ResolveTableBook(activator));
         }
 
         private static NavigationTableBook ResolveTableBook(Activator activator)
@@ -282,21 +282,6 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
 
             ExternalCameraProxyFactory.ActivateExternalCamera(mainCamera, proxy, character, transitionType);
-        }
-
-        private static string GetCurrentLanguage()
-        {
-            InjectionFramework framework = InjectionFramework.Instance;
-            if (framework != null)
-            {
-                ILocale loc = framework.GetInstance<ILocale>();
-                if (loc != null && !string.IsNullOrEmpty(loc.Language))
-                    return loc.Language;
-                Locale concrete = framework.GetInstance<Locale>();
-                if (concrete != null && !string.IsNullOrEmpty(concrete.Language))
-                    return concrete.Language;
-            }
-            return RadioLocale.GetCurrentLanguage();
         }
 
         private bool IsCameraDrivingThisCharacter(PlayableCharacter character)

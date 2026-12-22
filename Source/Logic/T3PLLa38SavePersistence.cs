@@ -10,6 +10,7 @@ namespace UBOAT.Mods.RadioNavigation
 {
     internal sealed class T3PLLa38SavePersistence
     {
+        private const string HookKey = "T3PLLa38Save";
         private SavesManager manager;
         private T3PLLa38SaveSnapshot pending;
 
@@ -21,12 +22,11 @@ namespace UBOAT.Mods.RadioNavigation
             if (resolved == null || resolved == manager)
                 return;
             Uninstall();
-            PurgeHandler(resolved, "LoadingInitialization", nameof(OnLoadingInitialization));
-            PurgeHandler(resolved, "Loaded", nameof(OnLoaded));
-            PurgeHandler(resolved, "SavingStarted", nameof(OnSavingStarted));
-            resolved.LoadingInitialization += OnLoadingInitialization;
-            resolved.Loaded += OnLoaded;
-            resolved.SavingStarted += OnSavingStarted;
+            SaveHooks.Attach(resolved, HookKey,
+                loadingInitialization: OnLoadingInitialization,
+                loaded: OnLoaded,
+                savingStarted: OnSavingStarted,
+                legacyOwner: typeof(T3PLLa38SavePersistence));
             manager = resolved;
         }
 
@@ -34,9 +34,7 @@ namespace UBOAT.Mods.RadioNavigation
         {
             if (manager == null)
                 return;
-            manager.LoadingInitialization -= OnLoadingInitialization;
-            manager.Loaded -= OnLoaded;
-            manager.SavingStarted -= OnSavingStarted;
+            SaveHooks.Detach(manager, HookKey);
             manager = null;
         }
 
@@ -53,18 +51,13 @@ namespace UBOAT.Mods.RadioNavigation
             IsLoading = true;
             pending = null;
             RadioBearingLopMapLines.Shared.ResetSession();
-            RadioDirectionFinderController seat = UnityEngine.Object.FindObjectOfType<RadioDirectionFinderController>();
-            if (seat.IsNotNull())
-                seat.OnDisable();
+            RadioDirectionFinderController.SeatedForSave?.OnDisable();
         }
 
         private void OnLoaded(Queue<Action> queue)
         {
             IsLoading = true;
-            if (queue == null)
-                ReadSave();
-            else
-                queue.Enqueue(() => queue.Enqueue(ReadSave));
+            SaveHooks.Enqueue(queue, HookKey, ReadSave, atTail: true);
         }
 
         private void ReadSave()
@@ -82,9 +75,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         private void OnSavingStarted()
         {
-            RadioDirectionFinderController seat = UnityEngine.Object.FindObjectOfType<RadioDirectionFinderController>();
-            if (seat.IsNotNull())
-                seat.LeaveBeforeSaving();
+            RadioDirectionFinderController.SeatedForSave?.LeaveBeforeSaving();
             T3PLLa38Rig rig = T3PLLa38Rig.Instance;
             T3PLLa38SaveSnapshot snapshot = pending ?? (rig != null ? rig.CaptureSaveState() : null);
             if (snapshot == null || IsLoading)
@@ -101,15 +92,6 @@ namespace UBOAT.Mods.RadioNavigation
                 carrier = go.AddComponent<T3PLLa38SaveData>();
             }
             carrier.Payload = snapshot.Encode();
-        }
-
-        private static void PurgeHandler(SavesManager target, string eventName, string method)
-        {
-            FieldInfo field = typeof(SavesManager).GetField(eventName, BindingFlags.Instance | BindingFlags.NonPublic);
-            if (field == null)
-                return;
-            field.SetValue(target, SceneEventHandlerPurge.RemoveAll(
-                field.GetValue(target) as Delegate, typeof(T3PLLa38SavePersistence).FullName, method));
         }
     }
 }

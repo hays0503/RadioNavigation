@@ -62,7 +62,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         [Fact]
         public void Initialize_LoadsAllStationTables()
         {
-            DirectoryInfo directory = new DirectoryInfo(AppContext.BaseDirectory);
+            DirectoryInfo directory = new DirectoryInfo(TestPaths.SearchStart);
             while (directory != null
                 && !Directory.Exists(Path.Combine(directory.FullName, "Source", "Data")))
             {
@@ -87,7 +87,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
 
         private static string FindDataDirectory()
         {
-            DirectoryInfo directory = new DirectoryInfo(AppContext.BaseDirectory);
+            DirectoryInfo directory = new DirectoryInfo(TestPaths.SearchStart);
             while (directory != null
                 && !Directory.Exists(Path.Combine(directory.FullName, "Source", "Data")))
             {
@@ -121,7 +121,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             // Temp dir creation), yet all five per-file errors trigger.
             try
             {
-                Assert.False(SonneBeam.Initialize(AppContext.BaseDirectory));
+                Assert.False(SonneBeam.Initialize(TestPaths.SearchStart));
                 Assert.Contains("Bushmills.json", SonneBeam.LastLoadError);
                 Assert.Contains(";", SonneBeam.LastLoadError);
             }
@@ -210,7 +210,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         [Fact]
         public void Initialize_PloneisDotSectorsMatchRealPloneisCurveNotBushmills()
         {
-            DirectoryInfo directory = new DirectoryInfo(AppContext.BaseDirectory);
+            DirectoryInfo directory = new DirectoryInfo(TestPaths.SearchStart);
             while (directory != null
                 && !Directory.Exists(Path.Combine(directory.FullName, "Source", "Data")))
             {

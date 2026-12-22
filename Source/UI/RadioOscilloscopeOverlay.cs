@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -8,7 +8,7 @@ namespace UBOAT.Mods.RadioNavigation
 {
     /// <summary>
     /// Debug oscilloscope overlay for the T3PLLa38 radio station.
-    /// Hidden by default; toggle with F8 or PlayerPrefs `RadioNav.Oscilloscope=1`.
+    /// Hidden by default; toggle with Ctrl+Shift+F8 or PlayerPrefs `RadioNav.Oscilloscope=1`.
     ///
     /// Renders live audio tapped lock-free from SonneController.OnAudioFilterRead
     /// (plus T3BroadcastAudioBridge output on the main thread) onto a dark-navy
@@ -159,7 +159,10 @@ namespace UBOAT.Mods.RadioNavigation
 
         private void PollHotkeys()
         {
-            if (Input.GetKeyDown(KeyCode.F8))
+            // Developer tool: Ctrl+Shift so it never collides with gameplay Shift+F8 (Enigma training).
+            bool diagnostics = (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
+                && (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl));
+            if (diagnostics && Input.GetKeyDown(KeyCode.F8))
             {
                 SetOpen(!isOpen);
                 return;
@@ -168,9 +171,9 @@ namespace UBOAT.Mods.RadioNavigation
             if (!isOpen)
                 return;
 
-            if (Input.GetKeyDown(KeyCode.F9))
+            if (diagnostics && Input.GetKeyDown(KeyCode.F9))
                 CycleTriggerMode();
-            else if (Input.GetKeyDown(KeyCode.F10))
+            else if (diagnostics && Input.GetKeyDown(KeyCode.F10))
                 CycleSourceMode();
             else if (Input.GetKeyDown(KeyCode.LeftBracket) || Input.GetKeyDown(KeyCode.KeypadMinus))
                 StepTimebase(-1);
@@ -310,7 +313,7 @@ namespace UBOAT.Mods.RadioNavigation
             CreateMiniButton(footerGo.transform, "BtnTbPlus", "+", 24f, delegate { StepTimebase(1); });
             gainButtonText = CreateMiniButton(footerGo.transform, "BtnGain", "GAIN ×1", 74f, CycleGain);
 
-            Text hint = CreateText(footerGo.transform, "HotkeyHint", "F8 · F9 · F10 · [/]", 11, LabelColor, TextAnchor.MiddleRight);
+            Text hint = CreateText(footerGo.transform, "HotkeyHint", "Ctrl+Shift+F8/F9/F10 · [/]", 11, LabelColor, TextAnchor.MiddleRight);
             hint.rectTransform.sizeDelta = new Vector2(180f, 20f);
 
             CreateMiniButton(footerGo.transform, "BtnClose", "×", 24f, delegate { SetOpen(false); });
@@ -437,8 +440,8 @@ namespace UBOAT.Mods.RadioNavigation
             string powerText = RadioPowerBus.IsRadioOn ? "EIN" : "AUS";
             headerLeftText.text = string.Format(
                 CultureInfo.InvariantCulture,
-                "T3PLLä38 · {0:F1} kHz · Z{1} · {2} · {3}",
-                owner.CurrentFrequencyKHz,
+                "T3PLLä38 · {0} · Z{1} · {2} · {3}",
+                DialConfig.FormatFrequency(owner.CurrentFrequencyKHz, owner.CurrentZoneIndex),
                 owner.CurrentZoneIndex + 1,
                 stationText,
                 powerText);

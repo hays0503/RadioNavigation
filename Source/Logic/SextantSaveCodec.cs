@@ -16,7 +16,7 @@ namespace UBOAT.Mods.RadioNavigation
         /// its own layout with unknown disc provenance (zero), without changing
         /// any frozen Ho/Hc/intercept, card, calibration or marker data.
         /// </summary>
-        public const int Version = 3;
+        public const int Version = 4;
         public const int MaxBytes = 32768;
         private static readonly Encoding Utf8 = new UTF8Encoding(false, true);
 
@@ -134,6 +134,9 @@ namespace UBOAT.Mods.RadioNavigation
             w.Write(o.RawHsDeg); w.Write(o.IndexCorrectedHDeg);
             w.Write(o.SolarEyeHeightM); w.Write(o.SolarFviiiArcMin);
             w.Write(o.SolarHorizonAltitudeDeg);
+            // v4: point-body dip reduction frozen at the key press.
+            w.Write(o.PointReductionVersion);
+            w.Write(o.PointEyeHeightM); w.Write(o.PointDipArcMin);
         }
 
         private static SextantObservation ReadObservation(BinaryReader r, int version)
@@ -168,6 +171,11 @@ namespace UBOAT.Mods.RadioNavigation
                 o.SolarEyeHeightM = ReadFinite(r); o.SolarFviiiArcMin = ReadFinite(r);
                 o.SolarHorizonAltitudeDeg = ReadFinite(r);
             }
+            if (version >= 4)
+            {
+                o.PointReductionVersion = r.ReadInt32();
+                o.PointEyeHeightM = ReadFinite(r); o.PointDipArcMin = ReadFinite(r);
+            }
             ValidateObservation(o);
             return o;
         }
@@ -175,9 +183,11 @@ namespace UBOAT.Mods.RadioNavigation
         private static void ValidateObservation(SextantObservation o)
         {
             Require(GeoValid(o.DrLatDeg, o.DrLonDeg), "invalid sight position");
-            Require(o.BodyKind >= CelestialBodyKind.Sun && o.BodyKind <= CelestialBodyKind.Star,
+            Require(o.BodyKind >= CelestialBodyKind.Sun && o.BodyKind <= CelestialBodyKind.Planet,
                 "invalid body kind");
             Require(o.BodyKind != CelestialBodyKind.Star || o.BodyHip > 0, "invalid star HIP");
+            Require(o.BodyKind != CelestialBodyKind.Planet
+                || (o.BodyHip >= 0 && o.BodyHip < CelestialBody.PlanetCount), "invalid planet index");
             Require(o.HoDeg >= -1 && o.HoDeg <= 131 && Math.Abs(o.BodyDecDeg) <= 90,
                 "invalid sight altitude/declination");
             Require(o.Quadrant >= 1 && o.Quadrant <= 4, "invalid quadrant");
@@ -190,6 +200,21 @@ namespace UBOAT.Mods.RadioNavigation
             Require(o.BodyKind == CelestialBodyKind.Sun || o.ObservedSunAngularDiameterDeg == 0.0,
                 "solar disc on a non-solar sight");
             ValidateSolarReduction(o);
+            ValidatePointReduction(o);
+        }
+
+        private static void ValidatePointReduction(SextantObservation o)
+        {
+            Require(o.PointReductionVersion == 0 || o.PointReductionVersion == 1, "unknown point reduction");
+            if (o.PointReductionVersion == 0)
+            {
+                // Frozen v1-v3 point sights keep Ho = Hs + IE; never reinterpret.
+                Require(o.PointEyeHeightM == 0 && o.PointDipArcMin == 0, "dip fields on legacy reduction");
+                return;
+            }
+            Require(o.BodyKind != CelestialBodyKind.Sun, "point reduction on a solar sight");
+            Require(o.PointEyeHeightM >= 0 && o.PointEyeHeightM <= 50
+                && o.PointDipArcMin >= 0 && o.PointDipArcMin <= PointDip.MaxArcMin, "invalid frozen dip");
         }
 
         private static void ValidateSolarReduction(SextantObservation o)

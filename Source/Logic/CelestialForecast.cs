@@ -129,7 +129,7 @@ namespace UBOAT.Mods.RadioNavigation
             return false;
         }
 
-        /// <summary>Altitude/azimuth of a body (Sun, Moon or a catalog star).</summary>
+        /// <summary>Altitude/azimuth of a body (Sun, Moon, planet or a catalog star).</summary>
         public static bool TryBodyAzimuth(CelestialBody body, double latDeg, double lonDeg,
             DateTime utc, out double azimuthDeg)
         {
@@ -141,22 +141,10 @@ namespace UBOAT.Mods.RadioNavigation
                     && altitude >= 3;
             }
             double raRad, decRad;
-            double lstDeg;
-            if (body.Kind == CelestialBodyKind.Moon)
-            {
-                double jd = CelestialEphemeris.JdFor(body, utc);
-                lstDeg = AstroMath.LstDeg(jd, lonDeg);
-                if (!AstroMath.MoonTopocentricRaDec(jd, latDeg, lstDeg,
-                        out raRad, out decRad))
-                    return false;
-            }
-            else
-            {
-                if (!CelestialEphemeris.ComputeForObserver(body, utc, latDeg, lonDeg,
-                        out raRad, out decRad))
-                    return false;
-                lstDeg = AstroMath.LstDeg(CelestialEphemeris.JdFor(body, utc), lonDeg);
-            }
+            if (!CelestialEphemeris.ComputeForObserver(body, utc, latDeg, lonDeg,
+                    out raRad, out decRad))
+                return false;
+            double lstDeg = AstroMath.LstDeg(CelestialEphemeris.JdFor(body, utc), lonDeg);
             AstroMath.RaDecToEnu(raRad, decRad, lstDeg, latDeg,
                 out double altRad, out double azRad, out _, out _, out _);
             if (altRad <= 0.0)

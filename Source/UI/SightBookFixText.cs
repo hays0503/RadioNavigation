@@ -8,7 +8,7 @@ namespace UBOAT.Mods.RadioNavigation
     /// Text is held until next record/reset; never re-solved by export or load.</summary>
     internal static class SightBookFixText
     {
-        internal static string ComposeTransfers(RunningFixCalculator calc, double course, double speed, bool fresh, bool includeThird)
+        internal static string ComposeTransfers(RunningFixCalculator calc, bool includeThird)
         {
             SextantObservation last = calc.Observation2;
             if (includeThird && calc.Observation1.Utc > last.Utc)
@@ -17,12 +17,10 @@ namespace UBOAT.Mods.RadioNavigation
                 last = calc.Observation3;
             var sb = new StringBuilder();
             sb.Append("Общий момент линий = ").Append(last.Utc.ToString(SightBookText.UtcFormat, CultureInfo.InvariantCulture)).Append(" UT\n");
-            AppendTransfer(sb, calc.Observation1, 1, last.Utc, course, speed, "F2a");
-            AppendTransfer(sb, calc.Observation2, 2, last.Utc, course, speed, includeThird ? "F3a" : "F4");
+            AppendTransfer(sb, calc.Observation1, 1, last, "F2a");
+            AppendTransfer(sb, calc.Observation2, 2, last, includeThird ? "F3a" : "F4");
             if (includeThird)
-                AppendTransfer(sb, calc.Observation3, 3, last.Utc, course, speed, "F4");
-            if (!fresh)
-                sb.Append("ВНИМАНИЕ: оценка курса/скорости устарела; перенос ненадёжен.\n");
+                AppendTransfer(sb, calc.Observation3, 3, last, "F4");
             double crossing = RunningFixCalculator.CrossingAngleDeg(calc.Observation1, calc.Observation2);
             sb.Append("Угол пересечения исходных линий №1/№2 = ").Append(SightBookText.Number(crossing, "F3")).Append("°.\n");
             if (crossing < 15)
@@ -31,10 +29,14 @@ namespace UBOAT.Mods.RadioNavigation
         }
 
         private static void AppendTransfer(StringBuilder sb, SextantObservation obs, int index,
-            DateTime latest, double course, double speed, string next)
+            SextantObservation latest, string next)
         {
-            double hours = Math.Max(0, (latest - obs.Utc).TotalHours);
-            double run = speed * hours;
+            // The run made good between the two recorded DR positions; the
+            // speed shown is that run over the elapsed time.
+            double hours = Math.Max(0, (latest.Utc - obs.Utc).TotalHours);
+            double course, run;
+            RunningFixCalculator.RunBetween(obs, latest, out course, out run);
+            double speed = hours > 0 ? run / hours : 0;
             SightBookText.Card(sb, "F" + index + "a", "НА СКОЛЬКО ПЕРЕНЕСТИ ЛИНИЮ №" + index + "?",
                 "Δt(время до общего момента) = " + SightBookText.Number(hours * 60, "F3") +
                 " мин; V(скорость над грунтом) = " + SightBookText.Number(speed, "F3") + " узла",

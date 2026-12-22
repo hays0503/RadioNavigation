@@ -63,14 +63,57 @@ namespace UBOAT.Mods.RadioNavigation
                     return AstroMath.MoonRaDec(jd, out raRad, out decRad);
                 case CelestialBodyKind.Star:
                     return TryGetStarRaDec(body.Hip, jd, out raRad, out decRad);
+                case CelestialBodyKind.Planet:
+                    return TryGetPlanetRaDec(body.Hip, utc, out raRad, out decRad, out _);
                 default:
                     return false;
             }
         }
 
-        /// <summary>RA/Dec for an observer at (lat, lon): the Moon carries the
-        /// topocentric parallax correction (P2/R5), every other body stays
-        /// geocentric. The renderer and the sight reduction must share this
+        /// <summary>
+        /// Apparent geocentric RA/Dec of a planet and its horizontal parallax.
+        /// Inside the campaign the printed almanac (PlanetAlmanac, DE421, ≤0.12′)
+        /// is the source, so the sky, the ship's reduction and a hand reduction
+        /// from the book agree: RA = GAST − GHA. Outside it (or before the pack is
+        /// loaded) the mean-element theory AstroMath.PlanetRaDec (≤5′) is used.
+        /// </summary>
+        public static bool TryGetPlanetRaDec(int planetId, DateTime utc,
+            out double raRad, out double decRad, out double hpArcMin)
+        {
+            raRad = 0.0;
+            decRad = 0.0;
+            hpArcMin = 0.0;
+            if (planetId < 0 || planetId >= CelestialBody.PlanetCount)
+                return false;
+            double jd = AstroMath.ToJulianDay(utc);
+            if (PlanetAlmanac.TryPlace(planetId, utc, out double gha, out double dec, out hpArcMin))
+            {
+                raRad = RunningFixCalculator.Normalize360(AstroMath.GastDeg(jd) - gha) * Deg2Rad;
+                decRad = dec * Deg2Rad;
+                return true;
+            }
+            if (!AstroMath.PlanetRaDec(planetId, jd, out raRad, out decRad))
+                return false;
+            hpArcMin = PlanetFallbackParallaxArcMin(planetId);
+            return true;
+        }
+
+        // Mean HP (′) used only outside the almanac span; the printed pack
+        // carries the exact value (Venus up to 0.55′, Mars up to 0.38′).
+        private static double PlanetFallbackParallaxArcMin(int planetId)
+        {
+            switch (planetId)
+            {
+                case 0: return 0.2;
+                case 1: return 0.15;
+                case 2: return 0.03;
+                default: return 0.015;
+            }
+        }
+
+        /// <summary>RA/Dec for an observer at (lat, lon): the Moon and the
+        /// planets carry the topocentric parallax correction (P2/R5; Venus up
+        /// to 0.55′), the Sun and the stars stay geocentric. The renderer and the sight reduction must share this
         /// path, or the measured arc disagrees with Hc by up to 57′.</summary>
         public static bool ComputeForObserver(CelestialBody body, DateTime utc,
             double latDeg, double lonDeg, out double raRad, out double decRad)
@@ -82,6 +125,21 @@ namespace UBOAT.Mods.RadioNavigation
                 double jd = JdFor(body, utc);
                 return AstroMath.MoonTopocentricRaDec(jd, latDeg,
                     AstroMath.LstDeg(jd, lonDeg), out raRad, out decRad);
+            }
+            if (body.Kind == CelestialBodyKind.Planet)
+            {
+                if (!TryGetPlanetRaDec(body.Hip, utc, out double geoRa, out double geoDec, out double hp))
+                    return false;
+                double sinHp = Math.Sin(hp / 60.0 * Deg2Rad);
+                double delta = sinHp > 0.0 ? 1.0 / sinHp : double.PositiveInfinity;
+                if (double.IsInfinity(delta))
+                {
+                    raRad = geoRa;
+                    decRad = geoDec;
+                    return true;
+                }
+                return AstroMath.TopocentricRaDec(geoRa, geoDec, delta, latDeg,
+                    AstroMath.LstDeg(AstroMath.ToJulianDay(utc), lonDeg), out raRad, out decRad);
             }
             return Compute(body, utc, out raRad, out decRad);
         }
@@ -107,14 +165,16 @@ namespace UBOAT.Mods.RadioNavigation
         /// </summary>
         public const double CatalogEpochJd = 2424516.5;
 
-        /// <summary>Precesses a raw catalog RA/Dec (degrees) from the catalog
-        /// epoch to the requested jd. Use for every catalog row, including the
+        /// <summary>Apparent place of a raw catalog RA/Dec (degrees) at jd:
+        /// precession from the catalog epoch, then nutation + annual aberration
+        /// (DE421/Gaia check 1939–1945: ≤0.2′, was ≤0.66′ without them). Use for every catalog row, including the
         /// Hip=0 sentinels (they have no HIP lookup).</summary>
         public static void PrecessCatalog(double raDeg, double decDeg, double jd,
             out double raRad, out double decRad)
         {
             AstroMath.Precess(raDeg * Deg2Rad, decDeg * Deg2Rad, CatalogEpochJd, jd,
-                out raRad, out decRad);
+                out double raMean, out double decMean);
+            AstroMath.ApplyNutationAberration(raMean, decMean, jd, out raRad, out decRad);
         }
 
         /// <summary>Catalog RA/Dec of a star by HIP (raw, catalog epoch) —

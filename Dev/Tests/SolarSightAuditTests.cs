@@ -21,7 +21,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
                 SunEphemerisCalibration.SetDelta(shift);
                 var production = SunEphemeris.Compute(55.0, 5.75, utc);
                 var audit = SolarSightAudit.Compute(utc, 55.0, 5.75, shift);
-                Assert.Equal((double)production.AltDeg, audit.AltDeg, 5);
+                Assert.Equal((double)production.AltDeg, audit.AltDeg, 4); // production is float
                 Assert.Equal((double)production.AzDeg, audit.AzDeg, 4);
                 Assert.Equal(SunEphemerisCalibration.JdUt(utc), audit.JdUt);
                 Assert.Equal(SunEphemerisCalibration.JdTt(utc), audit.JdTt);

@@ -117,6 +117,8 @@ namespace UBOAT.Mods.RadioNavigation
         private float staleCleanupTimer;
         private int staleCleanupPassesLeft;
         private bool staleCleanupArmed;
+        // A failure that repeats every frame is logged once, not per frame.
+        private string lastPlacementError;
         private int gameplayWaitAttempts;
         private bool dumpedStatics;
 
@@ -252,7 +254,11 @@ namespace UBOAT.Mods.RadioNavigation
             }
             catch (Exception e)
             {
-                Debug.LogError(LogPrefix + " placement error: " + e.Message);
+                string error = e.GetType().FullName + ": " + e.Message;
+                if (error == lastPlacementError)
+                    return;
+                lastPlacementError = error;
+                Debug.LogError(LogPrefix + " placement error (repeats of it are not logged): " + e.Message);
                 Debug.LogException(e);
             }
         }
