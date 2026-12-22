@@ -406,25 +406,18 @@ namespace UBOAT.Mods.RadioNavigation
             string hdgText = FormatAngleDeg(hdg);
             string trueText = FormatAngleDeg(trueBrg);
 
-            bool isRu = string.Equals(language, "Russian", StringComparison.OrdinalIgnoreCase);
-            string suffix = FormatHeadingSourceSuffix(headingSource, isRu);
-            if (isRu)
-            {
-                return "Пеленгатор — КУ: " + relText
-                    + " | Курс: " + hdgText
-                    + " | ИП: " + trueText + suffix;
-            }
-            return "DF Loop — Rel: " + relText
-                + " | Hdg: " + hdgText
-                + " | True: " + trueText + suffix;
+            return T3PLLa38ControlMath.PickText(language, "Пеленгатор — КУ: ", "Peilrahmen — SP: ", "DF Loop — Rel: ") + relText
+                + T3PLLa38ControlMath.PickText(language, " | Курс: ", " | Kurs: ", " | Hdg: ") + hdgText
+                + T3PLLa38ControlMath.PickText(language, " | ИП: ", " | rwP: ", " | True: ") + trueText
+                + FormatHeadingSourceSuffix(headingSource, language);
         }
 
-        private static string FormatHeadingSourceSuffix(T3HeadingSource headingSource, bool russian)
+        private static string FormatHeadingSourceSuffix(T3HeadingSource headingSource, string language)
         {
             if (headingSource == T3HeadingSource.GyroDisabled)
-                return russian ? " (гиро выкл.)" : " (gyro off)";
+                return T3PLLa38ControlMath.PickText(language, " (гиро выкл.)", " (Kreisel aus)", " (gyro off)");
             if (headingSource == T3HeadingSource.HullFallback)
-                return russian ? " (курс корпуса)" : " (hull hdg)";
+                return T3PLLa38ControlMath.PickText(language, " (курс корпуса)", " (Rumpfkurs)", " (hull hdg)");
             return string.Empty;
         }
 

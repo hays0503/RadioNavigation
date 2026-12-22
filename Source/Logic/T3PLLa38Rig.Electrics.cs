@@ -32,9 +32,8 @@ namespace UBOAT.Mods.RadioNavigation
             if (kind == T3ControlKind.LoopAzimuth)
             {
                 T3HeadingSource src = compassRig.IsNotNull() ? compassRig.HeadingSource : T3HeadingSource.HullFallback;
-                bool ru = string.Equals(language, "Russian", StringComparison.OrdinalIgnoreCase);
                 return T3PLLa38DfMath.FormatLoopReadout(loopRelativeDeg, ResolveIndicatedGyroHeadingDeg(), language, src)
-                    + (ru ? " [P: на карту]" : " [P: plot]");
+                    + T3PLLa38ControlMath.PickText(language, " [P: на карту]", " [P: in die Karte]", " [P: plot]");
             }
             string title = T3PLLa38ControlMath.GetControlLabel(kind, language);
             string detail = FormatControlValue(kind, language);

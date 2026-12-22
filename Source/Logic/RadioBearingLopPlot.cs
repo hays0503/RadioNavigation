@@ -174,29 +174,24 @@ namespace UBOAT.Mods.RadioNavigation
             string beaconName,
             string language)
         {
-            bool ru = string.Equals(language, "Russian", StringComparison.OrdinalIgnoreCase);
             string brg = FormatBearing3(trueBearingDeg);
             string station = string.IsNullOrWhiteSpace(beaconName) ? string.Empty : beaconName.Trim() + ", ";
             string freq = DialConfig.FormatFrequency(frequencyKHz, bandIndex);
-            return ru
-                ? "Пеленг на карту: ИП " + brg + " (" + station + freq + ")"
-                : "Bearing plotted: " + brg + " (" + station + freq + ")";
+            return T3PLLa38ControlMath.PickText(language, "Пеленг на карту: ИП ", "Peilung eingetragen: rwP ", "Bearing plotted: ")
+                + brg + " (" + station + freq + ")";
         }
 
         public static string FormatClearedFeedback(int removedCount, string language)
         {
-            bool ru = string.Equals(language, "Russian", StringComparison.OrdinalIgnoreCase);
             if (removedCount <= 0)
-                return ru ? "Радиопеленгов на карте нет" : "No RDF bearings on chart";
-            return ru
-                ? "Удалены линии пеленга: " + removedCount.ToString(CultureInfo.InvariantCulture)
-                : "Cleared RDF bearings: " + removedCount.ToString(CultureInfo.InvariantCulture);
+                return T3PLLa38ControlMath.PickText(language, "Радиопеленгов на карте нет", "Keine Funkpeilungen auf der Karte", "No RDF bearings on chart");
+            return T3PLLa38ControlMath.PickText(language, "Удалены линии пеленга: ", "Peillinien gelöscht: ", "Cleared RDF bearings: ")
+                + removedCount.ToString(CultureInfo.InvariantCulture);
         }
 
         public static string FormatUnavailableFeedback(string language)
         {
-            bool ru = string.Equals(language, "Russian", StringComparison.OrdinalIgnoreCase);
-            return ru ? "Координаты корабля недоступны" : "Ship position unavailable";
+            return T3PLLa38ControlMath.PickText(language, "Координаты корабля недоступны", "Schiffsposition nicht verfügbar", "Ship position unavailable");
         }
 
         private static string FormatBearing3(float trueBearingDeg)

@@ -345,13 +345,12 @@ namespace UBOAT.Mods.RadioNavigation
 
         internal static string FormatTubeCondition(int index, T3TubeCondition condition, string language)
         {
-            bool ru = string.Equals(language, "Russian", StringComparison.OrdinalIgnoreCase);
-            string name = (ru ? "Лампа " : "Tube ") + BattTestNames[index + 3].Substring(2);
+            string name = PickText(language, "Лампа ", "Röhre ", "Tube ") + BattTestNames[index + 3].Substring(2);
             switch (condition)
             {
-                case T3TubeCondition.BurnedOut: return name + (ru ? ": перегорела" : ": burned out");
-                case T3TubeCondition.Broken: return name + (ru ? ": разбита" : ": broken");
-                default: return name + (ru ? ": исправна" : ": working");
+                case T3TubeCondition.BurnedOut: return name + PickText(language, ": перегорела", ": durchgebrannt", ": burned out");
+                case T3TubeCondition.Broken: return name + PickText(language, ": разбита", ": zerbrochen", ": broken");
+                default: return name + PickText(language, ": исправна", ": in Ordnung", ": working");
             }
         }
 
@@ -467,6 +466,35 @@ namespace UBOAT.Mods.RadioNavigation
             { T3ControlKind.TubeVI, "Лампа VI" }
         };
 
+        private static readonly System.Collections.Generic.Dictionary<T3ControlKind, string> GermanLabels =
+            new System.Collections.Generic.Dictionary<T3ControlKind, string>
+        {
+            { T3ControlKind.PowerSwitch, "Stromversorgung (Aus / Ein)" },
+            { T3ControlKind.BandSelector, "Bereich (I–V, Lä)" },
+            { T3ControlKind.DialCursor, "Abstimmskala" },
+            { T3ControlKind.TuningCrank, "Feinabstimmung (1:7)" },
+            { T3ControlKind.Volume, "Lautstärke" },
+            { T3ControlKind.Feedback, "Rückkopplung" },
+            { T3ControlKind.ReglerPeilen, "Regler Peilen" },
+            { T3ControlKind.ReglerSeite, "Regler Seite" },
+            { T3ControlKind.SeitePeilen, "Seite / Peilen" },
+            { T3ControlKind.RundEmpfang, "Rundempfang / Peilen" },
+            { T3ControlKind.HTrimmer, "Röhrenheizung (H)" },
+            { T3ControlKind.BattRohrenSwitch, "Batterie- / Röhrenprüfung" },
+            { T3ControlKind.LidFront, "Frontdeckel" },
+            { T3ControlKind.DoorTubes, "Röhrenklappe" },
+            { T3ControlKind.CapBattery, "Batteriedeckel" },
+            { T3ControlKind.CoverTopAntenna, "Obere Antennenklappe" },
+            { T3ControlKind.GroundPost, "Erdungsklemme" },
+            { T3ControlKind.LoopAzimuth, "Peilrahmen" },
+            { T3ControlKind.TubeI, "Röhre I" },
+            { T3ControlKind.TubeII, "Röhre II" },
+            { T3ControlKind.TubeIII, "Röhre III" },
+            { T3ControlKind.TubeIV, "Röhre IV" },
+            { T3ControlKind.TubeV, "Röhre V" },
+            { T3ControlKind.TubeVI, "Röhre VI" }
+        };
+
         private static readonly System.Collections.Generic.Dictionary<T3ControlKind, string> EnglishLabels =
             new System.Collections.Generic.Dictionary<T3ControlKind, string>
         {
@@ -558,30 +586,30 @@ namespace UBOAT.Mods.RadioNavigation
 
         internal static string GetControlLabel(T3ControlKind kind, string language)
         {
-            var map = IsRussian(language) ? RussianLabels : EnglishLabels;
+            var map = IsRussian(language) ? RussianLabels : IsGerman(language) ? GermanLabels : EnglishLabels;
             string label;
             return map.TryGetValue(kind, out label) ? label : string.Empty;
         }
 
         internal static string FormatOpenState(bool isOpen, string language)
         {
-            if (IsRussian(language))
-                return isOpen ? "Открыта" : "Закрыта";
-            return isOpen ? "Open" : "Closed";
+            return isOpen
+                ? PickText(language, "Открыта", "Offen", "Open")
+                : PickText(language, "Закрыта", "Geschlossen", "Closed");
         }
 
         internal static string FormatFrontLidState(bool attached, bool isOpen, string language)
         {
             if (!attached)
-                return IsRussian(language) ? "Снята" : "Stowed";
+                return PickText(language, "Снята", "Abgenommen", "Stowed");
             return FormatOpenState(isOpen, language);
         }
 
         internal static string FormatGroundState(bool connected, string language)
         {
-            if (IsRussian(language))
-                return connected ? "Подключено" : "Ослабло — подтянуть";
-            return connected ? "Connected" : "Loose — tighten";
+            return connected
+                ? PickText(language, "Подключено", "Verbunden", "Connected")
+                : PickText(language, "Ослабло — подтянуть", "Locker — festziehen", "Loose — tighten");
         }
 
         internal static string FormatSeitePeilenState(bool seiteMode, bool coverAntennaOpen, string language)
@@ -590,9 +618,11 @@ namespace UBOAT.Mods.RadioNavigation
                 return "Peilen";
             if (coverAntennaOpen)
                 return "Seite";
-            return IsRussian(language)
-                ? "Seite (откройте крышку антенны сверху!)"
-                : "Seite (open top antenna hatch!)";
+            return PickText(
+                language,
+                "Seite (откройте крышку антенны сверху!)",
+                "Seite (obere Antennenklappe öffnen!)",
+                "Seite (open top antenna hatch!)");
         }
 
         internal static int ComputeReglerSeiteScale(float reglerSeiteDeg)
@@ -604,6 +634,17 @@ namespace UBOAT.Mods.RadioNavigation
         private static bool IsRussian(string language)
         {
             return string.Equals(language, "Russian", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsGerman(string language)
+        {
+            return string.Equals(language, "German", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>Receiver text in the game language; every other language reads English.</summary>
+        internal static string PickText(string language, string russian, string german, string english)
+        {
+            return IsRussian(language) ? russian : IsGerman(language) ? german : english;
         }
 
         internal static float Clamp(float value, float min, float max)

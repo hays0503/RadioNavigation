@@ -134,6 +134,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.Equal("Подключено", T3PLLa38ControlMath.FormatGroundState(true, "Russian"));
             Assert.Contains("Ослабло", T3PLLa38ControlMath.FormatGroundState(false, "Russian"));
             Assert.Equal("Connected", T3PLLa38ControlMath.FormatGroundState(true, "English"));
+            Assert.Equal("Verbunden", T3PLLa38ControlMath.FormatGroundState(true, "German"));
             Assert.Contains("Loose", T3PLLa38ControlMath.FormatGroundState(false, "English"));
         }
 
@@ -420,6 +421,31 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             // Cold start with H-Trimmer redlined (+90 deg, 4.60V) -> burns out one working slot
             Assert.True(T3PLLa38ElectricsMath.TryApplyStartupSurgeBurnout(true, 0f, 90f, 1f, 2, ref tubes));
             Assert.Equal(T3TubeCondition.BurnedOut, T3PLLa38ControlMath.GetTubeCondition(tubes, 2));
+        }
+
+        [Fact]
+        public void ReceiverTexts_GermanCoverEveryControlAndDifferFromEnglish()
+        {
+            foreach (T3ControlKind kind in Enum.GetValues(typeof(T3ControlKind)))
+            {
+                Assert.Equal(
+                    T3PLLa38ControlMath.GetControlLabel(kind, "English").Length > 0,
+                    T3PLLa38ControlMath.GetControlLabel(kind, "German").Length > 0);
+            }
+            foreach (T3BatteryServiceResult result in Enum.GetValues(typeof(T3BatteryServiceResult)))
+            {
+                string english = T3PLLa38ElectricsMath.FormatBatteryServiceFeedback(result, "English");
+                if (english.Length > 0)
+                    Assert.NotEqual(english, T3PLLa38ElectricsMath.FormatBatteryServiceFeedback(result, "German"));
+            }
+            Assert.Equal("Röhre II: durchgebrannt", T3PLLa38ControlMath.FormatTubeCondition(1, T3TubeCondition.BurnedOut, "German"));
+            Assert.Equal(
+                "Peilrahmen — SP: 042.5° | Kurs: 287.0° | rwP: 329.5° (Kreisel aus)",
+                T3PLLa38DfMath.FormatLoopReadout(42.5f, 287.0f, "German", T3HeadingSource.GyroDisabled));
+            Assert.StartsWith(
+                "T3PLLä38 (Heizung): 4.0 V / 4.0 V (EIN)\nEntladung: -",
+                T3PLLa38ElectricsMath.FormatBatteryTooltipSection(1f, 1f, true, "German"));
+            Assert.StartsWith("Peillinien gelöscht: 2", RadioBearingLopPlot.FormatClearedFeedback(2, "German"));
         }
     }
 }
