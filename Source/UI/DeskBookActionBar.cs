@@ -258,9 +258,9 @@ namespace UBOAT.Mods.RadioNavigation
             }
             if (langCode == "de")
             {
-                if (kind == 0) return "Buch aufgeschlagen auf den Tisch legen [LMB]";
-                if (kind == 1) return "Aufgeschlagenes Buch aufnehmen [LMB]";
-                return "Buch auf dem Tisch schließen [LMB]";
+                if (kind == 0) return "Buch aufgeschlagen auf den Tisch legen [LMT]";
+                if (kind == 1) return "Aufgeschlagenes Buch aufnehmen [LMT]";
+                return "Buch auf dem Tisch schließen [LMT]";
             }
             if (kind == 0) return "Lay book open on the desk [LMB]";
             if (kind == 1) return "Pick up open book [LMB]";

@@ -116,8 +116,8 @@ namespace UBOAT.Mods.RadioNavigation
                 string prefix = "Funk-Notizblock (Blatt " + pageFrac + ")"
                     + (isRecording ? " · AUFNAHME" : string.Empty);
                 return inHands
-                    ? prefix + " · [RMB halten: verschieben · Rad: Zoom · RMB/Esc: ablegen]"
-                    : prefix + " · [LMB: aufnehmen]";
+                    ? prefix + " · [RMT halten: verschieben · Rad: Zoom · RMT/Esc: ablegen]"
+                    : prefix + " · [LMT: aufnehmen]";
             }
 
             string enPrefix = "Morse Notepad (sheet " + pageFrac + ")"
@@ -244,8 +244,8 @@ namespace UBOAT.Mods.RadioNavigation
                     return "Aktuelles Blatt abreißen (löschen)";
                 default:
                     return inHands
-                        ? "Notizblock auf den Tisch legen [LMB / Esc]"
-                        : "Notizblock zum Lesen aufnehmen [LMB]";
+                        ? "Notizblock auf den Tisch legen [LMT / Esc]"
+                        : "Notizblock zum Lesen aufnehmen [LMT]";
             }
         }
 

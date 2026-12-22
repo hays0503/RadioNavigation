@@ -1558,7 +1558,7 @@ namespace UBOAT.Mods.RadioNavigation
             if (activeLangCode == "ru")
                 return title + (onDesk ? " [ЛКМ: взять" + key + "]" : " [ЛКМ: открыть · ПКМ-удерж.: двигать · Esc: положить]");
             if (activeLangCode == "de")
-                return title + (onDesk ? " [LMB: aufnehmen" + key + "]" : " [LMB: aufschlagen · RMB halten: verschieben · Esc: ablegen]");
+                return title + (onDesk ? " [LMT: aufnehmen" + key + "]" : " [LMT: aufschlagen · RMT halten: verschieben · Esc: ablegen]");
             return title + (onDesk ? " [LMB: pick up" + key + "]" : " [LMB: open · Hold RMB: move · Esc: put down]");
         }
 
@@ -1569,7 +1569,7 @@ namespace UBOAT.Mods.RadioNavigation
                 if (nav.CurrentSpread <= 0)
                 {
                     if (activeLangCode == "ru") return "Закрыть книгу [ЛКМ / Esc]";
-                    if (activeLangCode == "de") return "Buch schließen [LMB / Esc]";
+                    if (activeLangCode == "de") return "Buch schließen [LMT / Esc]";
                     return "Close manual [LMB / Esc]";
                 }
                 if (activeLangCode == "ru") return "← Предыдущий разворот";

@@ -148,7 +148,7 @@ namespace UBOAT.Mods.RadioNavigation
             if (langCode == "ru")
                 return "Лампа [ЛКМ: " + (lit ? "выключить" : "включить") + " · ПКМ: " + (stowed ? "придвинуть" : "отодвинуть") + "]";
             if (langCode == "de")
-                return "Lampe [LMB: " + (lit ? "aus" : "ein") + " · RMB: " + (stowed ? "heranziehen" : "wegschwenken") + "]";
+                return "Lampe [LMT: " + (lit ? "aus" : "ein") + " · RMT: " + (stowed ? "heranziehen" : "wegschwenken") + "]";
             return "Lamp [LMB: " + (lit ? "turn off" : "turn on") + " · RMB: " + (stowed ? "pull over" : "swing away") + "]";
         }
     }

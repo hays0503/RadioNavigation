@@ -12,6 +12,7 @@ namespace UBOAT.Mods.RadioNavigation
     internal sealed class RadioDFHelpPanel
     {
         private const string HintRu = "[H] Справка T3PLLa38";
+        private const string HintDe = "[H] Hilfe T3PLLa38";
         private const string HintEn = "[H] T3PLLa38 Help";
 
         private const string HelpRu =
@@ -40,6 +41,33 @@ namespace UBOAT.Mods.RadioNavigation
             "ЛКМ / Колесо — ручки, шкала и крышки (Ctrl — точно, Shift — быстро) · ПКМ — осмотр\n" +
             "Книга на столе: ЛКМ — взять/листать/главы · ПКМ удерж. — двигать в руках · Колесо — зум · ПКМ / Esc — положить\n" +
             "P — нанести пеленг (LOP) на карту · Shift+P — очистить линии · F8 — осциллограф · H — справка · Esc — встать";
+
+        private const string HelpDe =
+            "T3PLLa38 / FUNKPEIL — KURZANLEITUNG\n" +
+            "\n" +
+            "STROM UND RÖHREN\n" +
+            "• Ein / Aus — Empfänger; Post_Erde — Erdungsklemme (bei Lockerung nachziehen).\n" +
+            "• Heizung H — Voltmeter im grünen Bereich halten (Überspannung zerstört Röhren).\n" +
+            "• Cap_Battery — Batterien warten (im Hafen, über Diesel oder mit Ersatzteilen); Door_Tubes — Röhren wechseln.\n" +
+            "\n" +
+            "ABSTIMMUNG UND EMPFANG (AM / CW / SONNE)\n" +
+            "• Bereiche I–V (75–3600 kHz): Bereich II (150–360 kHz) — Sonne-Funkfeuer und Langwelle (Paris 182, BBC 200).\n" +
+            "• Lä — Längstwelle 15–33 kHz: Enigma-Funksprüche. An der inneren Grad-Skala ablesen.\n" +
+            "• Rückkopplung: <50% — klarer AM-Empfang; ≥55% — Überlagerungston für CW und Sonne.\n" +
+            "\n" +
+            "PEILEN UND SEITE (180° BESTIMMEN)\n" +
+            "1. Rund-Empfang / Peilen → Peilen und Seite / Peilen → Peilen stellen.\n" +
+            "2. Funkpeil-Handrad bis zum scharfen Minimum drehen, Seitenpeilung / rechtweisende Peilung ablesen.\n" +
+            "3. Um die 180°-Mehrdeutigkeit aufzulösen:\n" +
+            "   a) Obere Antennenklappe (Cover_Top_Antenna) öffnen — sonst keine Seitenbestimmung!\n" +
+            "   b) Seite / Peilen → Seite stellen.\n" +
+            "   c) Regler Seite auf den Bestwert des Bereichs: I: 6 · II: 10 · III: 13 · IV: 16 · V: 18.\n" +
+            "   d) Rahmen um ±90° vom Minimum drehen: Die lautere Seite ist die richtige.\n" +
+            "\n" +
+            "BEDIENUNG\n" +
+            "LMT / Rad — Knöpfe, Skala und Klappen (Strg — fein, Umschalt — schnell) · RMT — umsehen\n" +
+            "Buch: LMT — aufnehmen/blättern/Kapitel · RMT halten — bewegen · Rad — Zoom · RMT / Esc — ablegen\n" +
+            "P — Peilung (LOP) in die Karte · Umschalt+P — Linien löschen · F8 — Oszilloskop · H — Hilfe · Esc — aufstehen";
 
         private const string HelpEn =
             "T3PLLa38 / FUNKPEIL — QUICK REFERENCE\n" +
@@ -82,17 +110,22 @@ namespace UBOAT.Mods.RadioNavigation
 
         internal static string GetHelpText(string language)
         {
-            return IsRussian(language) ? HelpRu : HelpEn;
+            return IsRussian(language) ? HelpRu : IsGerman(language) ? HelpDe : HelpEn;
         }
 
         internal static string GetHintText(string language)
         {
-            return IsRussian(language) ? HintRu : HintEn;
+            return IsRussian(language) ? HintRu : IsGerman(language) ? HintDe : HintEn;
         }
 
         private static bool IsRussian(string language)
         {
             return string.Equals(language, "Russian", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsGerman(string language)
+        {
+            return string.Equals(language, "German", StringComparison.OrdinalIgnoreCase);
         }
 
         internal void EnsureBuilt(Transform parent)

@@ -255,7 +255,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.Contains("выключить", DeskLampMath.FormatTooltip("ru", true, false));
             Assert.Contains("отодвинуть", DeskLampMath.FormatTooltip("ru", true, false));
             Assert.Contains("LMB", DeskLampMath.FormatTooltip("en", false, false));
-            Assert.Contains("Lampe", DeskLampMath.FormatTooltip("de", false, false));
+            Assert.Equal("Lampe [LMT: ein · RMT: wegschwenken]", DeskLampMath.FormatTooltip("de", false, false));
         }
     }
 }
