@@ -19,34 +19,13 @@ namespace UBOAT.Mods.RadioNavigation
     /// </summary>
     internal sealed class SextantBodiesReadout
     {
-        private const string MoonLabelRu = "\u041B\u0443\u043D\u0430";
-        private const string MoonLabelEn = "Moon";
-        private const string EyeHeightLabelRu = "\u0413\u043B\u0430\u0437";
-        private const string EyeHeightLabelEn = "Eye";
-        private const string SunBelowRu =
-            "\u0421\u043E\u043B\u043D\u0446\u0435: \u043F\u043E\u0434 \u0433\u043E\u0440\u0438\u0437\u043E\u043D\u0442\u043E\u043C";
-        private const string SunBelowEn = "Sun: below horizon";
-        private const string MoonBelowRu =
-            "\u041B\u0443\u043D\u0430: \u043F\u043E\u0434 \u0433\u043E\u0440\u0438\u0437\u043E\u043D\u0442\u043E\u043C";
-        private const string MoonBelowEn = "Moon: below horizon";
-        private const string MoonNewRu =
-            "\u041B\u0443\u043D\u0430: \u043D\u043E\u0432\u0430\u044F (\u043D\u0435 \u0432\u0438\u0434\u043D\u0430)";
-        private const string MoonNewEn = "Moon: new (not visible)";
-        private const string RecommendPrefixRu =
-            "\u2192 \u0412\u0442\u043E\u0440\u043E\u0435 \u0441\u0432\u0435\u0442\u0438\u043B\u043E: ";
-        private const string RecommendPrefixEn = "\u2192 Second body: ";
 
-        private static bool IsRussianLanguage(string language)
+        private static string FormatEyeHeight(float eyeHeightM, string language)
         {
-            return string.Equals(language, "Russian", StringComparison.OrdinalIgnoreCase);
-        }
-
-        private static string FormatEyeHeight(float eyeHeightM, bool ru)
-        {
-            string label = ru ? EyeHeightLabelRu : EyeHeightLabelEn;
+            string label = GameText.Pick(language, "Глаз", "Auge", "Eye");
             if (float.IsNaN(eyeHeightM))
                 return label + " \u2014";
-            return label + " " + eyeHeightM.ToString("F1", CultureInfo.InvariantCulture) + (ru ? " \u043C" : " m");
+            return label + " " + eyeHeightM.ToString("F1", CultureInfo.InvariantCulture) + GameText.Pick(language, " м", " m", " m");
         }
 
         private const float IntervalSeconds = 1f;
@@ -138,28 +117,28 @@ namespace UBOAT.Mods.RadioNavigation
             var candidates = new List<BodyRecommendation.Candidate>();
             var rows = new List<KeyValuePair<string, string>>();
             var status = new StringBuilder();
-            string lang = GameLanguageResolver.GetCurrentLanguage();
-            bool ru = IsRussianLanguage(lang);
+            string language = GameLanguageResolver.GetCurrentLanguage();
 
             // Eye height above sea level first (HE, meters — the value a
             // navigator needs for the dip correction the game does not model).
             // "—" when the camera height is not a sea-level height (map camera).
-            status.Append(FormatEyeHeight(eyeHeightM, ru));
+            status.Append(FormatEyeHeight(eyeHeightM, language));
 
-            AppendSun(rows, status, candidates, utc, lon, lat, eyeHeightM, pipAzDeg, pipAltDeg, canSight, sun, ru);
-            AppendMoon(rows, status, candidates, moonJd, moonLst, lat, pipAzDeg, pipAltDeg, canSight, ru);
-            AppendPlanets(rows, candidates, utc, lat, lon, lstDeg, pipAzDeg, pipAltDeg, canSight, ru);
+            AppendSun(rows, status, candidates, utc, lon, lat, eyeHeightM, pipAzDeg, pipAltDeg, canSight, sun, language);
+            AppendMoon(rows, status, candidates, moonJd, moonLst, lat, pipAzDeg, pipAltDeg, canSight, language);
+            AppendPlanets(rows, candidates, utc, lat, lon, lstDeg, pipAzDeg, pipAltDeg, canSight, language);
             AppendStars(rows, candidates, jd, lstDeg, lat, pipAzDeg, pipAltDeg, canSight);
-            AppendForecast(status, utc, lat, lon, lang);
+            AppendForecast(status, utc, lat, lon, language);
             if (canSight)
             {
-                AppendNearReticle(status, candidates, pipAltDeg, pipAzDeg, ru);
-                AppendWaitAdvice(status, utc, lat, lon, firstSightName, ru);
+                AppendNearReticle(status, candidates, pipAltDeg, pipAzDeg, language);
+                AppendWaitAdvice(status, utc, lat, lon, firstSightName, language);
             }
 
             BodyRecommendation.Result rec = new BodyRecommendation.Result();
             if (!double.IsNaN(firstSightAzDeg))
-                rec = BodyRecommendation.Recommend(firstSightAzDeg, candidates, firstSightName);
+                rec = BodyRecommendation.Recommend(firstSightAzDeg, candidates,
+                    CelestialBody.LocalizeName(firstSightName, language));
 
             var sb = new StringBuilder();
             sb.Append(status);
@@ -173,7 +152,7 @@ namespace UBOAT.Mods.RadioNavigation
             }
             if (rec.Found)
             {
-                sb.Append('\n').Append(ru ? RecommendPrefixRu : RecommendPrefixEn).Append(rec.Name)
+                sb.Append('\n').Append(GameText.Pick(language, "→ Второе светило: ", "→ Zweites Gestirn: ", "→ Second body: ")).Append(rec.Name)
                   .Append(" (\u0394Az ")
                   .Append(rec.SeparationDeg.ToString("F0", CultureInfo.InvariantCulture))
                   .Append("\u00B0)");
@@ -201,18 +180,12 @@ namespace UBOAT.Mods.RadioNavigation
         private string forecastTripleC;
 
         private const double NearReticleDeg = 5.0;
-        private const string NearReticleLabelRu = "\u0411\u043B\u0438\u0437\u043A\u043E \u043A \u0446\u0435\u043D\u0442\u0440\u0443";
-        private const string NearReticleLabelEn = "Near reticle";
-        private const string WaitLabelRu = "\u0416\u0434\u0438\u0442\u0435";
-        private const string WaitLabelEn = "Wait";
-        private const string WaitMinutesLabelRu = "\u043C\u0438\u043D";
-        private const string WaitMinutesLabelEn = "min";
         private string forecastLanguage;
 
         /// <summary>Bodies within NearReticleDeg of the aim (P5, max 3), so the
         /// navigator can pick what is actually in the ocular.</summary>
         private static void AppendNearReticle(StringBuilder status,
-            List<BodyRecommendation.Candidate> candidates, double pipAltDeg, double pipAzDeg, bool ru)
+            List<BodyRecommendation.Candidate> candidates, double pipAltDeg, double pipAzDeg, string language)
         {
             var near = new List<KeyValuePair<double, string>>();
             for (int i = 0; i < candidates.Count; i++)
@@ -228,7 +201,7 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
 
             near.Sort((a, b) => a.Key.CompareTo(b.Key));
-            status.Append('\n').Append(ru ? NearReticleLabelRu : NearReticleLabelEn);
+            status.Append('\n').Append(GameText.Pick(language, "Близко к центру", "Nahe der Mitte", "Near reticle"));
             int shown = 0;
             for (int i = 0; i < near.Count && shown < 3; i++)
             {
@@ -243,7 +216,7 @@ namespace UBOAT.Mods.RadioNavigation
         /// card only says "space the sights out in time".
         /// </summary>
         private static void AppendWaitAdvice(StringBuilder status, DateTime utc,
-            float lat, float lon, string firstSightName, bool ru)
+            float lat, float lon, string firstSightName, string language)
         {
             if (string.IsNullOrEmpty(firstSightName)
                 || firstSightName != CelestialBody.Sun().Name)
@@ -251,9 +224,9 @@ namespace UBOAT.Mods.RadioNavigation
             if (!CelestialForecast.TryWaitMinutesForCrossing(CelestialBody.Sun(),
                     lat, lon, utc, 30.0, 6.0, out double minutes, out _))
                 return;
-            status.Append('\n').Append(ru ? WaitLabelRu : WaitLabelEn).Append(' ')
+            status.Append('\n').Append(GameText.Pick(language, "Ждите", "Warten", "Wait")).Append(' ')
                 .Append(minutes.ToString("F0", CultureInfo.InvariantCulture))
-                .Append(' ').Append(ru ? WaitMinutesLabelRu : WaitMinutesLabelEn);
+                .Append(' ').Append(GameText.Pick(language, "мин", "min", "min"));
         }
 
         /// <summary>Live planning line (P5): when the nautical twilight opens
@@ -351,7 +324,7 @@ namespace UBOAT.Mods.RadioNavigation
         private static void AppendMoon(List<KeyValuePair<string, string>> rows, StringBuilder status,
             List<BodyRecommendation.Candidate> candidates,
             double jd, double lstDeg, double lat, double pipAzDeg, double pipAltDeg,
-            bool withArrows, bool ru)
+            bool withArrows, string language)
         {
             bool hasCoords = AstroMath.MoonTopocentricRaDec(jd, lat, lstDeg,
                 out double raRad, out double decRad);
@@ -366,16 +339,16 @@ namespace UBOAT.Mods.RadioNavigation
 
             if (illumination < MoonMinIllumination)
             {
-                status.Append('\n').Append(ru ? MoonNewRu : MoonNewEn);
+                status.Append('\n').Append(GameText.Pick(language, "Луна: новая (не видна)", "Mond: Neumond (nicht sichtbar)", "Moon: new (not visible)"));
                 return;
             }
             if (alt <= 0f)
             {
-                status.Append('\n').Append(ru ? MoonBelowRu : MoonBelowEn);
+                status.Append('\n').Append(GameText.Pick(language, "Луна: под горизонтом", "Mond: unter dem Horizont", "Moon: below horizon"));
                 return;
             }
 
-            string moonDisplay = ru ? MoonLabelRu : MoonLabelEn;
+            string moonDisplay = CelestialBody.Moon().NameFor(language);
             rows.Add(new KeyValuePair<string, string>(moonDisplay,
                 withArrows
                     ? BodyRowFormatter.FormatRow(moonDisplay,
@@ -399,18 +372,18 @@ namespace UBOAT.Mods.RadioNavigation
         private static void AppendSun(List<KeyValuePair<string, string>> rows, StringBuilder status,
             List<BodyRecommendation.Candidate> candidates,
             DateTime utc, float lonDeg, float lat, float eyeHeightM,
-            double pipAzDeg, double pipAltDeg, bool withArrows, SunDiscSighting sun, bool ru)
+            double pipAzDeg, double pipAltDeg, bool withArrows, SunDiscSighting sun, string language)
         {
             double centre, bearing;
             if (!Sh5SolarNavigation.TryCentre(utc, lat, lonDeg, out centre, out bearing))
             {
-                status.Append(ru ? "\nСолнце: таблица недоступна" : "\nSun: table unavailable");
+                status.Append(GameText.Pick(language, "\nСолнце: таблица недоступна", "\nSonne: Tafel nicht verfügbar", "\nSun: table unavailable"));
                 return;
             }
 
             if (centre <= 0)
             {
-                status.Append('\n').Append(ru ? SunBelowRu : SunBelowEn);
+                status.Append('\n').Append(GameText.Pick(language, "Солнце: под горизонтом", "Sonne: unter dem Horizont", "Sun: below horizon"));
                 return;
             }
             float alt, az;
@@ -419,12 +392,12 @@ namespace UBOAT.Mods.RadioNavigation
                 double unused;
                 bool belowTableFloor = !float.IsNaN(eyeHeightM) && eyeHeightM >= 0f && eyeHeightM <= 14f
                     && !SolarHeightReduction.TryLowerLimb(centre, eyeHeightM, utc.Month, out unused);
-                status.Append(FormatUnavailableSunStatus(belowTableFloor, ru));
+                status.Append(FormatUnavailableSunStatus(belowTableFloor, language));
                 return;
             }
-            status.Append(ru ? "\nF VIII: нижний край" : "\nF VIII: lower limb");
+            status.Append(GameText.Pick(language, "\nF VIII: нижний край", "\nF VIII: Unterrand", "\nF VIII: lower limb"));
 
-            string name = CelestialBody.Sun().Name;
+            string name = CelestialBody.Sun().NameFor(language);
             rows.Add(new KeyValuePair<string, string>(name,
                 withArrows
                     ? BodyRowFormatter.FormatRow(name, "", alt, az,
@@ -438,15 +411,19 @@ namespace UBOAT.Mods.RadioNavigation
             });
         }
 
-        private static string FormatUnavailableSunStatus(bool belowTableFloor, bool ru)
+        private static string FormatUnavailableSunStatus(bool belowTableFloor, string language)
         {
             if (belowTableFloor)
-                return ru
-                    ? "\n\u0421\u043E\u043B\u043D\u0446\u0435: \u043D\u0438\u0436\u0435 3\u00B0 (\u0432\u043D\u0435 F VIII)"
-                    : "\nSun: below 3\u00B0 (outside F VIII)";
-            return ru
-                ? "\n\u0421\u043E\u043B\u043D\u0446\u0435: \u0438\u0441\u0442\u043E\u0447\u043D\u0438\u043A/\u0433\u043E\u0440\u0438\u0437\u043E\u043D\u0442 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D"
-                : "\nSun: source/horizon unavailable";
+                return GameText.Pick(
+                    language,
+                    "\nСолнце: ниже 3° (вне F VIII)",
+                    "\nSonne: unter 3° (außerhalb F VIII)",
+                    "\nSun: below 3° (outside F VIII)");
+            return GameText.Pick(
+                language,
+                "\nСолнце: источник/горизонт недоступен",
+                "\nSonne: Quelle/Horizont nicht verfügbar",
+                "\nSun: source/horizon unavailable");
         }
 
         /// <summary>The Sun row/arrows follow the configured SH5 apparent disc.
@@ -490,7 +467,7 @@ namespace UBOAT.Mods.RadioNavigation
         private static void AppendPlanets(List<KeyValuePair<string, string>> rows,
             List<BodyRecommendation.Candidate> candidates, DateTime utc,
             float lat, float lon, double lstDeg, double pipAzDeg, double pipAltDeg,
-            bool withArrows, bool ru)
+            bool withArrows, string language)
         {
             for (int planetId = 0; planetId < CelestialBody.PlanetCount; planetId++)
             {
@@ -504,7 +481,7 @@ namespace UBOAT.Mods.RadioNavigation
                 if (alt < BodyRecommendation.MinAltitudeDeg)
                     continue;
                 float az = (float)(azRad * Mathf.Rad2Deg);
-                string name = ru ? planet.Name : planet.AsciiName;
+                string name = planet.NameFor(language);
                 rows.Add(new KeyValuePair<string, string>(name,
                     withArrows
                         ? BodyRowFormatter.FormatRow(name, string.Empty, alt, az,

@@ -90,6 +90,9 @@ namespace UBOAT.Mods.RadioNavigation.Tests
                 CurrentRouteNoticeText.Corrected(124.4f, "English"));
             Assert.Equal("Current: course correction resumed",
                 CurrentRouteNoticeText.Corrected(0f, "English"));
+            Assert.Equal("Strömung: Kurskorrektur wieder aufgenommen, Ankunft in ~2 min",
+                CurrentRouteNoticeText.Corrected(124.4f, "German"));
+            Assert.StartsWith("Strömung:", CurrentRouteNoticeText.UnreachableFor("German"));
             Assert.Equal(CurrentRouteNoticeText.Unreachable,
                 CurrentRouteNoticeText.UnreachableFor("Russian"));
         }

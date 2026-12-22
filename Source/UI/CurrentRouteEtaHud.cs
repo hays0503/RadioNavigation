@@ -13,7 +13,7 @@ namespace UBOAT.Mods.RadioNavigation
         private Text label;
         private float nextUpdate;
         private int shownMinutes;
-        private bool shownRussian;
+        private string shownLanguage;
         private bool russianGlyphs;
 
         internal void Refresh()
@@ -29,13 +29,14 @@ namespace UBOAT.Mods.RadioNavigation
             if (!label)
                 return;
             label.enabled = minutes > 0;
-            bool useRussian = russianGlyphs
-                && string.Equals(GameLanguageResolver.GetCurrentLanguage(), "Russian", System.StringComparison.OrdinalIgnoreCase);
-            if (minutes > 0 && (shownMinutes != minutes || shownRussian != useRussian))
+            string language = GameLanguageResolver.GetCurrentLanguage();
+            if (!russianGlyphs && GameText.IsRussian(language))
+                language = "English";
+            if (minutes > 0 && (shownMinutes != minutes || shownLanguage != language))
             {
-                label.text = useRussian
-                    ? "До точки ~" + minutes + " мин" : "ETA ~" + minutes + " min";
-                shownRussian = useRussian;
+                label.text = GameText.Pick(language, "До точки ~", "Ankunft in ~", "ETA ~")
+                    + minutes + GameText.Pick(language, " мин", " min", " min");
+                shownLanguage = language;
             }
             shownMinutes = minutes;
         }

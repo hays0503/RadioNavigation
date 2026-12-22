@@ -240,19 +240,20 @@ namespace UBOAT.Mods.RadioNavigation
 
         internal static string GetSitActionLabel(string language)
         {
-            if (IsRussian(language))
-                return "\u0421\u0435\u0441\u0442\u044c \u043d\u0430 \u0441\u0442\u0443\u043b \u0432 \u0440\u0430\u0434\u0438\u043e \u0440\u0443\u0431\u043a\u0435";
-            return "Sit at direction finder";
+            return GameText.Pick(
+                language,
+                "Сесть на стул в радио рубке",
+                "An den Funkpeiler setzen",
+                "Sit at direction finder");
         }
 
         internal static string GetSitActionDescription(string language)
         {
-            if (IsRussian(language))
-            {
-                return "\u0421\u0435\u0441\u0442\u044c \u0437\u0430 \u0441\u0442\u043e\u043b \u0440\u0430\u0434\u0438\u043e\u043f\u0435\u043b\u0435\u043d\u0433\u0430\u0442\u043e\u0440\u0430 "
-                    + "(\u043e\u0441\u043c\u043e\u0442\u0440 \u043c\u044b\u0448\u043a\u043e\u0439, Esc \u2014 \u0432\u0441\u0442\u0430\u0442\u044c)";
-            }
-            return "Sit facing the radio direction finder (mouse to look around, Esc to stand up)";
+            return GameText.Pick(
+                language,
+                "Сесть за стол радиопеленгатора (осмотр мышкой, Esc — встать)",
+                "An den Funkpeiler setzen (Umsehen mit der Maus, Esc zum Aufstehen)",
+                "Sit facing the radio direction finder (mouse to look around, Esc to stand up)");
         }
 
         internal static bool ShouldHideObstructingCrew(
@@ -378,11 +379,6 @@ namespace UBOAT.Mods.RadioNavigation
             outY = 0f;
             outZ = 0f;
             return false;
-        }
-
-        private static bool IsRussian(string language)
-        {
-            return string.Equals(language, "Russian", StringComparison.OrdinalIgnoreCase);
         }
 
         private static float Clamp(float value, float min, float max)

@@ -8,7 +8,7 @@ namespace UBOAT.Mods.RadioNavigation
     /// Pure formatter for the station map-marker tooltip (unit-tested, no
     /// Unity types). Hover shows the station name; the pinned tooltip adds
     /// the callsign/frequency/power line, country/role line, and live
-    /// range/schedule/maintenance line, localized to Russian or English.
+    /// range/schedule/maintenance line, localized to Russian, German or English.
     /// Frequency digits are invariant-cultured so a RU OS locale cannot
     /// produce a decimal comma on the map.
     /// </summary>
@@ -36,6 +36,27 @@ namespace UBOAT.Mods.RadioNavigation
                 { "Cuba", "Куба" },
                 { "Japan", "Япония" }
             };
+
+        private static readonly Dictionary<string, string> GermanCountries =
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "UK", "Großbritannien" },
+                { "Germany", "Deutschland" },
+                { "France", "Frankreich" },
+                { "Norway", "Norwegen" },
+                { "Spain", "Spanien" },
+                { "USSR", "UdSSR" },
+                { "Netherlands", "Niederlande" },
+                { "Sweden", "Schweden" },
+                { "Poland", "Polen" },
+                { "Denmark", "Dänemark" },
+                { "Ireland", "Irland" },
+                { "Greece", "Griechenland" },
+                { "Italy", "Italien" },
+                { "Finland", "Finnland" },
+                { "Cuba", "Kuba" }
+            };
+
         public static string Hover(BeaconStation station)
         {
             return station.Name ?? string.Empty;
@@ -64,7 +85,6 @@ namespace UBOAT.Mods.RadioNavigation
             DateTime campaignUtc,
             string language)
         {
-            bool ru = IsRussian(language);
             string name = station.Name ?? string.Empty;
 
             string callsign = null;
@@ -79,20 +99,20 @@ namespace UBOAT.Mods.RadioNavigation
                 || station.Role == BeaconStationRole.NavalCwBeacon
                 || station.Role == BeaconStationRole.RadioBeaconOnly;
             string powerText = showsPowerAndRange && station.PowerW > 0
-                ? FormatPowerKw(station.PowerW, ru)
+                ? FormatPowerKw(station.PowerW, language)
                 : null;
 
             string signalLine = JoinNonEmpty(" · ",
                 callsign,
-                frequencyKHz.HasValue ? FormatFrequencyKhz(frequencyKHz.Value, ru) : null,
+                frequencyKHz.HasValue ? FormatFrequencyKhz(frequencyKHz.Value, language) : null,
                 powerText);
 
             string originLine = JoinNonEmpty(" · ",
-                FormatCountry(station.Country, ru),
-                RoleLabel(station.Role, ru));
+                FormatCountry(station.Country, language),
+                RoleLabel(station.Role, language));
 
             string statusLine = FormatStatusLine(
-                station, frequencyKHz, distanceKm, hasPosition, isNight, campaignUtc, ru);
+                station, frequencyKHz, distanceKm, hasPosition, isNight, campaignUtc, language);
 
             return JoinNonEmpty("\n", name, signalLine, originLine, statusLine);
         }
@@ -104,28 +124,28 @@ namespace UBOAT.Mods.RadioNavigation
             bool hasPosition,
             bool isNight,
             DateTime campaignUtc,
-            bool ru)
+            string language)
         {
-            string offAir = FormatOffAirReason(station, campaignUtc, ru);
+            string offAir = FormatOffAirReason(station, campaignUtc, language);
             if (offAir != null)
                 return offAir;
 
             if (!UsesRangeStatus(station.Role) || !frequencyKHz.HasValue || !IsValidDistance(hasPosition, distanceKm))
                 return null;
 
-            return FormatRangeMetrics(station.PowerW, frequencyKHz.Value, distanceKm, isNight, ru);
+            return FormatRangeMetrics(station.PowerW, frequencyKHz.Value, distanceKm, isNight, language);
         }
 
-        private static string FormatOffAirReason(BeaconStation station, DateTime campaignUtc, bool ru)
+        private static string FormatOffAirReason(BeaconStation station, DateTime campaignUtc, string language)
         {
             if (campaignUtc == default(DateTime))
                 return null;
             if (!RadioPropagationModel.IsStationActiveOnDate(station, campaignUtc))
-                return ru ? "Не в эфире" : "Off air";
+                return GameText.Pick(language, "Не в эфире", "Nicht auf Sendung", "Off air");
             if (RadioPropagationModel.IsInMaintenanceWindow(station.Schedule, campaignUtc))
-                return ru ? "Профилактика" : "Maintenance";
+                return GameText.Pick(language, "Профилактика", "Wartung", "Maintenance");
             if (!RadioPropagationModel.IsStationOnSchedule(station, campaignUtc))
-                return ru ? "Не в эфире (расписание)" : "Off air (schedule)";
+                return GameText.Pick(language, "Не в эфире (расписание)", "Nicht auf Sendung (Sendeplan)", "Off air (schedule)");
             return null;
         }
 
@@ -149,38 +169,33 @@ namespace UBOAT.Mods.RadioNavigation
             float frequencyKHz,
             float distanceKm,
             bool isNight,
-            bool ru)
+            string language)
         {
             float maxRangeKm = RadioPropagationModel.ComputeMaxRangeKm(powerW, frequencyKHz, isNight);
             if (maxRangeKm <= 0f)
                 return null;
 
             int maxInt = (int)Math.Round(maxRangeKm);
-            string status = FormatRangeLabel(distanceKm < maxRangeKm, ru);
-            string rangePrefix = ru ? " · дальность вещания до " : " · broadcast range up to ";
-            string unit = ru ? " км" : " km";
-            string suffix = FormatNightSuffix(isNight, ru);
+            string status = FormatRangeLabel(distanceKm < maxRangeKm, language);
+            string rangePrefix = GameText.Pick(language, " · дальность вещания до ", " · Sendereichweite bis ", " · broadcast range up to ");
+            string unit = GameText.Pick(language, " км", " km", " km");
+            string suffix = FormatNightSuffix(isNight, language);
             return status + rangePrefix
                 + maxInt.ToString(CultureInfo.InvariantCulture) + unit + suffix;
         }
 
-        private static string FormatRangeLabel(bool inRange, bool ru)
+        private static string FormatRangeLabel(bool inRange, string language)
         {
-            if (ru)
-                return inRange ? "В зоне приёма" : "Вне зоны приёма";
-            return inRange ? "In range" : "Out of range";
+            return inRange
+                ? GameText.Pick(language, "В зоне приёма", "In Reichweite", "In range")
+                : GameText.Pick(language, "Вне зоны приёма", "Außer Reichweite", "Out of range");
         }
 
-        private static string FormatNightSuffix(bool isNight, bool ru)
+        private static string FormatNightSuffix(bool isNight, string language)
         {
             if (!isNight)
                 return string.Empty;
-            return ru ? " (ночь)" : " (night)";
-        }
-
-        private static bool IsRussian(string language)
-        {
-            return string.Equals(language, "Russian", StringComparison.OrdinalIgnoreCase);
+            return GameText.Pick(language, " (ночь)", " (Nacht)", " (night)");
         }
 
         private static string JoinNonEmpty(string separator, params string[] parts)
@@ -201,42 +216,43 @@ namespace UBOAT.Mods.RadioNavigation
             return result;
         }
 
-        private static string FormatCountry(string country, bool ru)
+        private static string FormatCountry(string country, string language)
         {
-            if (!ru || string.IsNullOrWhiteSpace(country))
+            Dictionary<string, string> countries = GameText.Pick(language, RussianCountries, GermanCountries, null);
+            if (countries == null || string.IsNullOrWhiteSpace(country))
                 return country;
             string translated;
-            return RussianCountries.TryGetValue(country.Trim(), out translated) ? translated : country;
+            return countries.TryGetValue(country.Trim(), out translated) ? translated : country;
         }
 
-        private static string RoleLabel(BeaconStationRole role, bool ru)
+        private static string RoleLabel(BeaconStationRole role, string language)
         {
             if (role == BeaconStationRole.DirectionalSonne)
-                return ru ? "Направленный маяк Sonne" : "Directional Sonne";
+                return GameText.Pick(language, "Направленный маяк Sonne", "Richtfunkfeuer Sonne", "Directional Sonne");
             if (role == BeaconStationRole.BroadcastRdf)
-                return ru ? "Вещание (пеленг)" : "Broadcast (DF)";
+                return GameText.Pick(language, "Вещание (пеленг)", "Rundfunk (Peilung)", "Broadcast (DF)");
             if (role == BeaconStationRole.NavalCwBeacon)
-                return ru ? "Морской CW (пеленг)" : "Naval CW (DF)";
-            return ru ? "Радиомаяк" : "Radio beacon";
+                return GameText.Pick(language, "Морской CW (пеленг)", "Marine-CW (Peilung)", "Naval CW (DF)");
+            return GameText.Pick(language, "Радиомаяк", "Funkfeuer", "Radio beacon");
         }
 
-        private static string FormatFrequencyKhz(float khz, bool ru)
+        private static string FormatFrequencyKhz(float khz, string language)
         {
             bool whole = khz == Math.Floor(khz);
             string digits = whole
                 ? khz.ToString("F0", CultureInfo.InvariantCulture)
                 : khz.ToString("F1", CultureInfo.InvariantCulture);
-            return digits + (ru ? " кГц" : " kHz");
+            return digits + GameText.Pick(language, " кГц", " kHz", " kHz");
         }
 
-        private static string FormatPowerKw(int powerW, bool ru)
+        private static string FormatPowerKw(int powerW, string language)
         {
             float kw = powerW / 1000f;
             bool whole = kw == Math.Floor(kw);
             string digits = whole
                 ? kw.ToString("F0", CultureInfo.InvariantCulture)
                 : kw.ToString("F1", CultureInfo.InvariantCulture);
-            return digits + (ru ? " кВт" : " kW");
+            return digits + GameText.Pick(language, " кВт", " kW", " kW");
         }
     }
 }

@@ -110,22 +110,12 @@ namespace UBOAT.Mods.RadioNavigation
 
         internal static string GetHelpText(string language)
         {
-            return IsRussian(language) ? HelpRu : IsGerman(language) ? HelpDe : HelpEn;
+            return GameText.Pick(language, HelpRu, HelpDe, HelpEn);
         }
 
         internal static string GetHintText(string language)
         {
-            return IsRussian(language) ? HintRu : IsGerman(language) ? HintDe : HintEn;
-        }
-
-        private static bool IsRussian(string language)
-        {
-            return string.Equals(language, "Russian", StringComparison.OrdinalIgnoreCase);
-        }
-
-        private static bool IsGerman(string language)
-        {
-            return string.Equals(language, "German", StringComparison.OrdinalIgnoreCase);
+            return GameText.Pick(language, HintRu, HintDe, HintEn);
         }
 
         internal void EnsureBuilt(Transform parent)

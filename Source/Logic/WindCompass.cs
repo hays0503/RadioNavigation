@@ -16,6 +16,8 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static readonly string[] Russian =
             { "С", "СВ", "В", "ЮВ", "Ю", "ЮЗ", "З", "СЗ" };
+        private static readonly string[] German =
+            { "N", "NO", "O", "SO", "S", "SW", "W", "NW" };
         private static readonly string[] English =
             { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
 
@@ -45,17 +47,17 @@ namespace UBOAT.Mods.RadioNavigation
             return (sector % 8 + 8) % 8;
         }
 
-        internal static string PointName(float bearing, bool russian) =>
-            (russian ? Russian : English)[Point(bearing)];
+        internal static string PointName(float bearing, string language) =>
+            GameText.Pick(language, Russian, German, English)[Point(bearing)];
 
         /// <summary>"235° ЮЗ" for the label suffix; empty when there is nothing to show.</summary>
-        internal static string Suffix(float east, float north, bool russian)
+        internal static string Suffix(float east, float north, string language)
         {
             if (IsCalm(east, north))
                 return string.Empty;
             float bearing = BearingFrom(east, north);
             int degrees = (int)Math.Round(bearing, MidpointRounding.AwayFromZero) % 360;
-            return degrees + "° " + PointName(bearing, russian);
+            return degrees + "° " + PointName(bearing, language);
         }
 
         /// <summary>

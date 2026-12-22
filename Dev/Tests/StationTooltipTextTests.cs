@@ -172,5 +172,26 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             station.History = new[] { new BeaconHistoryEntry { Callsign = null, FrequencyKHz = null } };
             Assert.Equal("Bushmills\nUK · Directional Sonne", StationTooltipText.Pinned(station));
         }
+
+        [Fact]
+        public void Pinned_GermanLocalization_TranslatesCountryRoleRangeAndSchedule()
+        {
+            string bbc = StationTooltipText.Pinned(
+                BeaconData.Stations[5], 580f, true, true, new System.DateTime(1941, 6, 1, 22, 0, 0), "German");
+            Assert.Contains("BBC · 200 kHz · 150 kW", bbc);
+            Assert.Contains("Großbritannien · Rundfunk (Peilung)", bbc);
+            Assert.Contains("In Reichweite · Sendereichweite bis ", bbc);
+            Assert.Contains("km (Nacht)", bbc);
+
+            string maintenance = StationTooltipText.Pinned(
+                BeaconData.Stations[0], 300f, true, false, new System.DateTime(1941, 6, 5, 16, 5, 0), "German");
+            Assert.Contains("Richtfunkfeuer Sonne", maintenance);
+            Assert.EndsWith("\nWartung", maintenance);
+
+            string schedule = StationTooltipText.Pinned(
+                BeaconData.Stations[9], 300f, true, true, new System.DateTime(1941, 6, 1, 2, 0, 0), "German");
+            Assert.Contains("Niederlande · Rundfunk (Peilung)", schedule);
+            Assert.EndsWith("\nNicht auf Sendung (Sendeplan)", schedule);
+        }
     }
 }

@@ -406,18 +406,18 @@ namespace UBOAT.Mods.RadioNavigation
             string hdgText = FormatAngleDeg(hdg);
             string trueText = FormatAngleDeg(trueBrg);
 
-            return T3PLLa38ControlMath.PickText(language, "Пеленгатор — КУ: ", "Peilrahmen — SP: ", "DF Loop — Rel: ") + relText
-                + T3PLLa38ControlMath.PickText(language, " | Курс: ", " | Kurs: ", " | Hdg: ") + hdgText
-                + T3PLLa38ControlMath.PickText(language, " | ИП: ", " | rwP: ", " | True: ") + trueText
+            return GameText.Pick(language, "Пеленгатор — КУ: ", "Peilrahmen — SP: ", "DF Loop — Rel: ") + relText
+                + GameText.Pick(language, " | Курс: ", " | Kurs: ", " | Hdg: ") + hdgText
+                + GameText.Pick(language, " | ИП: ", " | rwP: ", " | True: ") + trueText
                 + FormatHeadingSourceSuffix(headingSource, language);
         }
 
         private static string FormatHeadingSourceSuffix(T3HeadingSource headingSource, string language)
         {
             if (headingSource == T3HeadingSource.GyroDisabled)
-                return T3PLLa38ControlMath.PickText(language, " (гиро выкл.)", " (Kreisel aus)", " (gyro off)");
+                return GameText.Pick(language, " (гиро выкл.)", " (Kreisel aus)", " (gyro off)");
             if (headingSource == T3HeadingSource.HullFallback)
-                return T3PLLa38ControlMath.PickText(language, " (курс корпуса)", " (Rumpfkurs)", " (hull hdg)");
+                return GameText.Pick(language, " (курс корпуса)", " (Rumpfkurs)", " (hull hdg)");
             return string.Empty;
         }
 

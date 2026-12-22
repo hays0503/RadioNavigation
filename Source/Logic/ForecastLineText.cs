@@ -22,14 +22,6 @@ namespace UBOAT.Mods.RadioNavigation
     /// </summary>
     internal static class ForecastLineText
     {
-        public const string TwilightLabel = "\u0421\u0443\u043C\u0435\u0440\u043A\u0438";
-        public const string NightLabel = "\u041D\u043E\u0447\u044C";
-        public const string UntilLabel = "\u0434\u043E";
-        public const string AtLabel = "\u0432";
-        public const string PairLabel = "\u041F\u0430\u0440\u0430";
-        public const string TripleLabel = "\u0422\u0440\u043E\u0439\u043A\u0430";
-        public const string MinLabel = "\u043C\u0438\u043D";
-
         /// <summary>"Пара: A+B (ΔAz 87°) в 21:10" (or English equivalent).</summary>
         public static string PairSegment(string a, string b, double sepDeg, DateTime whenUtc)
         {
@@ -38,10 +30,9 @@ namespace UBOAT.Mods.RadioNavigation
 
         public static string PairSegment(string a, string b, double sepDeg, DateTime whenUtc, string language)
         {
-            bool ru = IsRussian(language);
-            return (ru ? PairLabel : "Pair") + ": " + a + "+" + b + " (\u0394Az "
+            return GameText.Pick(language, "Пара", "Paar", "Pair") + ": " + a + "+" + b + " (ΔAz "
                 + Math.Round(sepDeg).ToString("F0", CultureInfo.InvariantCulture) + "\u00B0) "
-                + (ru ? AtLabel : "at") + " " + whenUtc.ToString("HH:mm", CultureInfo.InvariantCulture);
+                + GameText.Pick(language, "в", "um", "at") + " " + whenUtc.ToString("HH:mm", CultureInfo.InvariantCulture);
         }
 
         /// <summary>"Тройка: A+B+C (мин 60°) в 21:10" (or English equivalent).</summary>
@@ -54,10 +45,9 @@ namespace UBOAT.Mods.RadioNavigation
         public static string TripleSegment(string a, string b, string c, double minSepDeg,
             DateTime whenUtc, string language)
         {
-            bool ru = IsRussian(language);
-            return (ru ? TripleLabel : "Triple") + ": " + a + "+" + b + "+" + c + " (" + (ru ? MinLabel : "min") + " "
+            return GameText.Pick(language, "Тройка", "Dreier", "Triple") + ": " + a + "+" + b + "+" + c + " (" + GameText.Pick(language, "мин", "min", "min") + " "
                 + Math.Round(minSepDeg).ToString("F0", CultureInfo.InvariantCulture) + "\u00B0) "
-                + (ru ? AtLabel : "at") + " " + whenUtc.ToString("HH:mm", CultureInfo.InvariantCulture);
+                + GameText.Pick(language, "в", "um", "at") + " " + whenUtc.ToString("HH:mm", CultureInfo.InvariantCulture);
         }
 
         /// <summary>Twilight prefix ("Ночь до 18:56" / "Night until 18:56"), or "" when unknown.</summary>
@@ -70,19 +60,11 @@ namespace UBOAT.Mods.RadioNavigation
         {
             if (!found)
                 return "";
-            bool ru = IsRussian(language);
-            string phase;
-            if (ru)
-                phase = night ? NightLabel : TwilightLabel;
-            else
-                phase = night ? "Night" : "Twilight";
-            return phase + " " + (ru ? UntilLabel : "until") + " "
+            string phase = night
+                ? GameText.Pick(language, "Ночь", "Nacht", "Night")
+                : GameText.Pick(language, "Сумерки", "Dämmerung", "Twilight");
+            return phase + " " + GameText.Pick(language, "до", "bis", "until") + " "
                 + boundaryUtc.ToString("HH:mm", CultureInfo.InvariantCulture);
-        }
-
-        private static bool IsRussian(string language)
-        {
-            return string.Equals(language, "Russian", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>

@@ -170,6 +170,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         {
             Assert.Equal("Сесть на стул в радио рубке", RadioDFPoseMath.GetSitActionLabel("Russian"));
             Assert.Equal("Sit at direction finder", RadioDFPoseMath.GetSitActionLabel("English"));
+            Assert.Equal("An den Funkpeiler setzen", RadioDFPoseMath.GetSitActionLabel("German"));
             Assert.Contains("Esc", RadioDFPoseMath.GetSitActionDescription("Russian"));
             Assert.Contains("Esc", RadioDFPoseMath.GetSitActionDescription(null));
         }

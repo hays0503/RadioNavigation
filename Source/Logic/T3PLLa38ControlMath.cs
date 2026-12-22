@@ -345,12 +345,12 @@ namespace UBOAT.Mods.RadioNavigation
 
         internal static string FormatTubeCondition(int index, T3TubeCondition condition, string language)
         {
-            string name = PickText(language, "Лампа ", "Röhre ", "Tube ") + BattTestNames[index + 3].Substring(2);
+            string name = GameText.Pick(language, "Лампа ", "Röhre ", "Tube ") + BattTestNames[index + 3].Substring(2);
             switch (condition)
             {
-                case T3TubeCondition.BurnedOut: return name + PickText(language, ": перегорела", ": durchgebrannt", ": burned out");
-                case T3TubeCondition.Broken: return name + PickText(language, ": разбита", ": zerbrochen", ": broken");
-                default: return name + PickText(language, ": исправна", ": in Ordnung", ": working");
+                case T3TubeCondition.BurnedOut: return name + GameText.Pick(language, ": перегорела", ": durchgebrannt", ": burned out");
+                case T3TubeCondition.Broken: return name + GameText.Pick(language, ": разбита", ": zerbrochen", ": broken");
+                default: return name + GameText.Pick(language, ": исправна", ": in Ordnung", ": working");
             }
         }
 
@@ -586,7 +586,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         internal static string GetControlLabel(T3ControlKind kind, string language)
         {
-            var map = IsRussian(language) ? RussianLabels : IsGerman(language) ? GermanLabels : EnglishLabels;
+            var map = GameText.Pick(language, RussianLabels, GermanLabels, EnglishLabels);
             string label;
             return map.TryGetValue(kind, out label) ? label : string.Empty;
         }
@@ -594,22 +594,22 @@ namespace UBOAT.Mods.RadioNavigation
         internal static string FormatOpenState(bool isOpen, string language)
         {
             return isOpen
-                ? PickText(language, "Открыта", "Offen", "Open")
-                : PickText(language, "Закрыта", "Geschlossen", "Closed");
+                ? GameText.Pick(language, "Открыта", "Offen", "Open")
+                : GameText.Pick(language, "Закрыта", "Geschlossen", "Closed");
         }
 
         internal static string FormatFrontLidState(bool attached, bool isOpen, string language)
         {
             if (!attached)
-                return PickText(language, "Снята", "Abgenommen", "Stowed");
+                return GameText.Pick(language, "Снята", "Abgenommen", "Stowed");
             return FormatOpenState(isOpen, language);
         }
 
         internal static string FormatGroundState(bool connected, string language)
         {
             return connected
-                ? PickText(language, "Подключено", "Verbunden", "Connected")
-                : PickText(language, "Ослабло — подтянуть", "Locker — festziehen", "Loose — tighten");
+                ? GameText.Pick(language, "Подключено", "Verbunden", "Connected")
+                : GameText.Pick(language, "Ослабло — подтянуть", "Locker — festziehen", "Loose — tighten");
         }
 
         internal static string FormatSeitePeilenState(bool seiteMode, bool coverAntennaOpen, string language)
@@ -618,7 +618,7 @@ namespace UBOAT.Mods.RadioNavigation
                 return "Peilen";
             if (coverAntennaOpen)
                 return "Seite";
-            return PickText(
+            return GameText.Pick(
                 language,
                 "Seite (откройте крышку антенны сверху!)",
                 "Seite (obere Antennenklappe öffnen!)",
@@ -629,22 +629,6 @@ namespace UBOAT.Mods.RadioNavigation
         {
             float unit = Clamp(reglerSeiteDeg / ReglerSeiteMaxDeg, 0f, 1f);
             return ClampInt((int)Math.Round(1f + unit * 19f), 1, 20);
-        }
-
-        private static bool IsRussian(string language)
-        {
-            return string.Equals(language, "Russian", StringComparison.OrdinalIgnoreCase);
-        }
-
-        private static bool IsGerman(string language)
-        {
-            return string.Equals(language, "German", StringComparison.OrdinalIgnoreCase);
-        }
-
-        /// <summary>Receiver text in the game language; every other language reads English.</summary>
-        internal static string PickText(string language, string russian, string german, string english)
-        {
-            return IsRussian(language) ? russian : IsGerman(language) ? german : english;
         }
 
         internal static float Clamp(float value, float min, float max)

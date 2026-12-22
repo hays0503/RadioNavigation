@@ -157,7 +157,7 @@ namespace UBOAT.Mods.RadioNavigation
                 return false;
 
             string parsed = ReadRenderedText();
-            suffix = WindCompass.Suffix(wind.x, wind.z, IsRussianLocale(framework, parsed));
+            suffix = WindCompass.Suffix(wind.x, wind.z, LabelLanguage(framework, parsed));
             return !string.IsNullOrEmpty(suffix);
         }
 
@@ -402,12 +402,12 @@ namespace UBOAT.Mods.RadioNavigation
             return string.IsNullOrEmpty(parsed) ? (reference.text ?? string.Empty) : parsed;
         }
 
-        private static bool IsRussianLocale(InjectionFramework framework, string parsed)
+        private static string LabelLanguage(InjectionFramework framework, string parsed)
         {
             var locale = framework.GetInstance<Locale>();
             if (locale != null && !string.IsNullOrEmpty(locale.Language))
-                return string.Equals(locale.Language, "russian", StringComparison.OrdinalIgnoreCase);
-            return WindCompass.PrefersRussian(parsed);
+                return locale.Language;
+            return WindCompass.PrefersRussian(parsed) ? "Russian" : "English";
         }
 
         public void OnDestroy()

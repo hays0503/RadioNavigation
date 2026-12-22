@@ -152,8 +152,8 @@ namespace UBOAT.Mods.RadioNavigation
         {
             string language = GetCurrentLanguage();
             if (enigmaSeat)
-                return LocalizedString.CreateUnlocalized(language?.StartsWith("ru", System.StringComparison.OrdinalIgnoreCase) == true
-                    ? "Сесть за «Энигму»" : "Sit at Enigma");
+                return LocalizedString.CreateUnlocalized(GameText.Pick(
+                    language, "Сесть за «Энигму»", "An die Enigma setzen", "Sit at Enigma"));
             return LocalizedString.CreateUnlocalized(RadioDFPoseMath.GetSitActionLabel(language));
         }
 
@@ -161,9 +161,11 @@ namespace UBOAT.Mods.RadioNavigation
         {
             string language = GetCurrentLanguage();
             if (enigmaSeat)
-                return language?.StartsWith("ru", System.StringComparison.OrdinalIgnoreCase) == true
-                    ? "Сесть за шифровальную машину. F5 — ключи, F7 — бланк, F9 — архив. Приём Морзе на соседнем месте радиста."
-                    : "Use the cipher desk. F5 keys, F7 form, F9 archive. Receive Morse at the other radio seat.";
+                return GameText.Pick(
+                    language,
+                    "Сесть за шифровальную машину. F5 — ключи, F7 — бланк, F9 — архив. Приём Морзе на соседнем месте радиста.",
+                    "An die Schlüsselmaschine setzen. F5 Schlüssel, F7 Formular, F9 Archiv. Morseempfang am anderen Funkplatz.",
+                    "Use the cipher desk. F5 keys, F7 form, F9 archive. Receive Morse at the other radio seat.");
             return RadioDFPoseMath.GetSitActionDescription(language);
         }
 

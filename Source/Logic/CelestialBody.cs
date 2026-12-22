@@ -56,6 +56,32 @@ namespace UBOAT.Mods.RadioNavigation
             }
         }
 
+        /// <summary>Name shown to the player; stars keep their catalogue name.</summary>
+        internal string NameFor(string language)
+        {
+            string german = AsciiName;
+            if (Kind == CelestialBodyKind.Sun)
+                german = "Sonne";
+            else if (Kind == CelestialBodyKind.Moon)
+                german = "Mond";
+            return GameText.Pick(language, DisplayName, german, AsciiName);
+        }
+
+        /// <summary>Player-facing form of a name frozen in a recorded sight.</summary>
+        internal static string LocalizeName(string name, string language)
+        {
+            if (name == Sun().Name)
+                return Sun().NameFor(language);
+            if (name == Moon().Name)
+                return Moon().NameFor(language);
+            for (int planetId = 0; planetId < PlanetCount; planetId++)
+            {
+                if (name == Planet(planetId).Name)
+                    return Planet(planetId).NameFor(language);
+            }
+            return name;
+        }
+
         public static CelestialBody None()
         {
             return new CelestialBody();

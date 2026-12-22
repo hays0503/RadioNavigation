@@ -29,7 +29,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         [InlineData(359.9f, "С")]
         public void EightPointSectorsAreCentredOnTheirBearing(float bearing, string expected)
         {
-            Assert.Equal(expected, WindCompass.PointName(bearing, true));
+            Assert.Equal(expected, WindCompass.PointName(bearing, "Russian"));
         }
 
         [Theory]
@@ -41,14 +41,15 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         [InlineData(-1f, 0f, "90° В")]
         public void SuffixIsEmptyForCalmAndNamesTheSource(float east, float north, string expected)
         {
-            Assert.Equal(expected, WindCompass.Suffix(east, north, true));
+            Assert.Equal(expected, WindCompass.Suffix(east, north, "Russian"));
         }
 
         [Fact]
         public void EnglishSuffixUsesTheSameSectors()
         {
-            Assert.Equal("225° SW", WindCompass.Suffix(1f, 1f, false));
-            Assert.Equal("180° S", WindCompass.Suffix(0f, 1f, false));
+            Assert.Equal("225° SW", WindCompass.Suffix(1f, 1f, "English"));
+            Assert.Equal("180° S", WindCompass.Suffix(0f, 1f, "English"));
+            Assert.Equal("90° O", WindCompass.Suffix(-1f, 0f, "German"));
         }
 
         [Fact]
@@ -56,7 +57,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         {
             float bearing = WindCompass.BearingFrom(0.0001f, -1f);
             Assert.Equal(0, WindCompass.Point(bearing));
-            Assert.Equal("0° С", WindCompass.Suffix(0.0001f, -1f, true));
+            Assert.Equal("0° С", WindCompass.Suffix(0.0001f, -1f, "Russian"));
         }
 
         [Theory]

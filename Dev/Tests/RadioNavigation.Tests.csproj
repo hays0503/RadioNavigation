@@ -261,6 +261,7 @@
     <Compile Include="..\..\Source\Logic\CurrentRouteSteering.cs" Link="Source\Logic\CurrentRouteSteering.cs" />
     <Compile Include="..\..\Source\Logic\CurrentStrategicStep.cs" Link="Source\Logic\CurrentStrategicStep.cs" />
     <Compile Include="..\..\Source\Logic\CurrentRouteNoticeState.cs" Link="Source\Logic\CurrentRouteNoticeState.cs" />
+    <Compile Include="..\..\Source\Logic\GameText.cs" Link="Source\Logic\GameText.cs" />
     <Compile Include="..\..\Source\Logic\CurrentRouteNoticeText.cs" Link="Source\Logic\CurrentRouteNoticeText.cs" />
     <Compile Include="..\..\Source\Logic\WindCompass.cs" Link="Source\Logic\WindCompass.cs" />
     <Compile Include="..\..\Source\Logic\WindLabelLayout.cs" Link="Source\Logic\WindLabelLayout.cs" />

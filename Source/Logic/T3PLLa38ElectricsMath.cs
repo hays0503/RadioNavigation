@@ -251,21 +251,21 @@ namespace UBOAT.Mods.RadioNavigation
             switch (result)
             {
                 case T3BatteryServiceResult.NeedPowerOff:
-                    return T3PLLa38ControlMath.PickText(language, "Выключите приёмник (AUS)", "Empfänger ausschalten (AUS)", "Turn receiver off (AUS)");
+                    return GameText.Pick(language, "Выключите приёмник (AUS)", "Empfänger ausschalten (AUS)", "Turn receiver off (AUS)");
                 case T3BatteryServiceResult.ServicedInPort:
-                    return T3PLLa38ControlMath.PickText(language, "Батареи H/A обслужены в порту", "Batterien H/A im Hafen gewartet", "H/A batteries serviced in port");
+                    return GameText.Pick(language, "Батареи H/A обслужены в порту", "Batterien H/A im Hafen gewartet", "H/A batteries serviced in port");
                 case T3BatteryServiceResult.ReplacedAnodeWithSpare:
-                    return T3PLLa38ControlMath.PickText(language, "Анод A заменён (-1 запчасть)", "Anodenbatterie A ersetzt (-1 Ersatzteil)", "Anode A replaced (-1 Spare Part)");
+                    return GameText.Pick(language, "Анод A заменён (-1 запчасть)", "Anodenbatterie A ersetzt (-1 Ersatzteil)", "Anode A replaced (-1 Spare Part)");
                 case T3BatteryServiceResult.NoSparePartsForAnode:
-                    return T3PLLa38ControlMath.PickText(language, "Нет запчастей для анода A", "Keine Ersatzteile für Anodenbatterie A", "No Spare Parts for anode A");
+                    return GameText.Pick(language, "Нет запчастей для анода A", "Keine Ersatzteile für Anodenbatterie A", "No Spare Parts for anode A");
                 case T3BatteryServiceResult.RepairedScreenGridWithSpare:
-                    return T3PLLa38ControlMath.PickText(language, "Сетка S обслужена (−1 запчасть)", "Schirmgitter S gewartet (-1 Ersatzteil)", "Screen-grid S serviced (-1 Spare Part)");
+                    return GameText.Pick(language, "Сетка S обслужена (−1 запчасть)", "Schirmgitter S gewartet (-1 Ersatzteil)", "Screen-grid S serviced (-1 Spare Part)");
                 case T3BatteryServiceResult.NoSparePartsForScreenGrid:
-                    return T3PLLa38ControlMath.PickText(language, "Нет запчастей для ремонта сетки S", "Keine Ersatzteile für Schirmgitter S", "No Spare Parts for screen-grid S");
+                    return GameText.Pick(language, "Нет запчастей для ремонта сетки S", "Keine Ersatzteile für Schirmgitter S", "No Spare Parts for screen-grid S");
                 case T3BatteryServiceResult.HeaterRequiresDiesels:
-                    return T3PLLa38ControlMath.PickText(language, "Накал H заряжается от дизелей (AUS)", "Heizbatterie H lädt über die Diesel (AUS)", "Heater H recharges via diesels (AUS)");
+                    return GameText.Pick(language, "Накал H заряжается от дизелей (AUS)", "Heizbatterie H lädt über die Diesel (AUS)", "Heater H recharges via diesels (AUS)");
                 case T3BatteryServiceResult.RechargedHeaterFromDiesels:
-                    return T3PLLa38ControlMath.PickText(language, "Накал H заряжен от дизелей", "Heizbatterie H über die Diesel geladen", "Heater H charged via diesels");
+                    return GameText.Pick(language, "Накал H заряжен от дизелей", "Heizbatterie H über die Diesel geladen", "Heater H charged via diesels");
                 default:
                     return string.Empty;
             }
@@ -282,12 +282,12 @@ namespace UBOAT.Mods.RadioNavigation
                 return string.Empty;
 
             if (flooded)
-                return T3PLLa38ControlMath.PickText(language, " [ЗАТОПЛЕНИЕ]", " [ÜBERFLUTET]", " [FLOODED]");
+                return GameText.Pick(language, " [ЗАТОПЛЕНИЕ]", " [ÜBERFLUTET]", " [FLOODED]");
             if (fireOrEvac)
-                return T3PLLa38ControlMath.PickText(language, " [ПОЖАР/ЭВАКУАЦИЯ]", " [FEUER/RÄUMUNG]", " [FIRE/EVAC]");
+                return GameText.Pick(language, " [ПОЖАР/ЭВАКУАЦИЯ]", " [FEUER/RÄUMUNG]", " [FIRE/EVAC]");
             if (radioDamaged)
-                return T3PLLa38ControlMath.PickText(language, " [РАДИОРУБКА ПОВРЕЖДЕНА]", " [FUNKRAUM BESCHÄDIGT]", " [RADIO DAMAGED]");
-            return T3PLLa38ControlMath.PickText(language, " [АВАРИЙНОЕ ОТКЛ.]", " [AUSFALL]", " [OUTAGE]");
+                return GameText.Pick(language, " [РАДИОРУБКА ПОВРЕЖДЕНА]", " [FUNKRAUM BESCHÄDIGT]", " [RADIO DAMAGED]");
+            return GameText.Pick(language, " [АВАРИЙНОЕ ОТКЛ.]", " [AUSFALL]", " [OUTAGE]");
         }
 
         internal static void StepBatteries(
@@ -380,15 +380,15 @@ namespace UBOAT.Mods.RadioNavigation
 
             string heaterStr = vH.ToString("F1", CultureInfo.InvariantCulture);
             string anodeStr = Math.Round(vA).ToString("F0", CultureInfo.InvariantCulture);
-            string volt = T3PLLa38ControlMath.PickText(language, " В", " V", " V");
+            string volt = GameText.Pick(language, " В", " V", " V");
             string active = powerOn
-                ? T3PLLa38ControlMath.PickText(language, " (вкл.)", " (EIN)", " (ON)")
+                ? GameText.Pick(language, " (вкл.)", " (EIN)", " (ON)")
                 : string.Empty;
 
-            return T3PLLa38ControlMath.PickText(language, "T3PLLä38 (Накал): ", "T3PLLä38 (Heizung): ", "T3PLLä38 (Heater): ")
+            return GameText.Pick(language, "T3PLLä38 (Накал): ", "T3PLLä38 (Heizung): ", "T3PLLä38 (Heater): ")
                 + heaterStr + volt + " / 4.0" + volt + active
                 + FormatDischargeRate(heaterCharge01, powerOn, HeaterDrainPerGameHour, language)
-                + T3PLLa38ControlMath.PickText(language, "\nT3PLLä38 (Анод): ", "\nT3PLLä38 (Anode): ", "\nT3PLLä38 (Anode): ")
+                + GameText.Pick(language, "\nT3PLLä38 (Анод): ", "\nT3PLLä38 (Anode): ", "\nT3PLLä38 (Anode): ")
                 + anodeStr + volt + " / 100" + volt
                 + FormatDischargeRate(anodeCharge01, powerOn, AnodeDrainPerGameHour, language);
         }
@@ -397,10 +397,10 @@ namespace UBOAT.Mods.RadioNavigation
         {
             float percentPerHour = powerOn && charge > 0f ? -100f * rate : 0f;
             CultureInfo culture = CultureInfo.GetCultureInfo(
-                T3PLLa38ControlMath.PickText(language, "ru-RU", "de-DE", string.Empty));
-            return T3PLLa38ControlMath.PickText(language, "\nРазряд: ", "\nEntladung: ", "\nDischarge: ")
+                GameText.Pick(language, "ru-RU", "de-DE", string.Empty));
+            return GameText.Pick(language, "\nРазряд: ", "\nEntladung: ", "\nDischarge: ")
                 + percentPerHour.ToString("0.##", culture)
-                + T3PLLa38ControlMath.PickText(language, "% / игр. ч", "% / Spielstd.", "% / game h");
+                + GameText.Pick(language, "% / игр. ч", "% / Spielstd.", "% / game h");
         }
 
         internal static string InsertBatteryTooltipSection(string originalTooltip, string section)
@@ -531,18 +531,18 @@ namespace UBOAT.Mods.RadioNavigation
             if (showFeedback)
             {
                 if (feedback == T3TubeServiceResult.NeedPowerOff)
-                    return T3PLLa38ControlMath.PickText(language, " [выкл. питание AUS]", " [zum Wechseln AUS schalten]", " [turn AUS to replace]");
+                    return GameText.Pick(language, " [выкл. питание AUS]", " [zum Wechseln AUS schalten]", " [turn AUS to replace]");
                 if (feedback == T3TubeServiceResult.NeedSpareParts)
-                    return T3PLLa38ControlMath.PickText(language, " [нет запчастей]", " [keine Ersatzteile]", " [no spare parts]");
+                    return GameText.Pick(language, " [нет запчастей]", " [keine Ersatzteile]", " [no spare parts]");
                 if (feedback == T3TubeServiceResult.Replaced)
-                    return T3PLLa38ControlMath.PickText(language, " [заменена]", " [gewechselt]", " [replaced]");
+                    return GameText.Pick(language, " [заменена]", " [gewechselt]", " [replaced]");
             }
 
             if (condition == T3TubeCondition.Working)
                 return string.Empty;
             if (powerOn)
-                return T3PLLa38ControlMath.PickText(language, " [AUS + клик]", " [AUS + Klick]", " [AUS + click]");
-            return T3PLLa38ControlMath.PickText(language, " [клик — заменить]", " [Klick: wechseln]", " [click to replace]");
+                return GameText.Pick(language, " [AUS + клик]", " [AUS + Klick]", " [AUS + click]");
+            return GameText.Pick(language, " [клик — заменить]", " [Klick: wechseln]", " [click to replace]");
         }
 
         internal static int PickShockTargetSlot(int tubeConditions, int preferredSlot)

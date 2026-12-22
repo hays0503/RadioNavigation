@@ -86,5 +86,29 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.Equal("Triple: Deneb+Kochab+Schedar (min 60\u00B0) at 21:10",
                 ForecastLineText.TripleSegment("Deneb", "Kochab", "Schedar", 60.4, When, "English"));
         }
+
+        [Fact]
+        public void GermanSegments_UseGermanLabels()
+        {
+            Assert.Equal("Nacht bis 21:10", ForecastLineText.TwilightSegment(true, true, When, "German"));
+            Assert.Equal("Dämmerung bis 21:10", ForecastLineText.TwilightSegment(false, true, When, "German"));
+            Assert.Equal("Paar: Deneb+Kochab (ΔAz 87°) um 21:10",
+                ForecastLineText.PairSegment("Deneb", "Kochab", 87.4, When, "German"));
+            Assert.Equal("Dreier: Deneb+Kochab+Schedar (min 60°) um 21:10",
+                ForecastLineText.TripleSegment("Deneb", "Kochab", "Schedar", 60.4, When, "German"));
+        }
+
+        [Theory]
+        [InlineData("Russian", "Солнце", "Луна", "Марс")]
+        [InlineData("German", "Sonne", "Mond", "Mars")]
+        [InlineData("English", "Sun", "Moon", "Mars")]
+        public void RecordedBodyNames_FollowTheGameLanguage(string language, string sun, string moon, string mars)
+        {
+            Assert.Equal(sun, CelestialBody.LocalizeName(CelestialBody.Sun().Name, language));
+            Assert.Equal(moon, CelestialBody.LocalizeName(CelestialBody.Moon().Name, language));
+            Assert.Equal(mars, CelestialBody.LocalizeName(CelestialBody.Planet(1).Name, language));
+            Assert.Equal("Deneb", CelestialBody.LocalizeName("Deneb", language));
+            Assert.Null(CelestialBody.LocalizeName(null, language));
+        }
     }
 }

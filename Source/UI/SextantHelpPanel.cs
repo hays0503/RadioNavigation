@@ -54,6 +54,46 @@ namespace UBOAT.Mods.RadioNavigation
             "4 \u2014 \u043B\u0438\u043D\u0437\u0430 Sternspreizglas (\u0437\u0432\u0435\u0437\u0434\u0430 \u0432 \u0433\u043E\u0440\u0438\u0437\u043E\u043D\u0442\u0430\u043B\u044C\u043D\u044B\u0439 \u0448\u0442\u0440\u0438\u0445); \u0434\u043B\u0438\u043D\u0430 \u2014 RadioNav.SternspreizLengthDeg\n" +
             "R \u2014 0\u00B0 \u0438 \u0446\u0435\u043D\u0442\u0440; +/\u2212 \u2014 \u0437\u0443\u043C; I \u2014 \u0437\u0430\u043C\u0435\u0440; O \u2014 \u0441\u0435\u0440\u0438\u044F; P \u2014 \u0441\u043F\u0440\u0430\u0432\u043A\u0430; Z \u2014 \u0432\u044B\u0445\u043E\u0434";
 
+        private const string HelpTextDe =
+            "F-TAFEL-VORDRUCK — HILFE\n" +
+            "\n" +
+            "ABLAUF\n" +
+            "1. Gestirn in die Okularmitte bringen und 2,5 s halten — der Name erscheint.\n" +
+            "2. I — Beobachtung eintragen (Sonne, Mond oder Stern).\n" +
+            "3. Weitere Gestirne eintragen: Das 2. ergibt einen groben Ort, das 3. einen genaueren (Fehlerdreieck).\n" +
+            "4. O — neue Messreihe.\n" +
+            "\n" +
+            "FELDER DES VORDRUCKS\n" +
+            "γ — Sternzeit (GHA Aries)\n" +
+            "SHA — Sternwinkel des Gestirns\n" +
+            "GHA — Greenwicher Stundenwinkel des Gestirns\n" +
+            "λg — Länge des gegissten Ortes\n" +
+            "LHA — Ortsstundenwinkel mit Quadrant, W/O = West/Ost\n" +
+            "δ — Abweichung (Deklination)\n" +
+            "hb — beobachtete Höhe, h1 — berechnete Höhe\n" +
+            "Az — Azimut, a — Höhenunterschied (hb−h1), NM\n" +
+            "\n" +
+            "ORT\n" +
+            "FIX — Breite und Länge des Schnittpunkts der Standlinien.\n" +
+            "Δ zum wahren Schiffsort im Spiel — nur zur Selbstkontrolle der Messungen.\n" +
+            "Geometrie — Schnittwinkel der Standlinien: >30° gut, 15–30° mäßig, <15° schwach.\n" +
+            "\n" +
+            "ANNAHMEN DES MODELLS\n" +
+            "Sonne: Unterrand auf der Kimm; Augenhöhe 0–14 m, h 3–90°.\n" +
+            "Hs → Indexberichtigung → h → F VIII → Ho (Mittelpunkt). Halbmesser, Kimmtiefe und Refraktion stecken schon in F VIII: nicht noch einmal anbringen.\n" +
+            "Mondephemeride: ±0,1°, Parallaxe berücksichtigt.\n" +
+            "GHA/δ von Sonne und Mond: GMT ohne Δt/SUNDRIFT wie im Jahrbuch; alte Sonneneinträge behalten das frühere Modell.\n" +
+            "Sterne/Planeten/Mond: keine Refraktion; die Kimmtiefe zieht der Mod nach der Augenhöhe selbst ab („dip“ auf der Karte). Eine alte Sonnenreihe mit O neu beginnen.\n" +
+            "Sterne — Katalog 1926.0 + Präzession, Nutation, Aberration zum Datum; Messung geozentrisch.\n" +
+            "Planeten (Venus, Mars, Jupiter, Saturn): wie ein Stern; GHA/δ aus den Planetenseiten (00/12 GMT, DE421); Parallaxe HP·cos Ho berücksichtigt.\n" +
+            "\n" +
+            "BEDIENUNG\n" +
+            "Auf/Ab — Winkel; Umschalt — schneller; Strg+Auf/Ab — fein (0,1′)\n" +
+            "Links/Rechts — drehen; Umschalt+Links/Rechts — schneller; Strg+Links/Rechts — fein (0,05°)\n" +
+            "1–3 — rechter Filter; Strg+1–3 — linker Filter; 0 — Filter entfernen\n" +
+            "4 — Sternspreizglas (zieht den Stern zu einem waagerechten Strich); Länge — RadioNav.SternspreizLengthDeg\n" +
+            "R — 0° und Mitte; +/− — Zoom; I — Messung; O — neue Reihe; P — Hilfe; Z — beenden";
+
         private const string HelpTextEn =
             "F-TAFEL WORKSHEET \u2014 HELP\n" +
             "\n" +
@@ -96,7 +136,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         internal static string GetHelpText(string language)
         {
-            return IsRussian(language) ? HelpTextRu : HelpTextEn;
+            return GameText.Pick(language, HelpTextRu, HelpTextDe, HelpTextEn);
         }
 
         internal static void RefreshLanguage(GameObject panel)
@@ -106,11 +146,6 @@ namespace UBOAT.Mods.RadioNavigation
             Text text = panel.GetComponentInChildren<Text>(true);
             if (text != null)
                 text.text = GetHelpText(GameLanguageResolver.GetCurrentLanguage());
-        }
-
-        private static bool IsRussian(string language)
-        {
-            return string.Equals(language, "Russian", System.StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>Builds the hidden help panel under the overlay canvas.</summary>

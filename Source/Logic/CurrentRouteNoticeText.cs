@@ -9,11 +9,12 @@ namespace UBOAT.Mods.RadioNavigation
     internal static class CurrentRouteNoticeText
     {
         internal const string Unreachable = "Течение: курс не удерживается, снос с линии";
+        internal const string UnreachableDe = "Strömung: Kurs nicht zu halten, Boot treibt von der Kurslinie ab";
         internal const string UnreachableEn = "Current: unable to hold course, drifting off track";
 
         internal static string UnreachableFor(string language)
         {
-            return IsRussian(language) ? Unreachable : UnreachableEn;
+            return GameText.Pick(language, Unreachable, UnreachableDe, UnreachableEn);
         }
 
         internal static string Corrected(float etaSeconds)
@@ -24,28 +25,21 @@ namespace UBOAT.Mods.RadioNavigation
         internal static string Corrected(float etaSeconds, string language)
         {
             int minutes = Minutes(etaSeconds);
-            if (IsRussian(language))
-            {
-                if (minutes == 0)
-                    return "Течение: поправка курса возобновлена";
-                return "Течение: поправка курса возобновлена, до точки ~"
-                    + minutes + " мин";
-            }
+            string resumed = GameText.Pick(
+                language,
+                "Течение: поправка курса возобновлена",
+                "Strömung: Kurskorrektur wieder aufgenommen",
+                "Current: course correction resumed");
             if (minutes == 0)
-                return "Current: course correction resumed";
-            return "Current: course correction resumed, ETA ~"
-                + minutes + " min";
+                return resumed;
+            return resumed + GameText.Pick(language, ", до точки ~", ", Ankunft in ~", ", ETA ~")
+                + minutes + GameText.Pick(language, " мин", " min", " min");
         }
 
         internal static int Minutes(float seconds)
         {
             double minutes = Math.Round(seconds / 60.0);
             return seconds > 0f && minutes <= int.MaxValue ? Math.Max(1, (int)minutes) : 0;
-        }
-
-        private static bool IsRussian(string language)
-        {
-            return string.Equals(language, "Russian", StringComparison.OrdinalIgnoreCase);
         }
     }
 }
