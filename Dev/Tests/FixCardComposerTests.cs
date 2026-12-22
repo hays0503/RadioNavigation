@@ -138,15 +138,15 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         }
 
         [Fact]
-        public void CompactObservation_OneLineWithTheEssentials()
+        public void CompactObservation_TwoRowsWithTheEssentials()
         {
-            // 2026-09-22: the third sight is a single line — the card has to
-            // fit the stacked column. The full F-Tafel chain stays on №1/№2.
+            // The third sight is two short rows — the card has to fit the
+            // stacked column and stay clear of the angle reading. The full F-Tafel chain stays on №1/№2.
             SextantObservation vega = ObsBody(CelestialBody.Star(91262, "Vega"), 30.0);
 
             string line = FixCardComposer.ComposeObservationCompact(vega, 3, false);
 
-            Assert.DoesNotContain("\n", line);
+            Assert.Equal(2, line.Split('\n').Length);
             Assert.Contains("\u21163", line);
             Assert.Contains("Vega", line);
             Assert.Contains("hb ", line);
@@ -162,25 +162,26 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         public void CompactObservation_IncludesUtWhenAsked()
         {
             string line = FixCardComposer.ComposeObservationCompact(Obs(30.0), 3, true);
-            Assert.Contains("UT 12:00:00\nhb ", line);
+            Assert.Contains("UT 12:00:00 Az ", line);
         }
 
         [Fact]
-        public void CompactObservation_FitsOneCardRow()
+        public void CompactObservation_RowsStayClearOfTheAngleReading()
         {
-            // A long navigational name must still fit a single 380-unit row
-            // (about 63 characters at the base font size).
+            // A row of the card has about 220 units (some 38 characters)
+            // before it meets the name under the angle reading.
             SextantObservation obs =
                 ObsBody(CelestialBody.Star(677, "Alpheratz"), 30.0);
-            string line = FixCardComposer.ComposeObservationCompact(obs, 3, false);
-            Assert.True(line.Length <= 60, "compact line is " + line.Length + " chars: " + line);
+            string line = FixCardComposer.ComposeObservationCompact(obs, 3, true);
+            foreach (string row in line.Split('\n'))
+                Assert.True(row.Length <= 38, "row is " + row.Length + " chars: " + row);
         }
 
         [Fact]
-        public void Compose_CompactMode_OneLinePerObservation()
+        public void Compose_CompactMode_TwoRowsPerObservation()
         {
             // 2026-09-22: when the column cannot fit the full blocks the
-            // observations collapse to one line each (the section keeps the
+            // observations collapse to two rows each (the section keeps the
             // geometry/FIX detail).
             string full = FixCardComposer.Compose(Obs(30.0), Obs(32.0), "SEC", null, 0.0, false);
             string compact = FixCardComposer.Compose(Obs(30.0), Obs(32.0), "SEC", null, 0.0, true);

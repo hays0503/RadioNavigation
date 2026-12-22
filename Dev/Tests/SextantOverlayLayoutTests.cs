@@ -153,6 +153,15 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         }
 
         [Fact]
+        public void BodiesTextWidth_ReachesFromTheOcularToTheScreenEdge()
+        {
+            Assert.Equal(454.8f, SextantOverlayLayout.BodiesTextWidthUnits(1920f, 1f, 950.4f), 1);
+            Assert.Equal(454.8f, SextantOverlayLayout.BodiesTextWidthUnits(1920f, 0f, 950.4f), 1);
+            Assert.Equal(0f, SextantOverlayLayout.BodiesTextWidthUnits(800f, 1f, 950.4f));
+            Assert.Equal(0f, SextantOverlayLayout.BodiesTextWidthUnits(float.NaN, 1f, 950.4f));
+        }
+
+        [Fact]
         public void BodiesTextAvailable_AtFullHd()
         {
             // 1080p: the block's text top is 159.9 units, the game's bottom

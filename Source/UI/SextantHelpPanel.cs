@@ -176,6 +176,9 @@ namespace UBOAT.Mods.RadioNavigation
 
             Text text = SextantColumnsBuilder.MakeLabel(canvasRoot, "HelpText", 16,
                 TextAnchor.UpperLeft, new Color(0.9f, 0.92f, 0.9f));
+            // The legend is a printed sheet, not the navigator's notes.
+            text.font = OverlayStyle.Font();
+            text.lineSpacing = OverlayStyle.LineSpacing(text.font);
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.rectTransform.SetParent(rect, false);
             RectTransform textRect = text.rectTransform;

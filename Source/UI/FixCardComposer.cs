@@ -159,13 +159,13 @@ namespace UBOAT.Mods.RadioNavigation
             "(\u0442\u0440\u0435\u0443\u0433\u043E\u043B\u044C\u043D\u0438\u043A \u0433\u0440\u0443\u0431\u044B\u0439)";
 
         /// <summary>
-        /// One-line form of an observation (2026-09-22): a full F-Tafel block
+        /// Two-row form of an observation (2026-09-22): a full F-Tafel block
         /// for every sight made the card ~41 lines, and in the stacked column
         /// (only ~410 units of usable height) it ran off the bottom edge. The
         /// third sight only has to show which line is off, so it uses this
         /// form — the full chain stays on №1/№2. UT is optional because
-        /// simultaneous star sights share the second sight's time; when it is
-        /// printed, the numbers go to a second row.
+        /// simultaneous star sights share the second sight's time. Two short
+        /// rows, because one would run into the sextant's angle reading.
         /// </summary>
         public static string ComposeObservationCompact(SextantObservation obs, int index,
             bool includeUt)
@@ -175,12 +175,11 @@ namespace UBOAT.Mods.RadioNavigation
               .Append(' ').Append(obs.BodyName);
             if (includeUt)
                 sb.Append(" UT ").Append(obs.Utc.ToString("HH:mm:ss", CultureInfo.InvariantCulture));
-            // With the time in front, one row would run into the sextant's angle reading.
-            sb.Append(includeUt ? "\nhb " : " hb ").Append(SextantDmFormat.FormatDm(obs.HoDeg));
+            sb.Append(" Az ").Append(Format1(obs.AzDeg));
+            sb.Append("\nhb ").Append(SextantDmFormat.FormatDm(obs.HoDeg));
             if (obs.SolarReductionVersion == 1)
                 sb.Append(" F VIII");
             sb.Append(" h1 ").Append(SextantDmFormat.FormatDm(obs.HcDeg));
-            sb.Append(" Az ").Append(Format1(obs.AzDeg));
             sb.Append(" a ").Append(obs.InterceptNm >= 0 ? "+" : "\u2212")
               .Append(Format1(System.Math.Abs(obs.InterceptNm))).Append(" NM");
             return sb.ToString();

@@ -30,10 +30,10 @@ namespace UBOAT.Mods.RadioNavigation
         internal const float ColumnGapUnits = 30f;
         internal const float ColumnWidthUnits = 200f;
         /// <summary>Sun verification column width (right of the ocular). The
-        /// widest block line (the body readout) measures ~231 units, so 240
-        /// keeps a small margin; the separate wide sun line was folded into
-        /// the block (2026-11-04), so the column shrank from 440 to 240.</summary>
-        internal const float SunColumnWidthUnits = 240f;
+        /// widest body row measures ~262 units in the pencil hand; a longer
+        /// status line uses the room beside it (BodiesTextWidthUnits). The
+        /// separate wide sun line was folded into the block (2026-11-04).</summary>
+        internal const float SunColumnWidthUnits = 264f;
         /// <summary>Horizontal budget the ocular must leave for the two side
         /// columns and their gaps (both sides): the ocular width clamp uses it
         /// (SextantOcularSize), so every column — and the text it can render —
@@ -41,8 +41,8 @@ namespace UBOAT.Mods.RadioNavigation
         /// is right-aligned at the ocular edge, the sun column's is
         /// left-aligned, so both need their full width outside the circle.
         /// (2026-11-04: the separate wide sun line was folded into the bodies
-        /// block, so the sun column shrank 440 → 240 and the budget 840 → 540;
-        /// the old sum-of-columns form under-budgeted the wider side.)</summary>
+        /// block, so the sun column shrank from 440; the old sum-of-columns form
+        /// under-budgeted the wider side.)</summary>
         internal const float SideColumnsUnits =
             2f * (ColumnGapUnits + (ColumnWidthUnits > SunColumnWidthUnits
                 ? ColumnWidthUnits : SunColumnWidthUnits));
@@ -79,6 +79,20 @@ namespace UBOAT.Mods.RadioNavigation
             float available = textTop + halfHeight - BottomUiTopUnits;
             return available > 0f ? available : 0f;
         }
+
+        /// <summary>Horizontal room for the bodies block (canvas units): from
+        /// the ocular's edge to the screen's. Degenerate inputs return 0 —
+        /// the fitter then keeps the base font.</summary>
+        public static float BodiesTextWidthUnits(float screenWidth, float uiScale, float ocularSizeUnits)
+        {
+            if (screenWidth <= 0f || float.IsNaN(screenWidth) || float.IsNaN(ocularSizeUnits))
+                return 0f;
+            if (uiScale <= 0f || float.IsNaN(uiScale))
+                uiScale = 1f;
+            float available = (screenWidth / uiScale - ocularSizeUnits) * 0.5f - ColumnGapUnits;
+            return available > 0f ? available : 0f;
+        }
+
         /// <summary>Bottom margin the card must not cross.</summary>
         internal const float BottomMarginUnits = 20f;
         /// <summary>Top-left branch: screen top edge to the card's top edge.</summary>

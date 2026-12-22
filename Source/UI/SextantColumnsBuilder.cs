@@ -174,19 +174,16 @@ namespace UBOAT.Mods.RadioNavigation
             }
         }
 
-        // The columns, the card and the help are laid out for a 1.15 em line pitch; Segoe UI has 1.33.
-        private const float LineSpacing = 0.865f;
-
         /// <summary>
         /// Shared label factory (also used by the root hint line): legacy
-        /// UI.Text with the shared overlay font.
+        /// UI.Text in the navigator's pencil hand.
         /// </summary>
         internal static Text MakeLabel(GameObject canvasRoot, string labelName, int fontSize, TextAnchor anchor, Color color)
         {
             GameObject go = new GameObject(labelName, typeof(Text));
             go.transform.SetParent(canvasRoot.transform, false);
             Text t = go.GetComponent<Text>();
-            t.font = OverlayStyle.Font();
+            t.font = OverlayStyle.Pencil();
             t.fontSize = fontSize;
             t.color = color;
             t.alignment = anchor;
@@ -194,7 +191,7 @@ namespace UBOAT.Mods.RadioNavigation
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
             t.supportRichText = false;
-            t.lineSpacing = LineSpacing;
+            t.lineSpacing = OverlayStyle.LineSpacing(t.font);
             return t;
         }
 

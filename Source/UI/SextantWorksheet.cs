@@ -799,7 +799,7 @@ namespace UBOAT.Mods.RadioNavigation
                 third.Found ? third.SeparationDeg : 0.0));
         }
 
-        /// <summary>Third sight line (2026-09-22): one compact line instead of
+        /// <summary>Third sight line (2026-09-22): two short rows instead of
         /// the full F-Tafel block — the card has to fit the stacked column, and
         /// the third sight's job is to show which line is off. UT is printed
         /// only when it differs from sight №2 (simultaneous shots share it).</summary>

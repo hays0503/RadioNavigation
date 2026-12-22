@@ -271,10 +271,12 @@ namespace UBOAT.Mods.RadioNavigation
             // shrinks its font to fit — 2026-11-04).
             float bodiesRoom = SextantOverlayLayout.BodiesTextAvailableUnits(
                 Screen.height, UiScale());
+            float bodiesWidth = SextantOverlayLayout.BodiesTextWidthUnits(
+                Screen.width, UiScale(), OcularSizeUnits());
             bodiesReadout.UpdateBodies(dt, eyeHeightM,
                 worksheet.Observation1AzDeg, worksheet.Observation1Name,
                 SextantPipPose.Forward(pipFactory, viewCamera, gameMainCamera, arcAngle),
-                canSight, bodiesRoom, CaptureSunDiscSighting(CelestialBody.Sun()));
+                canSight, bodiesRoom, bodiesWidth, CaptureSunDiscSighting(CelestialBody.Sun()));
         }
 
         /// <summary>

@@ -46,6 +46,7 @@ namespace UBOAT.Mods.RadioNavigation
         // when it would run into the game's bottom UI. The fit measures at the
         // BASE font only (the card's lesson: never feed the live height back).
         private float lastAvailableUnits;
+        private float lastAvailableWidth;
         private int baseFontSize;
         private float timer;
 
@@ -84,11 +85,12 @@ namespace UBOAT.Mods.RadioNavigation
         /// Moon's illuminated %) and steering arrows from the reticle.
         /// <paramref name="availableUnits"/> is the vertical room (canvas
         /// units) the block may use; the uncapped row list shrinks its font
-        /// to fit it (auto-fit, 2026-11-04).
+        /// to fit it (auto-fit, 2026-11-04). <paramref name="availableWidth"/>
+        /// is the room up to the screen's edge.
         /// </summary>
         public void UpdateBodies(float dt, float eyeHeightM,
             double firstSightAzDeg, string firstSightName,
-            Vector3 pipFwd, bool canSight, float availableUnits, SunDiscSighting sun)
+            Vector3 pipFwd, bool canSight, float availableUnits, float availableWidth, SunDiscSighting sun)
         {
             if (bodiesText == null)
                 return;
@@ -100,7 +102,7 @@ namespace UBOAT.Mods.RadioNavigation
             float lat, lon;
             if (!positionProvider.TryGetPosition(out lat, out lon))
             {
-                SetBodiesLine(null, availableUnits);
+                SetBodiesLine(null, availableUnits, availableWidth);
                 return;
             }
 
@@ -158,7 +160,7 @@ namespace UBOAT.Mods.RadioNavigation
                   .Append("\u00B0)");
             }
 
-            SetBodiesLine(sb.Length > 0 ? sb.ToString() : null, availableUnits);
+            SetBodiesLine(sb.Length > 0 ? sb.ToString() : null, availableUnits, availableWidth);
         }
 
         // P5 forecast: the twilight boundary and the best pair — or, when a
@@ -557,19 +559,23 @@ namespace UBOAT.Mods.RadioNavigation
         /// font and the fitted size is a pure function of (height, available)
         /// — feeding the live height back would make the font oscillate (the
         /// card's lesson). Re-runs only on a text or room change.</summary>
-        private void SetBodiesLine(string line, float availableUnits)
+        private void SetBodiesLine(string line, float availableUnits, float availableWidth)
         {
-            if (line == lastBodiesLine && availableUnits == lastAvailableUnits)
+            if (line == lastBodiesLine && availableUnits == lastAvailableUnits && availableWidth == lastAvailableWidth)
                 return;
             lastBodiesLine = line;
             lastAvailableUnits = availableUnits;
+            lastAvailableWidth = availableWidth;
 
             bodiesText.text = line ?? "";
             if (baseFontSize <= 0)
                 return;
             bodiesText.fontSize = baseFontSize;
-            int fitted = FixCardLayout.FontSize(bodiesText.preferredHeight,
-                availableUnits, baseFontSize, FixCardLayout.MinFontSize);
+            int fitted = Mathf.Min(
+                FixCardLayout.FontSize(bodiesText.preferredHeight,
+                    availableUnits, baseFontSize, FixCardLayout.MinFontSize),
+                FixCardLayout.FontSize(bodiesText.preferredWidth,
+                    availableWidth, baseFontSize, FixCardLayout.MinFontSize));
             if (fitted != bodiesText.fontSize)
                 bodiesText.fontSize = fitted;
         }
