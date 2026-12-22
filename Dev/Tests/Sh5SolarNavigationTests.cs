@@ -344,7 +344,8 @@ namespace UBOAT.Mods.RadioNavigation.Tests
                 Assert.True(SextantSaveCodec.TryDecode(saved, out restored, out error), error);
                 foreach (var field in typeof(SextantObservation).GetFields())
                     Assert.Equal(field.GetValue(sight), field.GetValue(restored.Observation1));
-                string card = FixCardComposer.Compose(restored.Observation1, null, null, null, 40);
+                string card = FixCardComposer.Compose(restored.Observation1, null, null, null, 40, false,
+                    FixCardWords.For("Russian"));
                 Assert.Contains("F VIII LL Hs", card);
                 Assert.Contains("F VIII", card);
                 Assert.Contains("Глаз 5.5", card);

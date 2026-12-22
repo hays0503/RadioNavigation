@@ -133,7 +133,11 @@ namespace UBOAT.Mods.RadioNavigation
                 pain = true;
                 if (painStarIdReset != null)
                     painStarIdReset();
-                if (painText.IsNotNull()) painText.enabled = true;
+                if (painText.IsNotNull())
+                {
+                    painText.text = SextantReadout.PainMessage(GameLanguageResolver.GetCurrentLanguage());
+                    painText.enabled = true;
+                }
                 // White flash: the lookout's dark adaptation is gone (P4).
                 StarsMesh.NotifyWhiteFlash();
             }

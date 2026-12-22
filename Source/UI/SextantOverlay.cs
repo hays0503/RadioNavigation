@@ -197,7 +197,7 @@ namespace UBOAT.Mods.RadioNavigation
             if (result.FixColumn != null)
             {
                 result.FixColumn.sizeDelta = new Vector2(
-                    SextantOverlayLayout.FixColumnWidthUnits, placement.maxHeightUnits);
+                    placement.widthUnits, placement.maxHeightUnits);
                 result.FixColumn.pivot = new Vector2(placement.pivotX, placement.pivotY);
                 result.FixColumn.anchoredPosition = new Vector2(
                     placement.anchorX, placement.anchorY);

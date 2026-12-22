@@ -422,6 +422,7 @@
     <Compile Include="..\..\Source\Logic\PositionFeed.cs" Link="Source\Logic\PositionFeed.cs" />
     <Compile Include="..\..\Source\Logic\EntityTypeRowValues.cs" Link="Source\Logic\EntityTypeRowValues.cs" />
     <Compile Include="..\..\Source\UI\FixCardComposer.cs" Link="Source\UI\FixCardComposer.cs" />
+    <Compile Include="..\..\Source\UI\FixCardWords.cs" Link="Source\UI\FixCardWords.cs" />
     <Compile Include="..\..\Source\UI\SightBookText.cs" Link="Source\UI\SightBookText.cs" />
     <Compile Include="..\..\Source\UI\SightBookFixText.cs" Link="Source\UI\SightBookFixText.cs" />
     <Compile Include="..\..\Source\Logic\SightBookFileWriter.cs" Link="Source\Logic\SightBookFileWriter.cs" />

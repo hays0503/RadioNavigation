@@ -20,10 +20,6 @@ namespace UBOAT.Mods.RadioNavigation
         private const float SunColumnWidthUnits = SextantOverlayLayout.SunColumnWidthUnits;
         private const float ReadingColumnWidthUnits = SextantOverlayLayout.ColumnWidthUnits;
 
-        private const string PainMessage =
-            "\u041D\u0415 \u041C\u041E\u0413\u0423, \u0413\u041B\u0410\u0417\u0410\u041C \u0411\u041E\u041B\u042C\u041D\u041E \u2014 " +
-            "\u0423\u0421\u0422\u0410\u041D\u041E\u0412\u0418\u0422\u0415 \u0424\u0418\u041B\u042C\u0422\u0420";
-
         // F236: the FIXLAYOUT line used to print on every column rebuild. Keep
         // the last payload and log only on change — the placement cannot differ
         // between two identical rebuilds, so a repeat is pure log noise (the
@@ -66,7 +62,7 @@ namespace UBOAT.Mods.RadioNavigation
             result.NameText = MakeLabel(canvasRoot, "NameText", 16, TextAnchor.MiddleRight, new Color(0.75f, 0.9f, 1f));
             SetChild(column, result.NameText, 116f);
             result.PainText = MakeLabel(canvasRoot, "PainText", 14, TextAnchor.MiddleCenter, new Color(1f, 0.45f, 0.35f));
-            result.PainText.text = PainMessage;
+            // The wording is set on pain onset, in the language of that moment.
             result.PainText.enabled = false;
             // Pain warning is long; a wide centered line above the hint
             // fits it fully (the narrow left column used to clip the left
@@ -120,7 +116,7 @@ namespace UBOAT.Mods.RadioNavigation
             // Height = the space the placement actually leaves on screen
             // (stacked: top-anchored below the reading column; 2026-09-22 the
             // fixed 560 ran the three-observation card off the bottom edge).
-            fixColumn.sizeDelta = new Vector2(SextantOverlayLayout.FixColumnWidthUnits,
+            fixColumn.sizeDelta = new Vector2(placement.widthUnits,
                 placement.maxHeightUnits);
             fixColumn.pivot = new Vector2(placement.pivotX, placement.pivotY);
             fixColumn.anchoredPosition = new Vector2(placement.anchorX, placement.anchorY);

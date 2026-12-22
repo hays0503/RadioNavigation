@@ -32,8 +32,6 @@ namespace UBOAT.Mods.RadioNavigation
         /// acceptance scenario. Raising it needs a live test at ×5…×10.</summary>
         public const float MaxIdentificationTimeScale = 4f;
 
-        private const string TimeCompressionHint = "\u0423\u0441\u043a\u043e\u0440\u0435\u043d\u0438\u0435 >\u00d74";
-
         private readonly HoldTracker tracker = new HoldTracker();
         // Sticky selection (author decision 2026-11-04): a confirmed body
         // stays selected after it leaves the cone, so the sight can be
@@ -42,6 +40,8 @@ namespace UBOAT.Mods.RadioNavigation
         private bool selectedInCone;
         private float selectionLostSeconds;
         private float tickTimer;
+        // Game language, re-read on every tick: the name line follows a switch.
+        private string language;
         private CelestialBody lastFoundBody;
         private float identifiedAltDeg = float.NaN;
         private SightBlock lastBlock;
@@ -101,14 +101,15 @@ namespace UBOAT.Mods.RadioNavigation
         }
 
         /// <summary>The identification line text: the plain name in the cone,
-        /// with the "вне прицела" suffix while the sticky selection is outside
-        /// it ("" while nothing is selected).</summary>
-        public string IdentifiedName
+        /// with the out-of-cone suffix while the sticky selection is outside
+        /// it ("" while nothing is selected). Player-facing and localized: never
+        /// an identity (that is IdentifiedBody).</summary>
+        private string IdentifiedName
         {
             get
             {
                 return selection.HasSelection
-                    ? BodySelection.DisplayName(selection.Selected.DisplayName, selectedInCone)
+                    ? BodySelection.DisplayName(selection.Selected.NameFor(language), selectedInCone, language)
                     : "";
             }
         }
@@ -174,14 +175,17 @@ namespace UBOAT.Mods.RadioNavigation
             tickTimer -= dt;
             bool tick = tickTimer <= 0f;
             if (tick)
+            {
                 tickTimer = TickIntervalSeconds;
+                language = GameLanguageResolver.GetCurrentLanguage();
+            }
 
             // Time compression guard (P7): above ×4 identification freezes
             // (a deliberate cap, not a cone constraint — see the constant).
             // The sticky selection survives it (the drum reading stays valid).
             if (Time.timeScale > MaxIdentificationTimeScale)
             {
-                ClearForBlock(TimeCompressionHint, nameText, false);
+                ClearForBlock(SextantReadout.TimeCompressionHint(language), nameText, false);
                 return;
             }
 
@@ -205,7 +209,7 @@ namespace UBOAT.Mods.RadioNavigation
                 // one outside it, the hold hint while a hold builds.
                 string text;
                 if (tracker.Confirmed)
-                    text = selection.Selected.DisplayName;
+                    text = selection.Selected.NameFor(language);
                 else if (IdentifiedName.Length > 0)
                     text = IdentifiedName;
                 else
@@ -445,8 +449,8 @@ namespace UBOAT.Mods.RadioNavigation
         {
             if (lastFoundBody.IsNone || tracker.Key.Length == 0 || lastBlock != SightBlock.None)
                 return "";
-            return string.Format(CultureInfo.InvariantCulture, "{0} {1:F1}/2.5\u0441",
-                lastFoundBody.DisplayName, tracker.Progress * HoldTracker.HoldSeconds);
+            return SextantReadout.PendingHint(lastFoundBody.NameFor(language),
+                tracker.Progress * HoldTracker.HoldSeconds, language);
         }
 
         /// <summary>

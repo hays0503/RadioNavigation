@@ -267,8 +267,8 @@ namespace UBOAT.Mods.RadioNavigation
         /// every frame (three cheap compares; the settings field read and the
         /// two Screen getters allocate nothing), so the sextant follows the
         /// HUD with no visible lag; the expensive re-layout only runs on an
-        /// actual change, and the card is re-bound/invalidated by BindCard
-        /// itself (it compares its inputs).
+        /// actual change, and the card is always re-measured: its width may
+        /// change while the height BindCard compares does not.
         /// </summary>
         private void PollUiScale()
         {
@@ -290,6 +290,7 @@ namespace UBOAT.Mods.RadioNavigation
             SextantOverlay.ApplyScale(overlayResult, scale);
             worksheet.BindCard(overlayResult.FixCardText,
                 overlayResult.FixCardAvailableUnits, overlayResult.FixCardBaseFontSize);
+            worksheet.InvalidateCard();
             // The bodies block refits its font to the new room immediately
             // (the uncapped star list may run into the game's bottom UI).
             bodiesReadout.Invalidate();

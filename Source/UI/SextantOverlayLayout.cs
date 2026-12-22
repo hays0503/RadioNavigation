@@ -46,8 +46,16 @@ namespace UBOAT.Mods.RadioNavigation
         internal const float SideColumnsUnits =
             2f * (ColumnGapUnits + (ColumnWidthUnits > SunColumnWidthUnits
                 ? ColumnWidthUnits : SunColumnWidthUnits));
-        /// <summary>Worksheet card width (longest line ~321 units).</summary>
+        /// <summary>Widest worksheet card (longest line ~321 units); the top-left
+        /// card is narrower where the readings need the room.</summary>
         internal const float FixColumnWidthUnits = 342f;
+        /// <summary>Narrowest card: an observation row (223-235 units) stays whole.
+        /// Squarer screens have less room than that beside the readings.</summary>
+        internal const float MinFixColumnWidthUnits = 240f;
+        /// <summary>Room the readings beside the ocular need left of its gap:
+        /// the two-row filter/lens caption or the angle, in the pencil hand
+        /// (widest: the Russian filter row, 116 units, plus a small gap).</summary>
+        internal const float ReadingTextUnits = 120f;
         /// <summary>Y of the glare-pain warning line (above the game's bottom
         /// button row, whose tops end at y=193). Was HintYUnits + 155 while
         /// the bottom hint line existed (removed 2026-11-04: the keys live in
@@ -111,6 +119,9 @@ namespace UBOAT.Mods.RadioNavigation
             public float pivotY;
             public float anchorX;
             public float anchorY;
+            /// <summary>Column width in canvas units: the full card, or what the
+            /// readings beside the ocular leave of it (top-left branch).</summary>
+            public float widthUnits;
             /// <summary>Usable column height in canvas units: from the anchored
             /// top edge down to the bottom margin. The card auto-font fits its
             /// text into this (2026-09-22).</summary>
@@ -151,6 +162,9 @@ namespace UBOAT.Mods.RadioNavigation
                 placement.pivotY = 1f;
                 placement.anchorX = SideMarginUnits - unitWidth * 0.5f;
                 placement.anchorY = unitHeight * 0.5f - TopMarginUnits;
+                placement.widthUnits = Mathf.Max(MinFixColumnWidthUnits, Mathf.Min(FixColumnWidthUnits,
+                    unitWidth * 0.5f - ocularSizeUnits * 0.5f - ColumnGapUnits
+                        - SideMarginUnits - ReadingTextUnits));
                 placement.maxHeightUnits = unitHeight - TopMarginUnits
                     - BottomMarginUnits;
             }
@@ -167,6 +181,7 @@ namespace UBOAT.Mods.RadioNavigation
                     -ocularSizeUnits * 0.5f - ColumnGapUnits,
                     SideMarginUnits - unitWidth * 0.5f + FixColumnWidthUnits);
                 placement.anchorY = -110f;
+                placement.widthUnits = FixColumnWidthUnits;
                 placement.maxHeightUnits = placement.anchorY + unitHeight * 0.5f
                     - BottomMarginUnits;
             }

@@ -13,8 +13,10 @@ namespace UBOAT.Mods.RadioNavigation
     public sealed class BodySelection
     {
         /// <summary>Suffix shown while the selected body is outside the cone.</summary>
-        public const string OutOfConeSuffix =
-            " \u00B7 \u0432\u043D\u0435 \u043F\u0440\u0438\u0446\u0435\u043B\u0430";
+        public static string OutOfConeSuffix(string language)
+        {
+            return GameText.Pick(language, " · вне прицела", " · nicht im Visier", " · off aim");
+        }
 
         /// <summary>Seconds a selection survives outside the cone before it is
         /// dropped (author decision 2026-11-04: the drum is set within ~5 s;
@@ -74,13 +76,13 @@ namespace UBOAT.Mods.RadioNavigation
         }
 
         /// <summary>Name text for the identification line: the plain name
-        /// while the body is in the cone, with the "вне прицела" suffix when
+        /// while the body is in the cone, with the out-of-cone suffix when
         /// the selection survives outside it. Empty in, empty out.</summary>
-        public static string DisplayName(string name, bool inCone)
+        public static string DisplayName(string name, bool inCone, string language)
         {
             if (string.IsNullOrEmpty(name))
                 return "";
-            return inCone ? name : name + OutOfConeSuffix;
+            return inCone ? name : name + OutOfConeSuffix(language);
         }
     }
 }

@@ -23,4 +23,9 @@ namespace UBOAT.Mods.RadioNavigation
         internal static DateTime Now = new DateTime(1939, 9, 2, 10, 3, 7, DateTimeKind.Utc);
         public static DateTime GetUtcNow() { return Now; }
     }
+
+    internal static class GameLanguageResolver
+    {
+        internal static string GetCurrentLanguage() { return "Russian"; }
+    }
 }

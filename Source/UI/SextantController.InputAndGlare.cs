@@ -430,7 +430,8 @@ namespace UBOAT.Mods.RadioNavigation
             if (filterText == null)
                 return;
             filterText.text = SextantReadout.FormatFiltersAndLens(leftFilterCount,
-                rightFilterCount, SternspreizLensEffect.Enabled, SternspreizLensEffect.LengthDeg);
+                rightFilterCount, SternspreizLensEffect.Enabled, SternspreizLensEffect.LengthDeg,
+                GameLanguageResolver.GetCurrentLanguage());
         }
 
         // ---- overlay construction (§13.3) lives in SextantOverlay (extracted) ----

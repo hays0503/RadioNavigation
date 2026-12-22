@@ -23,8 +23,6 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.Equal(1f, p.pivotY);
             Assert.Equal(-810.78f, p.anchorX, 1);
             Assert.Equal(389.57f, p.anchorY, 1);
-            // Card size = (FixColumnWidthUnits, maxHeightUnits).
-            Assert.Equal(342f, SextantOverlayLayout.FixColumnWidthUnits);
             Assert.Equal(839.13f, p.maxHeightUnits, 1);
         }
 
@@ -122,6 +120,37 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.Equal(-34f, p.anchorX);
             Assert.True(p.anchorX - SextantOverlayLayout.FixColumnWidthUnits >= -400f + 24f,
                 "card left edge must stay 24 units inside the screen's left edge");
+        }
+
+        [Theory]
+        [InlineData(1f)]
+        [InlineData(1.1f)]
+        public void TopLeft_CardLeavesRoomForTheReadings(float uiScale)
+        {
+            // The filter/lens caption beside the ocular ran into the card's
+            // long rows while the card kept its full width (2026-12-22).
+            float ocular = SextantOcularSize.UnitsForScreen(1920f, 1080f, uiScale,
+                SextantOcularSize.DefaultFraction, SextantOverlayLayout.SideColumnsUnits);
+            var p = SextantOverlayLayout.ComputeFixColumnPlacement(1920f, 1080f, uiScale, ocular);
+            float readingRight = -ocular * 0.5f - SextantOverlayLayout.ColumnGapUnits;
+
+            Assert.False(p.stacked);
+            Assert.True(p.anchorX + p.widthUnits + SextantOverlayLayout.ReadingTextUnits
+                <= readingRight + 0.01f, "the card must end left of the readings");
+            Assert.InRange(p.widthUnits, 240f, SextantOverlayLayout.FixColumnWidthUnits);
+        }
+
+        [Fact]
+        public void CardWidth_FullWhereThereIsRoom_NeverBreaksTheRows()
+        {
+            // Stacked below the readings, and top-left on a wide unit space.
+            Assert.Equal(342f, SextantOverlayLayout.ComputeFixColumnPlacement(
+                1920f, 1080f, 1.2f).widthUnits);
+            Assert.Equal(342f, SextantOverlayLayout.ComputeFixColumnPlacement(
+                2560f, 1080f, 1f).widthUnits);
+            // 4:3 leaves about 120 units beside the readings.
+            Assert.Equal(240f, SextantOverlayLayout.ComputeFixColumnPlacement(
+                1440f, 1080f, 0.85f, 1106f).widthUnits);
         }
 
         [Fact]

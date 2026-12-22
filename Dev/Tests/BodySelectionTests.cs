@@ -65,23 +65,27 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         [Fact]
         public void DisplayName_PlainInCone_SuffixedOutside()
         {
-            Assert.Equal("Capella", BodySelection.DisplayName("Capella", true));
-            Assert.Equal("Capella" + BodySelection.OutOfConeSuffix,
-                BodySelection.DisplayName("Capella", false));
+            Assert.Equal("Capella", BodySelection.DisplayName("Capella", true, "Russian"));
+            Assert.Equal("Capella" + BodySelection.OutOfConeSuffix("Russian"),
+                BodySelection.DisplayName("Capella", false, "Russian"));
         }
 
         [Fact]
         public void DisplayName_EmptyStaysEmpty()
         {
-            Assert.Equal("", BodySelection.DisplayName("", false));
-            Assert.Equal("", BodySelection.DisplayName(null, true));
+            Assert.Equal("", BodySelection.DisplayName("", false, "Russian"));
+            Assert.Equal("", BodySelection.DisplayName(null, true, "Russian"));
         }
 
         [Fact]
         public void OutOfConeSuffix_IsTheExpectedPhrase()
         {
             Assert.Equal(" \u00B7 \u0432\u043D\u0435 \u043F\u0440\u0438\u0446\u0435\u043B\u0430",
-                BodySelection.OutOfConeSuffix);
+                BodySelection.OutOfConeSuffix("Russian"));
+            Assert.Equal("Sonne · nicht im Visier", BodySelection.DisplayName(
+                CelestialBody.Sun().NameFor("German"), false, "German"));
+            Assert.Equal("Sun · off aim", BodySelection.DisplayName(
+                CelestialBody.Sun().NameFor("English"), false, "English"));
         }
 
         [Fact]

@@ -2379,8 +2379,8 @@ namespace RadioNavigation.SourceCheck
                     .Any(m => m.Identifier.Text == "Compose"
                         && m.Modifiers.Any(x => x.IsKind(SyntaxKind.PublicKeyword))
                         && m.Modifiers.Any(x => x.IsKind(SyntaxKind.StaticKeyword))
-                        && m.ParameterList.Parameters.Count == 5);
-                if (!composes) problems.Add("FixCardComposer.Compose(obs1, obs2, section, status, calMinutes) public static entry point not found");
+                        && m.ParameterList.Parameters.Count == 7);
+                if (!composes) problems.Add("FixCardComposer.Compose(obs1, obs2, section, status, calMinutes, compact, text) public static entry point not found");
             }
 
             if (build == null)

@@ -6,10 +6,10 @@ namespace UBOAT.Mods.RadioNavigation
     /// <summary>
     /// Reading-column text behind SextantController (P5.4 slice 4d, SRP):
     /// arc readout with an emit-only-on-change latch, shade-filter label
-    /// assembly. Optical transmission belongs to SextantShadeFilter;
+    /// assembly and the other captions around the ocular, in the game's
+    /// language. Optical transmission belongs to SextantShadeFilter;
     /// the decisions live here and run offline in SextantReadoutTests.
-    /// Pure C#. Cyrillic is u-escaped like the rest of the mod (game
-    /// compiler encoding safety).
+    /// Pure C#.
     /// </summary>
     public sealed class SextantReadout
     {
@@ -33,37 +33,59 @@ namespace UBOAT.Mods.RadioNavigation
             return true;
         }
 
-        public static string FormatFilters(int leftCount, int rightCount)
+        public static string FormatFilters(int leftCount, int rightCount, string language)
         {
             if (leftCount <= 0 && rightCount <= 0)
                 return "";
-            StringBuilder sb = new StringBuilder("\u0424\u0418\u041B\u042C\u0422\u0420 ");
+            StringBuilder sb = new StringBuilder(GameText.Pick(language, "ФИЛЬТР ", "FILTER ", "SHADE "));
             if (leftCount > 0)
-                sb.Append("\u041B").Append(leftCount).Append(" ");
+                sb.Append(GameText.Pick(language, "Л", "L", "L")).Append(leftCount).Append(" ");
             if (rightCount > 0)
-                sb.Append("\u041F").Append(rightCount);
+                sb.Append(GameText.Pick(language, "П", "R", "R")).Append(rightCount);
             return sb.ToString().TrimEnd();
         }
 
         /// <summary>Lens state: empty while the glass is swung out.</summary>
-        public static string FormatLens(bool lensOn, float lengthDeg)
+        public static string FormatLens(bool lensOn, float lengthDeg, string language)
         {
             if (!lensOn)
                 return "";
-            return "\u041B\u0438\u043D\u0437\u0430 " + lengthDeg.ToString("0.00",
+            return GameText.Pick(language, "Линза ", "Linse ", "Lens ") + lengthDeg.ToString("0.00",
                 System.Globalization.CultureInfo.InvariantCulture) + "\u00B0";
         }
 
-        /// <summary>Filters plus the lens on one readout line.</summary>
+        /// <summary>Filters plus the lens, one above the other: on one line the
+        /// caption ran into the sight card.</summary>
         public static string FormatFiltersAndLens(int leftCount, int rightCount,
-            bool lensOn, float lengthDeg)
+            bool lensOn, float lengthDeg, string language)
         {
-            string filters = FormatFilters(leftCount, rightCount);
-            string lens = FormatLens(lensOn, lengthDeg);
+            string filters = FormatFilters(leftCount, rightCount, language);
+            string lens = FormatLens(lensOn, lengthDeg, language);
             if (filters.Length == 0)
                 return lens;
-            return lens.Length == 0 ? filters : filters + " \u00B7 " + lens;
+            return lens.Length == 0 ? filters : filters + "\n" + lens;
         }
 
+        /// <summary>Warning under the ocular while the glare hurts the eyes.</summary>
+        public static string PainMessage(string language)
+        {
+            return GameText.Pick(language,
+                "НЕ МОГУ, ГЛАЗАМ БОЛЬНО — УСТАНОВИТЕ ФИЛЬТР",
+                "ZU HELL, DIE AUGEN SCHMERZEN — FILTER EINSETZEN",
+                "TOO BRIGHT, MY EYES HURT — SET A SHADE");
+        }
+
+        /// <summary>Name-line hint while time compression freezes identification.</summary>
+        public static string TimeCompressionHint(string language)
+        {
+            return GameText.Pick(language, "Ускорение >×4", "Zeitraffer >×4", "Time ×4+ — no sights");
+        }
+
+        /// <summary>Name-line hint while the hold builds: "Name 1.2/2.5s".</summary>
+        public static string PendingHint(string bodyName, float heldSeconds, string language)
+        {
+            return string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "{0} {1:F1}/2.5{2}", bodyName, heldSeconds, GameText.Pick(language, "с", "s", "s"));
+        }
     }
 }

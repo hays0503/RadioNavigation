@@ -71,7 +71,7 @@ namespace UBOAT.Mods.RadioNavigation
             "SHA — Sternwinkel des Gestirns\n" +
             "GHA — Greenwicher Stundenwinkel des Gestirns\n" +
             "λg — Länge des gegissten Ortes\n" +
-            "LHA — Ortsstundenwinkel mit Quadrant, W/O = West/Ost\n" +
+            "LHA — Ortsstundenwinkel; Qu. — Quadrant, W/O = West/Ost\n" +
             "δ — Abweichung (Deklination)\n" +
             "hb — beobachtete Höhe, h1 — berechnete Höhe\n" +
             "Az — Azimut, a — Höhenunterschied (hb−h1), NM\n" +
@@ -83,7 +83,7 @@ namespace UBOAT.Mods.RadioNavigation
             "\n" +
             "ANNAHMEN DES MODELLS\n" +
             "Sonne: Unterrand auf der Kimm; Augenhöhe 0–14 m, h 3–90°.\n" +
-            "Hs → Indexberichtigung → h → F VIII → Ho (Mittelpunkt). Halbmesser, Kimmtiefe und Refraktion stecken schon in F VIII: nicht noch einmal anbringen.\n" +
+            "Hs → Indexberichtigung (IB) → h → F VIII → Ho (Mittelpunkt). Halbmesser, Kimmtiefe und Refraktion stecken schon in F VIII: nicht noch einmal anbringen.\n" +
             "Mondephemeride: ±0,1°, Parallaxe berücksichtigt.\n" +
             "GHA/δ von Sonne und Mond: GMT ohne Δt/SUNDRIFT wie im Jahrbuch; alte Sonneneinträge behalten das frühere Modell.\n" +
             "Sterne/Planeten/Mond: keine Refraktion; die Kimmtiefe zieht der Mod nach der Augenhöhe selbst ab („dip“ auf der Karte). Eine alte Sonnenreihe mit O neu beginnen.\n" +
