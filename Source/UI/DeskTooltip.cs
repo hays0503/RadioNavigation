@@ -24,7 +24,9 @@ namespace UBOAT.Mods.RadioNavigation
             this.canvasName = canvasName;
         }
 
-        internal void Show(Transform parent, string text, Color color, bool centered)
+        /// <param name="clearTop">Top edge in pixels of the buttons under the pointer; the text
+        /// goes above them so it never hides a neighbouring button. 0 when there are none.</param>
+        internal void Show(Transform parent, string text, Color color, bool centered, float clearTop = 0f)
         {
             EnsureBuilt(parent);
             float scale = OverlayStyle.Scale();
@@ -44,7 +46,7 @@ namespace UBOAT.Mods.RadioNavigation
             box.sizeDelta = new Vector2(width, height);
             box.position = centered
                 ? new Vector3((Screen.width - width) * 0.5f, 60f * scale, 0f)
-                : BesidePointer(Input.mousePosition, width, height, scale);
+                : BesidePointer(Input.mousePosition, clearTop, width, height, scale);
             if (!canvas.enabled)
                 canvas.enabled = true;
         }
@@ -55,9 +57,12 @@ namespace UBOAT.Mods.RadioNavigation
                 canvas.enabled = false;
         }
 
-        private static Vector3 BesidePointer(Vector3 pointer, float width, float height, float scale)
+        private static Vector3 BesidePointer(Vector3 pointer, float clearTop, float width, float height, float scale)
         {
             float x = Mathf.Clamp(pointer.x + 16f * scale, 8f, Screen.width - width - 8f);
+            float above = clearTop + 6f * scale;
+            if (clearTop > 0f && above + height <= Screen.height - 8f)
+                return new Vector3(x, above, 0f);
             float y = pointer.y - height - 14f * scale;
             if (y < 8f)
                 y = Mathf.Min(Screen.height - height - 8f, pointer.y + 18f * scale);

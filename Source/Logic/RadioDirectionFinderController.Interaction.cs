@@ -657,7 +657,7 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
             }
 
-            tooltip.Show(transform, text, textColor, centered);
+            tooltip.Show(transform, text, textColor, centered, notepadActionBar.TopUnderPointer(Input.mousePosition));
         }
 
         private bool TryResolveTooltipContent(out string text, out Color textColor, out bool centered)

@@ -157,6 +157,14 @@ namespace UBOAT.Mods.RadioNavigation
             return false;
         }
 
+        /// <summary>Top edge of the bar in pixels while the pointer is on its buttons, otherwise 0.</summary>
+        internal float TopUnderPointer(Vector2 screenPt)
+        {
+            return IsPointerOverButtons(screenPt)
+                ? panelRect.position.y + panelRect.sizeDelta.y * 0.5f * rootCanvas.scaleFactor
+                : 0f;
+        }
+
         private void ReadAvailableActions(DeskNotepadRig notepad)
         {
             bool draft = notepad.EditsManualDraft;
