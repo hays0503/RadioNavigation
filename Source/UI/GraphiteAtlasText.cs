@@ -7,8 +7,8 @@ using Object = UnityEngine.Object;
 namespace UBOAT.Mods.RadioNavigation
 {
     /// <summary>
-    /// Fraktur 1939 glyph atlas (Books/morse-notepad/compiled/font_atlas.png, 16x8 cells of 32x48)
-    /// blitted as soft graphite onto a raw Color32 canvas. Shared by the radio notepad and the
+    /// The operator's handwriting (Books/morse-notepad/compiled/font_atlas.png, 16x8 cells of 32x48,
+    /// the same hand as on the Enigma cipher form) blitted as soft graphite onto a raw Color32 canvas. Shared by the radio notepad and the
     /// observation logbook. Degree and minute signs are not in the atlas and are drawn as pencil
     /// marks so angles can be written as on paper.
     /// </summary>

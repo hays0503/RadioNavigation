@@ -11,6 +11,9 @@ namespace UBOAT.Mods.RadioNavigation
     /// </summary>
     internal sealed class RadioDFHelpPanel
     {
+        private const float PanelWidth = 1140f;
+        private const float PanelMarginY = 22f;
+
         private const string HintRu = "[H] Справка T3PLLa38";
         private const string HintDe = "[H] Hilfe T3PLLa38";
         private const string HintEn = "[H] T3PLLa38 Help";
@@ -150,7 +153,12 @@ namespace UBOAT.Mods.RadioNavigation
             if (panelGo == null)
                 return;
             if (open && panelText != null)
+            {
                 panelText.text = GetHelpText(language);
+                // The translations differ in length: the panel is as tall as its text.
+                RectTransform rt = panelGo.GetComponent<RectTransform>();
+                rt.sizeDelta = new Vector2(PanelWidth, panelText.preferredHeight + PanelMarginY * 2f);
+            }
             panelGo.SetActive(open);
         }
 
@@ -202,15 +210,13 @@ namespace UBOAT.Mods.RadioNavigation
             rt.anchorMax = new Vector2(0f, 1f);
             rt.pivot = new Vector2(0f, 1f);
             rt.anchoredPosition = new Vector2(16f, -16f);
-            rt.sizeDelta = new Vector2(196f, 28f);
+            rt.sizeDelta = new Vector2(262f, 38f);
 
-            Image bg = hintGo.AddComponent<Image>();
-            bg.color = new Color(0.06f, 0.07f, 0.08f, 0.72f);
-            bg.raycastTarget = false;
+            OverlayStyle.AddPanel(hintGo);
 
             hintText = UIElementFactory.CreateLabel(hintGo.transform, "HintText", HintEn);
-            hintText.fontSize = 14;
-            hintText.color = new Color(0.92f, 0.88f, 0.72f, 0.92f);
+            hintText.fontSize = OverlayStyle.ReferenceTextSize;
+            hintText.color = OverlayStyle.Ink;
             hintText.alignment = TextAnchor.MiddleCenter;
             hintText.raycastTarget = false;
             RectTransform lrt = hintText.GetComponent<RectTransform>();
@@ -230,15 +236,13 @@ namespace UBOAT.Mods.RadioNavigation
             rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.pivot = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = Vector2.zero;
-            rt.sizeDelta = new Vector2(960f, 520f);
+            rt.sizeDelta = new Vector2(PanelWidth, 640f);
 
-            Image bg = panelGo.AddComponent<Image>();
-            bg.color = new Color(0.05f, 0.06f, 0.07f, 0.93f);
-            bg.raycastTarget = false;
+            OverlayStyle.AddPanel(panelGo);
 
             panelText = UIElementFactory.CreateLabel(panelGo.transform, "HelpText", HelpEn);
-            panelText.fontSize = 16;
-            panelText.color = new Color(0.94f, 0.93f, 0.86f, 1f);
+            panelText.fontSize = OverlayStyle.ReferenceTextSize;
+            panelText.color = OverlayStyle.Ink;
             panelText.alignment = TextAnchor.UpperLeft;
             panelText.horizontalOverflow = HorizontalWrapMode.Wrap;
             panelText.verticalOverflow = VerticalWrapMode.Overflow;
@@ -246,8 +250,8 @@ namespace UBOAT.Mods.RadioNavigation
             RectTransform trt = panelText.GetComponent<RectTransform>();
             trt.anchorMin = Vector2.zero;
             trt.anchorMax = Vector2.one;
-            trt.offsetMin = new Vector2(28f, 22f);
-            trt.offsetMax = new Vector2(-28f, -22f);
+            trt.offsetMin = new Vector2(28f, PanelMarginY);
+            trt.offsetMax = new Vector2(-28f, -PanelMarginY);
             panelGo.SetActive(false);
         }
     }

@@ -153,9 +153,7 @@ namespace UBOAT.Mods.RadioNavigation
         private T3ControlKind hoveredKind;
         private T3ControlKind activeDragKind;
         private float lastMouseX;
-        private Canvas tooltipCanvas;
-        private RectTransform tooltipBox;
-        private UnityEngine.UI.Text tooltipLabel;
+        private readonly DeskTooltip tooltip = new DeskTooltip("T3TooltipCanvas");
         private GameUI.Mode previousUiMode;
         private readonly RaycastHit[] rayHits = new RaycastHit[24];
         private RadioDFCrewVisibility<PlayableCharacter, Renderer> crewVisibility;

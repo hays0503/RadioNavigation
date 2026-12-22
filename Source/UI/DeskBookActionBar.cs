@@ -10,11 +10,11 @@ namespace UBOAT.Mods.RadioNavigation
     /// </summary>
     internal sealed class DeskBookActionBar
     {
-        private static readonly Color BgNormal = new Color(0.08f, 0.10f, 0.12f, 0.90f);
+        private static readonly Color BgNormal = OverlayStyle.Panel;
         private static readonly Color BgHover = new Color(0.24f, 0.20f, 0.12f, 0.96f);
-        private static readonly Color BorderNormal = new Color(0.76f, 0.65f, 0.42f, 0.80f);
+        private static readonly Color BorderNormal = OverlayStyle.Border;
         private static readonly Color BorderHover = new Color(0.96f, 0.84f, 0.54f, 1.00f);
-        private static readonly Color TextNormal = new Color(0.95f, 0.90f, 0.78f, 1f);
+        private static readonly Color TextNormal = OverlayStyle.Ink;
 
         private Canvas rootCanvas;
         private RectTransform barRect;
@@ -50,7 +50,7 @@ namespace UBOAT.Mods.RadioNavigation
             barRect.pivot = new Vector2(0.5f, 0.5f);
             barRect.sizeDelta = new Vector2(260f, 34f);
 
-            Font font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            Font font = OverlayStyle.Font();
             BuildButton(barGo.transform, "PrimaryBtn", font, out primaryRect, out primaryBg, out primaryOutline, out primaryLabel);
             BuildButton(barGo.transform, "SecondaryBtn", font, out secondaryRect, out secondaryBg, out secondaryOutline, out secondaryLabel);
         }
@@ -92,6 +92,9 @@ namespace UBOAT.Mods.RadioNavigation
 
         private void ApplyLabelsAndLayout(string langCode, bool onDesk, Vector2 anchorScreenPos)
         {
+            // Sizes are overlay units; the canvas turns them into pixels.
+            float scale = OverlayStyle.Scale();
+            rootCanvas.scaleFactor = scale;
             string primaryText;
             string secondaryText;
             BookActionBarLabels.Resolve(langCode, onDesk, out primaryText, out secondaryText);
@@ -122,11 +125,11 @@ namespace UBOAT.Mods.RadioNavigation
             float barX;
             float barY;
             if (!BookActionBarLabels.TryComputeBarScreenPosition(
-                    anchorScreenPos.x,
-                    anchorScreenPos.y,
+                    anchorScreenPos.x / scale,
+                    anchorScreenPos.y / scale,
                     barRect.sizeDelta.x,
-                    Screen.width,
-                    Screen.height,
+                    Screen.width / scale,
+                    Screen.height / scale,
                     onDesk,
                     out barX,
                     out barY))
@@ -134,7 +137,7 @@ namespace UBOAT.Mods.RadioNavigation
                 Hide();
                 return;
             }
-            barRect.position = new Vector3(barX, barY, 0f);
+            barRect.position = new Vector3(barX * scale, barY * scale, 0f);
 
             if (!rootCanvas.enabled)
                 rootCanvas.enabled = true;
@@ -146,8 +149,8 @@ namespace UBOAT.Mods.RadioNavigation
             if (!barRect.IsNotNull())
                 return false;
             Vector3 center = barRect.position;
-            float halfW = barRect.sizeDelta.x * 0.5f + padPx;
-            float halfH = barRect.sizeDelta.y * 0.5f + padPx;
+            float halfW = barRect.sizeDelta.x * 0.5f * rootCanvas.scaleFactor + padPx;
+            float halfH = barRect.sizeDelta.y * 0.5f * rootCanvas.scaleFactor + padPx;
             return screenPt.x >= center.x - halfW && screenPt.x <= center.x + halfW
                 && screenPt.y >= center.y - halfH && screenPt.y <= center.y + halfH;
         }
@@ -219,7 +222,7 @@ namespace UBOAT.Mods.RadioNavigation
 
             outline = go.AddComponent<Outline>();
             outline.effectColor = BorderNormal;
-            outline.effectDistance = new Vector2(1.2f, -1.2f);
+            outline.effectDistance = new Vector2(1f, -1f);
 
             GameObject textGo = new GameObject("Label");
             textGo.transform.SetParent(go.transform, false);
@@ -231,7 +234,7 @@ namespace UBOAT.Mods.RadioNavigation
 
             label = textGo.AddComponent<Text>();
             label.font = font;
-            label.fontSize = 14;
+            label.fontSize = 13;
             label.fontStyle = FontStyle.Bold;
             label.alignment = TextAnchor.MiddleCenter;
             label.color = TextNormal;

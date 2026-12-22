@@ -657,21 +657,13 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
             }
 
-            EnsureTooltipUi();
-            tooltipLabel.text = text;
-            tooltipLabel.color = textColor;
-            float maxW = Mathf.Max(560f, Screen.width - 40f);
-            float w = Mathf.Clamp(tooltipLabel.preferredWidth + 24f, 120f, maxW);
-            tooltipBox.sizeDelta = new Vector2(w, 28f);
-            tooltipBox.position = ComputeTooltipScreenPos(w, centered);
-            if (!tooltipCanvas.enabled)
-                tooltipCanvas.enabled = true;
+            tooltip.Show(transform, text, textColor, centered);
         }
 
         private bool TryResolveTooltipContent(out string text, out Color textColor, out bool centered)
         {
             text = null;
-            textColor = new Color(1f, 0.94f, 0.78f);
+            textColor = OverlayStyle.Ink;
             centered = false;
             if (!isSeated || rmbLooking || receiverRig == null)
                 return false;
@@ -702,15 +694,6 @@ namespace UBOAT.Mods.RadioNavigation
             return true;
         }
 
-        private static Vector3 ComputeTooltipScreenPos(float width, bool centered)
-        {
-            if (centered)
-                return new Vector3(Mathf.Clamp((Screen.width - width) * 0.5f, 8f, Screen.width - width - 8f), 84f, 0f);
-            float x = Mathf.Clamp(Input.mousePosition.x + 18f, 8f, Screen.width - width - 8f);
-            float y = Mathf.Clamp(Input.mousePosition.y - 36f, 8f, Screen.height - 36f);
-            return new Vector3(x, y, 0f);
-        }
-
         private static string ResolveCurrentLanguage()
         {
             return GameLanguageResolver.GetCurrentLanguage();
@@ -718,43 +701,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         private void HideTooltip()
         {
-            if (tooltipCanvas.OrNull()?.enabled == true)
-                tooltipCanvas.enabled = false;
-        }
-
-        private void EnsureTooltipUi()
-        {
-            if (tooltipCanvas != null)
-                return;
-
-            GameObject canvasGo = new GameObject("T3TooltipCanvas", typeof(RectTransform));
-            canvasGo.transform.SetParent(transform, false);
-            tooltipCanvas = canvasGo.AddComponent<Canvas>();
-            tooltipCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            tooltipCanvas.sortingOrder = 500;
-
-            GameObject boxGo = new GameObject("Box", typeof(RectTransform));
-            boxGo.transform.SetParent(canvasGo.transform, false);
-            tooltipBox = boxGo.GetComponent<RectTransform>();
-            tooltipBox.anchorMin = Vector2.zero;
-            tooltipBox.anchorMax = Vector2.zero;
-            tooltipBox.pivot = Vector2.zero;
-            tooltipBox.sizeDelta = new Vector2(220f, 28f);
-
-            UnityEngine.UI.Image bg = boxGo.AddComponent<UnityEngine.UI.Image>();
-            bg.color = new Color(0.06f, 0.07f, 0.08f, 0.86f);
-            bg.raycastTarget = false;
-
-            tooltipLabel = UIElementFactory.CreateLabel(boxGo.transform, "Text", "");
-            tooltipLabel.fontSize = 14;
-            tooltipLabel.color = new Color(1f, 0.94f, 0.78f);
-            tooltipLabel.alignment = TextAnchor.MiddleLeft;
-            tooltipLabel.raycastTarget = false;
-            RectTransform lrt = tooltipLabel.GetComponent<RectTransform>();
-            lrt.anchorMin = Vector2.zero;
-            lrt.anchorMax = Vector2.one;
-            lrt.offsetMin = new Vector2(10f, 2f);
-            lrt.offsetMax = new Vector2(-10f, -2f);
+            tooltip.Hide();
         }
 
         private void EnsureLookAxes()

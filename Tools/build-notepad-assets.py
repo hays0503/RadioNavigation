@@ -4,7 +4,7 @@ Generates authentic 1939 Kriegsmarine U-boat radio room Morse notepad textures
 layered over Books/morse-notepad/src/Sol.png into Books/morse-notepad/compiled/:
   - sheet_ru.jpg, sheet_de.jpg, sheet_en.jpg (1024x1440 pre-baked aged 1939 forms)
   - sheet_back.jpg (1024x1440 reverse parchment for flip/tear animations)
-  - font_atlas.png (512x384 anti-aliased vintage typewriter glyph atlas, 16x8 cells of 32x48)
+  - font_atlas.png (512x384 the operator's pencil handwriting, 16x8 cells of 32x48)
   - binding_cloth.png, backboard_cardboard.png, paper_edge.png, staple_metal.png
   - pencil_wood.png, pencil_cone.png, pencil_ferrule.png
 """
@@ -27,6 +27,9 @@ ATLAS_COLS = 16
 ATLAS_ROWS = 8
 CELL_W = 32
 CELL_H = 48
+HAND_SIZE = 29
+HAND_BASELINE = 35
+HAND_MAX_WIDTH = 23
 ATLAS_CHARSET = (
     " 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
     "\u0410\u0411\u0412\u0413\u0414\u0415\u0401\u0416\u0417\u0418\u0419\u041a\u041b\u041c\u041d\u041e\u041f"
@@ -335,64 +338,25 @@ def draw_fraktur_text(canvas, src_alpha, start_x, top_y, text, cell_h_px, color_
 
 
 def build_font_atlas():
-    atlas_w = ATLAS_COLS * CELL_W
-    atlas_h = ATLAS_ROWS * CELL_H
-    if os.path.isfile(SRC_FRAKTUR):
-        src = Image.open(SRC_FRAKTUR).convert("RGBA")
-        src_alpha = src.split()[3]
-        cw = src.width / float(ATLAS_COLS)
-        ch = src.height / float(ATLAS_ROWS)
-        atlas = Image.new("RGBA", (atlas_w, atlas_h), (255, 255, 255, 0))
-        for idx, ch_sym in enumerate(ATLAS_CHARSET):
-            if idx >= ATLAS_COLS * ATLAS_ROWS or ch_sym == " ":
-                continue
-            col = idx % ATLAS_COLS
-            row = idx // ATLAS_COLS
-            x0 = int(round(col * cw))
-            y0 = int(round(row * ch))
-            x1 = int(round((col + 1) * cw))
-            y1 = int(round((row + 1) * ch))
-            cell_a = src_alpha.crop((x0, y0, x1, y1))
-            bb = cell_a.getbbox()
-            if bb is None:
-                continue
-            # Keep exact vertical baseline while horizontally centering inside 32x48 cell with 1px padding
-            glyph_strip = cell_a.crop((bb[0], 0, bb[2], cell_a.height))
-            scale = min((CELL_W - 2.0) / float(max(1, glyph_strip.width)), CELL_H / float(cell_a.height))
-            nw = max(1, int(round(glyph_strip.width * scale)))
-            nh = max(1, int(round(glyph_strip.height * scale)))
-            scaled_a = glyph_strip.resize((nw, nh), Image.Resampling.LANCZOS)
-            white = Image.new("RGBA", (nw, nh), (255, 255, 255, 255))
-            white.putalpha(scaled_a)
-            dx = col * CELL_W + (CELL_W - nw) // 2
-            dy = row * CELL_H + (CELL_H - nh) // 2
-            atlas.alpha_composite(white, (dx, dy))
-        return atlas
-
-    atlas = Image.new("RGBA", (atlas_w, atlas_h), (255, 255, 255, 0))
-    d = ImageDraw.Draw(atlas)
-    font = load_font("courbd.ttf", 30)
-
-    # Shared typographical baseline so '.', ',', ':', '-', and capitals align naturally
-    ref_bbox = d.textbbox((0, 0), "A", font=font)
-    ref_h = ref_bbox[3] - ref_bbox[1]
-    shared_oy_offset = (CELL_H - ref_h) // 2 - ref_bbox[1] - 1
-
+    """The operator's pencil: Segoe Print with the same pressure as the Enigma cipher form."""
+    atlas = Image.new("RGBA", (ATLAS_COLS * CELL_W, ATLAS_ROWS * CELL_H), (255, 255, 255, 0))
+    font = load_font("segoepr.ttf", HAND_SIZE)
     for idx, ch in enumerate(ATLAS_CHARSET):
-        if idx >= ATLAS_COLS * ATLAS_ROWS:
-            break
-        col = idx % ATLAS_COLS
-        row = idx // ATLAS_COLS
-        cx = col * CELL_W
-        cy = row * CELL_H
         if ch == " ":
             continue
-        bbox = d.textbbox((0, 0), ch, font=font)
-        gw = bbox[2] - bbox[0]
-        ox = cx + (CELL_W - gw) // 2 - bbox[0]
-        oy = cy + shared_oy_offset
-        d.text((ox, oy), ch, font=font, fill=(255, 255, 255, 255))
-
+        tile = Image.new("L", (CELL_W * 2, CELL_H), 0)
+        ImageDraw.Draw(tile).text(
+            (CELL_W // 2, HAND_BASELINE), ch, font=font, anchor="ls", fill=255, stroke_width=1)
+        left, _, right, _ = tile.getbbox()
+        glyph = tile.crop((left, 0, right, CELL_H))
+        # Letters advance by GraphiteAtlasText.CharAdvancePx, so the wide ones are written narrower.
+        if glyph.width > HAND_MAX_WIDTH:
+            glyph = glyph.resize((HAND_MAX_WIDTH, CELL_H), Image.Resampling.LANCZOS)
+        white = Image.new("RGBA", glyph.size, (255, 255, 255, 255))
+        white.putalpha(glyph)
+        col = idx % ATLAS_COLS
+        row = idx // ATLAS_COLS
+        atlas.alpha_composite(white, (col * CELL_W + (CELL_W - glyph.width) // 2, row * CELL_H))
     return atlas
 
 

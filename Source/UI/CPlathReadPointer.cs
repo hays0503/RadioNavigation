@@ -82,7 +82,6 @@ namespace UBOAT.Mods.RadioNavigation
             }
         }
 
-        static Font tooltipFont;
         CPlathPointerLease lease;
         CPlathPointerGeometry geometry;
         GameObject boundModel, canvasObject, tooltipObject;
@@ -140,20 +139,6 @@ namespace UBOAT.Mods.RadioNavigation
         static float EdgePadding()
         { return 3*Mathf.Clamp(SextantController.UiScale(), .5f, 4); }
 
-        // Same proven Cyrillic path as `UIElementFactory`: OS Arial first, then
-        // the engine's built-in fallback. Legacy Text renders Cyrillic and the
-        // prime sign reliably; a null font would render nothing.
-        static Font TooltipFont()
-        {
-            if (tooltipFont != null) return tooltipFont;
-            tooltipFont = Font.CreateDynamicFontFromOSFont("Arial", 16);
-            if (tooltipFont == null)
-                tooltipFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (tooltipFont == null)
-                Debug.LogWarning("[RadioNav][CPlath] tooltip font unavailable");
-            return tooltipFont;
-        }
-
         void ShowAngle(double reading)
         {
             if (HoveredTarget == CPlathPointerGeometry.Micrometer)
@@ -186,20 +171,19 @@ namespace UBOAT.Mods.RadioNavigation
                 scaler = canvasObject.GetComponent<CanvasScaler>();
                 scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
                 var group = canvasObject.AddComponent<CanvasGroup>(); group.blocksRaycasts = false; group.interactable = false;
-                tooltipObject = new GameObject("Angle", typeof(RectTransform), typeof(Image));
+                tooltipObject = new GameObject("Angle", typeof(RectTransform));
                 tooltipObject.transform.SetParent(canvasObject.transform, false);
                 tooltipRect = tooltipObject.GetComponent<RectTransform>();
                 tooltipRect.anchorMin = tooltipRect.anchorMax = Vector2.zero; tooltipRect.pivot = new Vector2(0, 1);
-                var background = tooltipObject.GetComponent<Image>();
-                background.color = new Color(.035f, .05f, .035f, .96f); background.raycastTarget = false;
+                OverlayStyle.AddPanel(tooltipObject);
                 var textObject = new GameObject("Text", typeof(RectTransform), typeof(Text));
                 textObject.transform.SetParent(tooltipRect, false);
                 var rect = textObject.GetComponent<RectTransform>();
                 rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one;
                 rect.offsetMin = new Vector2(10, 5); rect.offsetMax = new Vector2(-10, -5);
                 label = textObject.GetComponent<Text>(); label.raycastTarget = false;
-                label.font = TooltipFont(); label.fontSize = 16;
-                label.color = new Color(.94f, .91f, .8f); label.alignment = TextAnchor.MiddleLeft;
+                label.font = OverlayStyle.Font(); label.fontSize = OverlayStyle.ReferenceTextSize;
+                label.color = OverlayStyle.Ink; label.alignment = TextAnchor.MiddleLeft;
                 label.horizontalOverflow = HorizontalWrapMode.Wrap;
                 label.verticalOverflow = VerticalWrapMode.Truncate;
             }
@@ -210,7 +194,7 @@ namespace UBOAT.Mods.RadioNavigation
             tooltipRect.sizeDelta = size;
             Rect rectPixels = CPlathPointerGeometry.TooltipPixels(pointer, size*scale, new Vector2(Screen.width, Screen.height), 8*scale);
             tooltipRect.sizeDelta = rectPixels.size/scale;
-            label.resizeTextForBestFit = true; label.resizeTextMinSize = 10; label.resizeTextMaxSize = 16;
+            label.resizeTextForBestFit = true; label.resizeTextMinSize = 10; label.resizeTextMaxSize = OverlayStyle.ReferenceTextSize;
             tooltipRect.anchoredPosition = new Vector2(rectPixels.xMin, rectPixels.yMax)/scale;
             tooltipObject.SetActive(true);
         }

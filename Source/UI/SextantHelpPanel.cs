@@ -10,10 +10,13 @@ namespace UBOAT.Mods.RadioNavigation
     /// plus — since 2026-11-04 — the full key list (the
     /// old bottom hint line was overlapped by the game's own bottom UI).
     /// Built once with the overlay and hidden until asked for. Legacy UI.Text
-    /// + OS Arial for Cyrillic glyphs.
+    /// + the shared overlay font.
     /// </summary>
     internal static class SextantHelpPanel
     {
+        private const float PanelWidth = 1200f;
+        private const float MarginY = 24f;
+
         private const string HelpTextRu =
             "\u0411\u041B\u0410\u041D\u041A F-TAFEL \u2014 \u0421\u041F\u0420\u0410\u0412\u041A\u0410\n" +
             "\n" +
@@ -145,7 +148,14 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
             Text text = panel.GetComponentInChildren<Text>(true);
             if (text != null)
-                text.text = GetHelpText(GameLanguageResolver.GetCurrentLanguage());
+                Fill(panel.GetComponent<RectTransform>(), text);
+        }
+
+        /// <summary>The translations differ in length: the panel is as tall as its text.</summary>
+        private static void Fill(RectTransform panel, Text text)
+        {
+            text.text = GetHelpText(GameLanguageResolver.GetCurrentLanguage());
+            panel.sizeDelta = new Vector2(PanelWidth, text.preferredHeight + MarginY * 2f);
         }
 
         /// <summary>Builds the hidden help panel under the overlay canvas.</summary>
@@ -157,7 +167,7 @@ namespace UBOAT.Mods.RadioNavigation
             rect.anchorMin = new Vector2(0.5f, 0.5f);
             rect.anchorMax = new Vector2(0.5f, 0.5f);
             rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = new Vector2(1200f, 720f);
+            rect.sizeDelta = new Vector2(PanelWidth, 720f);
             rect.anchoredPosition = Vector2.zero;
 
             Image background = panel.GetComponent<Image>();
@@ -166,14 +176,14 @@ namespace UBOAT.Mods.RadioNavigation
 
             Text text = SextantColumnsBuilder.MakeLabel(canvasRoot, "HelpText", 16,
                 TextAnchor.UpperLeft, new Color(0.9f, 0.92f, 0.9f));
-            text.text = GetHelpText(GameLanguageResolver.GetCurrentLanguage());
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.rectTransform.SetParent(rect, false);
             RectTransform textRect = text.rectTransform;
             textRect.anchorMin = Vector2.zero;
             textRect.anchorMax = Vector2.one;
-            textRect.offsetMin = new Vector2(30f, 24f);
-            textRect.offsetMax = new Vector2(-30f, -24f);
+            textRect.offsetMin = new Vector2(30f, MarginY);
+            textRect.offsetMax = new Vector2(-30f, -MarginY);
+            Fill(rect, text);
 
             panel.SetActive(false);
             return panel;

@@ -11,16 +11,16 @@ namespace UBOAT.Mods.RadioNavigation
     internal sealed class DeskNotepadActionBar
     {
         private const int ButtonCount = 5;
-        private static readonly Color BgNormal = new Color(0.08f, 0.10f, 0.12f, 0.92f);
+        private static readonly Color BgNormal = OverlayStyle.Panel;
         private static readonly Color BgHover = new Color(0.24f, 0.20f, 0.12f, 0.97f);
         private static readonly Color BgDisabled = new Color(0.06f, 0.07f, 0.08f, 0.62f);
         private static readonly Color BgRecActive = new Color(0.42f, 0.11f, 0.09f, 0.95f);
         private static readonly Color BgRecActiveHover = new Color(0.56f, 0.16f, 0.12f, 0.98f);
         private static readonly Color BgTearHover = new Color(0.44f, 0.12f, 0.10f, 0.97f);
-        private static readonly Color BorderNormal = new Color(0.76f, 0.65f, 0.42f, 0.82f);
+        private static readonly Color BorderNormal = OverlayStyle.Border;
         private static readonly Color BorderHover = new Color(0.96f, 0.84f, 0.54f, 1.00f);
         private static readonly Color BorderDisabled = new Color(0.42f, 0.38f, 0.30f, 0.45f);
-        private static readonly Color TextNormal = new Color(0.95f, 0.90f, 0.78f, 1f);
+        private static readonly Color TextNormal = OverlayStyle.Ink;
         private static readonly Color TextDisabled = new Color(0.55f, 0.52f, 0.46f, 0.75f);
 
         private Canvas rootCanvas;
@@ -53,7 +53,7 @@ namespace UBOAT.Mods.RadioNavigation
             panelRect.pivot = new Vector2(0.5f, 0.5f);
             panelRect.sizeDelta = new Vector2(290f, 66f);
 
-            Font font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            Font font = OverlayStyle.Font();
             string[] names = { "RecBtn", "PrevBtn", "NextBtn", "TearBtn", "HandBtn" };
             for (int i = 0; i < ButtonCount; i++)
             {
@@ -149,8 +149,8 @@ namespace UBOAT.Mods.RadioNavigation
                 if (!r.IsNotNull())
                     continue;
                 Vector3 c = r.position;
-                float halfW = r.rect.width * 0.5f + pad;
-                float halfH = r.rect.height * 0.5f + pad;
+                float halfW = r.rect.width * 0.5f * rootCanvas.scaleFactor + pad;
+                float halfH = r.rect.height * 0.5f * rootCanvas.scaleFactor + pad;
                 if (screenPt.x >= c.x - halfW && screenPt.x <= c.x + halfW && screenPt.y >= c.y - halfH && screenPt.y <= c.y + halfH)
                     return true;
             }
@@ -177,6 +177,9 @@ namespace UBOAT.Mods.RadioNavigation
 
         private void ApplyLabelsAndLayout(DeskNotepadRig notepad, string langCode, Vector2 anchorPos)
         {
+            // Sizes are overlay units; the canvas turns them into pixels.
+            float scale = OverlayStyle.Scale();
+            rootCanvas.scaleFactor = scale;
             string recText, prevText, nextText, tearText, handText;
             NotepadActionBarLabels.ResolveButtons(
                 langCode, notepad.IsRecording, notepad.IsFocusedInHands,
@@ -232,13 +235,13 @@ namespace UBOAT.Mods.RadioNavigation
 
             float barX, barY;
             if (!NotepadActionBarLabels.TryComputeBarScreenPosition(
-                    anchorPos.x, anchorPos.y, totalW, totalH, Screen.width, Screen.height, out barX, out barY))
+                    anchorPos.x / scale, anchorPos.y / scale, totalW, totalH, Screen.width / scale, Screen.height / scale, out barX, out barY))
             {
                 Hide();
                 return;
             }
 
-            panelRect.position = new Vector3(barX, barY, 0f);
+            panelRect.position = new Vector3(barX * scale, barY * scale, 0f);
             if (!rootCanvas.enabled)
                 rootCanvas.enabled = true;
             isVisible = true;
@@ -302,8 +305,8 @@ namespace UBOAT.Mods.RadioNavigation
             if (!panelRect.IsNotNull())
                 return false;
             Vector3 center = panelRect.position;
-            float halfW = panelRect.sizeDelta.x * 0.5f + padPx;
-            float halfH = panelRect.sizeDelta.y * 0.5f + padPx;
+            float halfW = panelRect.sizeDelta.x * 0.5f * rootCanvas.scaleFactor + padPx;
+            float halfH = panelRect.sizeDelta.y * 0.5f * rootCanvas.scaleFactor + padPx;
             return screenPt.x >= center.x - halfW && screenPt.x <= center.x + halfW
                 && screenPt.y >= center.y - halfH && screenPt.y <= center.y + halfH;
         }

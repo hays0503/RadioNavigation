@@ -24,7 +24,6 @@ namespace UBOAT.Mods.RadioNavigation
             "\u041D\u0415 \u041C\u041E\u0413\u0423, \u0413\u041B\u0410\u0417\u0410\u041C \u0411\u041E\u041B\u042C\u041D\u041E \u2014 " +
             "\u0423\u0421\u0422\u0410\u041D\u041E\u0412\u0418\u0422\u0415 \u0424\u0418\u041B\u042C\u0422\u0420";
 
-        private static Font osFont;
         // F236: the FIXLAYOUT line used to print on every column rebuild. Keep
         // the last payload and log only on change — the placement cannot differ
         // between two identical rebuilds, so a repeat is pure log noise (the
@@ -175,16 +174,19 @@ namespace UBOAT.Mods.RadioNavigation
             }
         }
 
+        // The columns, the card and the help are laid out for a 1.15 em line pitch; Segoe UI has 1.33.
+        private const float LineSpacing = 0.865f;
+
         /// <summary>
         /// Shared label factory (also used by the root hint line): legacy
-        /// UI.Text with the OS Arial for reliable Cyrillic glyphs.
+        /// UI.Text with the shared overlay font.
         /// </summary>
         internal static Text MakeLabel(GameObject canvasRoot, string labelName, int fontSize, TextAnchor anchor, Color color)
         {
             GameObject go = new GameObject(labelName, typeof(Text));
             go.transform.SetParent(canvasRoot.transform, false);
             Text t = go.GetComponent<Text>();
-            t.font = GetOsFont();
+            t.font = OverlayStyle.Font();
             t.fontSize = fontSize;
             t.color = color;
             t.alignment = anchor;
@@ -192,23 +194,8 @@ namespace UBOAT.Mods.RadioNavigation
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
             t.supportRichText = false;
+            t.lineSpacing = LineSpacing;
             return t;
-        }
-
-        /// <summary>
-        /// OS Arial for legacy UI.Text: TMP dynamic font assets did not pull
-        /// Cyrillic glyphs from the OS font (in-game 2026-08-26, labels stayed
-        /// boxes), while legacy Text renders them reliably. Static cache.
-        /// </summary>
-        private static Font GetOsFont()
-        {
-            if (osFont == null)
-            {
-                osFont = Font.CreateDynamicFontFromOSFont("Arial", 48);
-                if (osFont == null)
-                    Debug.LogWarning(LogPrefix + " OS Arial unavailable - labels will be blank");
-            }
-            return osFont;
         }
 
         private static void SetChild(RectTransform column, Text label, float y)
