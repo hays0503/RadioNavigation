@@ -86,7 +86,8 @@ namespace UBOAT.Mods.RadioNavigation
         }
 
         /// <summary>
-        /// Draws text with its cell top at <paramref name="topY"/> (y from the canvas top).
+        /// Draws text with its cell top at <paramref name="topY"/> (y from the canvas top)
+        /// on a canvas whose rows run bottom-up, as Texture2D.GetPixels32 returns them.
         /// Characters past <paramref name="maxRightX"/> are clipped; unknown characters leave a gap.
         /// </summary>
         internal void DrawText(Color32[] canvas, int width, int height,

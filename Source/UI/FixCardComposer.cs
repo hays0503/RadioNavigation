@@ -164,7 +164,8 @@ namespace UBOAT.Mods.RadioNavigation
         /// (only ~410 units of usable height) it ran off the bottom edge. The
         /// third sight only has to show which line is off, so it uses this
         /// form — the full chain stays on №1/№2. UT is optional because
-        /// simultaneous star sights share the second sight's time.
+        /// simultaneous star sights share the second sight's time; when it is
+        /// printed, the numbers go to a second row.
         /// </summary>
         public static string ComposeObservationCompact(SextantObservation obs, int index,
             bool includeUt)
@@ -174,7 +175,8 @@ namespace UBOAT.Mods.RadioNavigation
               .Append(' ').Append(obs.BodyName);
             if (includeUt)
                 sb.Append(" UT ").Append(obs.Utc.ToString("HH:mm:ss", CultureInfo.InvariantCulture));
-            sb.Append(" hb ").Append(SextantDmFormat.FormatDm(obs.HoDeg));
+            // With the time in front, one row would run into the sextant's angle reading.
+            sb.Append(includeUt ? "\nhb " : " hb ").Append(SextantDmFormat.FormatDm(obs.HoDeg));
             if (obs.SolarReductionVersion == 1)
                 sb.Append(" F VIII");
             sb.Append(" h1 ").Append(SextantDmFormat.FormatDm(obs.HcDeg));

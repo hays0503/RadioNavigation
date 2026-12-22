@@ -162,7 +162,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         public void CompactObservation_IncludesUtWhenAsked()
         {
             string line = FixCardComposer.ComposeObservationCompact(Obs(30.0), 3, true);
-            Assert.Contains("UT 12:00:00", line);
+            Assert.Contains("UT 12:00:00\nhb ", line);
         }
 
         [Fact]

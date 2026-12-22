@@ -88,28 +88,13 @@ namespace UBOAT.Mods.RadioNavigation
             Color32[] px = tex.GetPixels32();
             for (int r = 0; r < rows.Length; r++)
             {
-                // Texture rows run bottom-up; the form layout is measured top-down.
                 int topY = Mathf.RoundToInt((FirstRowTopY + r * RowStepY) * sy);
                 int x = Mathf.RoundToInt(ValueX * sx);
                 int right = Mathf.RoundToInt(RightLimitX * sx);
-                DrawTopDown(px, w, h, x, topY, rows[r], right);
+                atlas.DrawText(px, w, h, x, topY, rows[r], Graphite, 0.92f, right);
             }
             tex.SetPixels32(px);
             tex.Apply(true, false);
-        }
-
-        private void DrawTopDown(Color32[] px, int w, int h, int x, int topY, string text, int right)
-        {
-            // GraphiteAtlasText writes top-down buffers; flip into a scratch strip and back.
-            int stripH = GraphiteAtlasText.CellH;
-            if (topY < 0 || topY + stripH > h)
-                return;
-            Color32[] strip = new Color32[w * stripH];
-            for (int y = 0; y < stripH; y++)
-                Array.Copy(px, (h - 1 - (topY + y)) * w, strip, y * w, w);
-            atlas.DrawText(strip, w, stripH, x, 0, text, Graphite, 0.92f, right);
-            for (int y = 0; y < stripH; y++)
-                Array.Copy(strip, y * w, px, (h - 1 - (topY + y)) * w, w);
         }
 
         private static SextantSaveSnapshot CaptureLiveSeries()
