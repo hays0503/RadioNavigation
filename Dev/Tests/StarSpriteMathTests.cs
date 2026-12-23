@@ -63,19 +63,25 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         }
 
         [Fact]
-        public void OpticalPsf_HasBrightCoreAndFaintHaloWithoutSquareCorners()
+        public void OpticalPsf_HasBrightCoreAndHaloThatEndsInsideTheQuad()
         {
             int size = StarSpriteMath.SpriteSize;
             float[] field = StarSpriteMath.BuildOpticalPsfField(size);
-            float center = field[(size / 2) * size + size / 2];
-            float corner = field[0];
+            float half = size * 0.5f;
+            float At(float r) => field[(size / 2) * size + (int)(half + r / StarSpriteMath.OpticalQuadScale * half)];
 
-            Assert.InRange(center, 0.99f, 1f);
-            Assert.Equal(0f, corner);
-            Assert.True(field[(size / 2) * size + size / 2 + size / 4] < 0.36f,
+            Assert.InRange(At(0f), 0.99f, 1f);
+            Assert.True(At(0.5f) < 0.36f,
                 "the core/halo PSF should be sharper at the mid-radius than the old Gaussian");
-            Assert.True(field[(size / 2) * size + size - 1] > 0f,
-                "the restrained scatter wing should survive near the quad edge");
+            Assert.InRange(At(1f), 0.03f, 0.04f); // the halo goes on past the star size
+            for (int i = 0; i < size; i++)
+            {
+                // Any light on the border shows the square of the quad.
+                Assert.Equal(0f, field[i]);
+                Assert.Equal(0f, field[(size - 1) * size + i]);
+                Assert.Equal(0f, field[i * size]);
+                Assert.Equal(0f, field[i * size + size - 1]);
+            }
         }
 
         [Fact]
@@ -92,7 +98,8 @@ namespace UBOAT.Mods.RadioNavigation.Tests
                 opticalSum += optical[i];
             }
 
-            double ratio = opticalSum / legacySum;
+            // The optical quad is wider, so each of its samples covers more sky.
+            double ratio = opticalSum * StarSpriteMath.OpticalQuadScale * StarSpriteMath.OpticalQuadScale / legacySum;
             Assert.InRange(ratio, 0.94d, 1.02d);
         }
 

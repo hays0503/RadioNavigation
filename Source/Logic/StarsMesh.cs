@@ -430,7 +430,7 @@ namespace UBOAT.Mods.RadioNavigation
             // world-space guard for frustum culling, covering PIP targets that
             // are denser than the view camera used for the fallback quad.
             Bounds bounds = mesh.bounds;
-            bounds.Expand(worldPerPixel * StarBrightness.MaxSizePx);
+            bounds.Expand(worldPerPixel * StarBrightness.MaxSizePx * StarSpriteMath.OpticalQuadScale);
             mesh.bounds = bounds;
             hasBuiltMesh = true;
 
@@ -467,9 +467,10 @@ namespace UBOAT.Mods.RadioNavigation
             // Convert ENU to world direction (Unity: X=east, Y=up, Z=north)
             Vector3 dir = new Vector3((float)point.East, (float)point.Up, (float)point.North).normalized;
             Vector3 worldPos = origin + dir * radius;
+            float quadPx = point.SizePx * StarSpriteMath.OpticalQuadScale;
             BillboardQuadBuilder.AddQuad(vertices, triangles, colors, uvs, worldPos, dir,
-                point.SizePx * worldPerPixel, new Color(point.R, point.G, point.B, point.Alpha));
-            Vector4 centerAndPixelSize = new Vector4(worldPos.x, worldPos.y, worldPos.z, point.SizePx);
+                quadPx * worldPerPixel, new Color(point.R, point.G, point.B, point.Alpha));
+            Vector4 centerAndPixelSize = new Vector4(worldPos.x, worldPos.y, worldPos.z, quadPx);
             screenSizeData.Add(centerAndPixelSize);
             screenSizeData.Add(centerAndPixelSize);
             screenSizeData.Add(centerAndPixelSize);

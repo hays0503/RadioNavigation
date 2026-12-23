@@ -23,6 +23,11 @@ namespace UBOAT.Mods.RadioNavigation
         /// <summary>Fraction of the peak PSF contributed by the scatter halo.</summary>
         public const float OpticalHaloWeight = 0.40f;
 
+        /// <summary>Width of the quad in star sizes. The halo falls below
+        /// <see cref="Cutoff"/> at 1.37, so it ends inside the quad; at 1.0 it
+        /// still had 3.4% of the peak there and a bright planet showed a square.</summary>
+        public const float OpticalQuadScale = 1.4f;
+
         /// <summary>Below this the sprite is clamped to fully transparent
         /// (the gaussian tail would otherwise shimmer with mip-less bilinear).</summary>
         private const float Cutoff = 0.004f;
@@ -54,7 +59,8 @@ namespace UBOAT.Mods.RadioNavigation
         /// the color/alpha carried by <see cref="StarBrightness"/> remains the
         /// brightness control. The defaults keep integrated sprite alpha within
         /// about 3% of the previous sigma-0.35 Gaussian while moving energy from
-        /// the broad middle into a crisp core and a faint outer wing.
+        /// the broad middle into a crisp core and a faint outer wing. r = 1 is the
+        /// edge of the star size; the field spans ±<see cref="OpticalQuadScale"/>.
         /// </summary>
         public static float[] BuildOpticalPsfField(int size)
         {
@@ -81,13 +87,14 @@ namespace UBOAT.Mods.RadioNavigation
             float coreInv = 1f / (2f * coreSigma * coreSigma);
             float haloInv = 1f / (2f * haloSigma * haloSigma);
             float coreWeight = 1f - haloWeight;
+            float step = OpticalQuadScale / half;
 
             for (int y = 0; y < size; y++)
             {
-                float dy = (y + 0.5f - half) / half;
+                float dy = (y + 0.5f - half) * step;
                 for (int x = 0; x < size; x++)
                 {
-                    float dx = (x + 0.5f - half) / half;
+                    float dx = (x + 0.5f - half) * step;
                     float r2 = dx * dx + dy * dy;
                     float core = (float)Math.Exp(-r2 * coreInv);
                     float halo = (float)Math.Exp(-r2 * haloInv);
