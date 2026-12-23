@@ -2,7 +2,7 @@ namespace UBOAT.Mods.RadioNavigation
 {
     /// <summary>
     /// Live-switchable sky render-queue override, driven by the MCP bridge
-    /// (reflect_set). The five sky renderers push
+    /// (reflect_set). The four sky renderers push
     /// <see cref="QueueOverride"/> into their material every frame through
     /// <see cref="SkyRenderQueuePolicy.TryApply"/>, so a bridge write takes
     /// effect within a frame or two without a game restart.

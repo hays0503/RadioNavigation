@@ -22,7 +22,7 @@ namespace UBOAT.Mods.RadioNavigation
             "\n" +
             "\u041F\u041E\u0421\u041B\u0415\u0414\u041E\u0412\u0410\u0422\u0415\u041B\u042C\u041D\u041E\u0421\u0422\u042C\n" +
             "1. \u041D\u0430\u0432\u0435\u0434\u0438\u0442\u0435 \u0441\u0432\u0435\u0442\u0438\u043B\u043E \u0432 \u0446\u0435\u043D\u0442\u0440 \u043E\u043A\u0443\u043B\u044F\u0440\u0430 \u0438 \u0434\u0435\u0440\u0436\u0438\u0442\u0435 2.5 \u0441 \u2014 \u043F\u043E\u044F\u0432\u0438\u0442\u0441\u044F \u0438\u043C\u044F.\n" +
-            "2. I \u2014 \u0437\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u043D\u0430\u0431\u043B\u044E\u0434\u0435\u043D\u0438\u0435 (\u0421\u043E\u043B\u043D\u0446\u0435, \u041B\u0443\u043D\u0430 \u0438\u043B\u0438 \u0437\u0432\u0435\u0437\u0434\u0430).\n" +
+            "2. I \u2014 \u0437\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u043D\u0430\u0431\u043B\u044E\u0434\u0435\u043D\u0438\u0435 (\u0421\u043E\u043B\u043D\u0446\u0435, \u041B\u0443\u043D\u0430, \u043F\u043B\u0430\u043D\u0435\u0442\u0430 \u0438\u043B\u0438 \u0437\u0432\u0435\u0437\u0434\u0430).\n" +
             "3. \u0417\u0430\u043F\u0438\u0448\u0438\u0442\u0435 \u0435\u0449\u0451 \u0441\u0432\u0435\u0442\u0438\u043B\u0430: 2-\u0435 \u2014 \u0433\u0440\u0443\u0431\u044B\u0439 \u0444\u0438\u043A\u0441, 3-\u0435 \u2014 \u0443\u0442\u043E\u0447\u043D\u0451\u043D\u043D\u044B\u0439 (\u0442\u0440\u0435\u0443\u0433\u043E\u043B\u044C\u043D\u0438\u043A).\n" +
             "4. O \u2014 \u043D\u043E\u0432\u0430\u044F \u0441\u0435\u0440\u0438\u044F.\n" +
             "\n" +
@@ -62,7 +62,7 @@ namespace UBOAT.Mods.RadioNavigation
             "\n" +
             "ABLAUF\n" +
             "1. Gestirn in die Okularmitte bringen und 2,5 s halten — der Name erscheint.\n" +
-            "2. I — Beobachtung eintragen (Sonne, Mond oder Stern).\n" +
+            "2. I — Beobachtung eintragen (Sonne, Mond, Planet oder Stern).\n" +
             "3. Weitere Gestirne eintragen: Das 2. ergibt einen groben Ort, das 3. einen genaueren (Fehlerdreieck).\n" +
             "4. O — neue Messreihe.\n" +
             "\n" +
@@ -102,7 +102,7 @@ namespace UBOAT.Mods.RadioNavigation
             "\n" +
             "WORKFLOW\n" +
             "1. Center a celestial body in the ocular and hold 2.5 s to identify it.\n" +
-            "2. I \u2014 record sight (Sun, Moon, or star).\n" +
+            "2. I \u2014 record sight (Sun, Moon, planet, or star).\n" +
             "3. Record additional bodies: 2nd gives a 2-LOP fix, 3rd refines it (cocked hat).\n" +
             "4. O \u2014 start a new sight series.\n" +
             "\n" +

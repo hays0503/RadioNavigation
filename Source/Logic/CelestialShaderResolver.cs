@@ -4,7 +4,7 @@ namespace UBOAT.Mods.RadioNavigation
 {
     /// <summary>
     /// Resolves the mod's bundled celestial shader (<c>RadioNav/SternspreizStreak</c>,
-    /// asset <c>RadioNavStarField</c>) for the five sky renderers. The shader
+    /// asset <c>RadioNavStarField</c>) for the four sky renderers. The shader
     /// carries the pipeline passes the Deep pipeline actually draws (Point /
     /// PointForward / PointSky) plus the Sky-stage pass that lets the UniStorm
     /// cloud composite blend over the celestial sprites; the stock sprite

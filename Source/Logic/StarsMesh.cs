@@ -6,7 +6,8 @@ using UnityEngine;
 namespace UBOAT.Mods.RadioNavigation
 {
     /// <summary>
-    /// Renders stars as billboards from StarCatalog (STAR_SKY_PLAN §9).
+    /// Renders the stars of StarCatalog and the four planets as billboards
+    /// (STAR_SKY_PLAN §9).
     /// Best practice: rebuild mesh only when camera moves > threshold, no allocation in Update.
     /// </summary>
     [RequireComponent(typeof(MeshFilter))]
@@ -15,8 +16,8 @@ namespace UBOAT.Mods.RadioNavigation
     {
         // NOTE: no local WorldRadiusM — the single source of truth lives in
         // CameraResolver (SafeRadius); the dead duplicate was removed (iter6).
-        // Photometry (size/alpha from V magnitude) lives in StarBrightness;
-        // the gaussian PSF field lives in StarSpriteMath (both unit-tested).
+        // Photometry (size, alpha, colour) lives in SkyPoints; the gaussian PSF
+        // field lives in StarSpriteMath (both unit-tested).
 
         private MeshFilter meshFilter;
         private MeshRenderer meshRenderer;
@@ -300,7 +301,16 @@ namespace UBOAT.Mods.RadioNavigation
             if (adapting)
                 lastAdaptationRebuildTime = Time.unscaledTime;
 
-            RebuildMesh(cam, lat, lstDeg, jd, limitingMag, fogginess, adapt);
+            RebuildMesh(cam, new SkyView
+            {
+                Utc = utc,
+                LatDeg = lat,
+                LonDeg = lon,
+                LstDeg = lstDeg,
+                LimitingMag = limitingMag,
+                Fogginess = fogginess,
+                Adaptation = adapt
+            });
         }
 
         /// <summary>Rebuild decision (P7): camera movement rebuilds at once,
@@ -359,8 +369,7 @@ namespace UBOAT.Mods.RadioNavigation
             return StarSkyConditions.LimitingMagnitude(utc, lat, lon);
         }
 
-        private void RebuildMesh(Camera cam, float latDeg, double lstDeg, double jd,
-            double limitingMag, float fogginess, float adapt)
+        private void RebuildMesh(Camera cam, SkyView view)
         {
             vertices.Clear();
             triangles.Clear();
@@ -368,7 +377,6 @@ namespace UBOAT.Mods.RadioNavigation
             uvs.Clear();
             screenSizeData.Clear();
 
-            int visibleCount = 0;
             float safeRadius = CameraResolver.SafeRadius(cam);
             // StarBrightness reports a SCREEN size in pixels; the quad lives on
             // the sky shell, so the world size must come through the projection:
@@ -384,8 +392,10 @@ namespace UBOAT.Mods.RadioNavigation
             float worldPerPixel = StarQuadScale.WorldUnitsPerPixel(
                 safeRadius, cam.fieldOfView, cam.pixelHeight);
 
+            Vector3 origin = cam.transform.position;
+
             StarEntry[] stars = StarCatalog.Stars;
-            EnsurePrecessed(stars, jd);
+            EnsurePrecessed(stars, AstroMath.ToJulianDay(view.Utc));
             for (int i = 0; i < stars.Length; i++)
             {
                 StarEntry star = stars[i];
@@ -396,53 +406,13 @@ namespace UBOAT.Mods.RadioNavigation
 
                 // Catalog epoch is 1926.0, not the intended 1942:
                 // every row is precessed to the sight date (P1b), see EnsurePrecessed.
-                double raRad = precessedRaRad[i];
-                double decRad = precessedDecRad[i];
-
-                AstroMath.RaDecToEnu(raRad, decRad, lstDeg, latDeg,
-                    out double altRad, out double azRad, out double e, out double n, out double u);
-
-                double altDeg = altRad * 180.0 / Math.PI;
-                if (altDeg <= AtmosphericExtinction.CullAltitudeDeg)
-                    continue; // below the horizon (fade already zero at 0°)
-
-                // INV-ALPHA (P4): vertex alpha is assembled ONCE here —
-                // Pogson base × sky visibility (moonwash/twilight) × horizon
-                // fade × eye adaptation. The material tint stays the only
-                // global multiplier (GetVisibility).
-                double hazeLoss = SkyBrightness.HazeLoss(altDeg, fogginess);
-                float skyFactor = SkyBrightness.VisibilityFactor(limitingMag, star.Vmag, hazeLoss);
-                if (skyFactor <= 0.002f)
-                    continue; // below the limiting magnitude: no quad at all
-
-                float horizonFade = AtmosphericExtinction.HorizonFade(altDeg);
-                double vEff = star.Vmag + AtmosphericExtinction.MagnitudeLoss(altDeg);
-                double bvEff = star.Bv + AtmosphericExtinction.BvShift(altDeg);
-
-                // Convert ENU to world direction (Unity: X=east, Y=up, Z=north)
-                Vector3 dir = new Vector3((float)e, (float)u, (float)n).normalized;
-                Vector3 worldPos = cam.transform.position + dir * safeRadius;
-
-                // Pogson photometry (P3): size and alpha from the flux law,
-                // one navigation boost instead of the old stacked ×1.9/×1.5.
-                StarBrightness.BrightnessFor((float)vEff, star.IsNav,
-                    out float sizePx, out float alpha);
-                alpha *= skyFactor * horizonFade * adapt;
-
-                // Color from B-V index (reddened by extinction); alpha is assembled above.
-                Color color = ColorFromBV((float)bvEff);
-                color.a = alpha;
-
-                // Billboard quad (4 vertices, 2 triangles)
-                BillboardQuadBuilder.AddQuad(vertices, triangles, colors, uvs, worldPos, dir,
-                    sizePx * worldPerPixel, color);
-                Vector4 centerAndPixelSize = new Vector4(worldPos.x, worldPos.y, worldPos.z, sizePx);
-                screenSizeData.Add(centerAndPixelSize);
-                screenSizeData.Add(centerAndPixelSize);
-                screenSizeData.Add(centerAndPixelSize);
-                screenSizeData.Add(centerAndPixelSize);
-                visibleCount++;
+                if (SkyPoints.TryProject(precessedRaRad[i], precessedDecRad[i], star.Vmag, star.Bv,
+                        star.IsNav, view, out SkyPoint point))
+                    AddPoint(point, origin, safeRadius, worldPerPixel);
             }
+            int starCount = vertices.Count / 4;
+            AddPlanets(view, origin, safeRadius, worldPerPixel);
+            int planetCount = vertices.Count / 4 - starCount;
 
             // Build mesh
             Mesh mesh = meshFilter.mesh;
@@ -464,31 +434,46 @@ namespace UBOAT.Mods.RadioNavigation
             mesh.bounds = bounds;
             hasBuiltMesh = true;
 
-            if (visibleCount > 0 && Time.time - lastLogTime > 5f)
+            if (vertices.Count > 0 && Time.time - lastLogTime > 5f)
             {
                 lastLogTime = Time.time;
                 Debug.Log("[RadioNav][StarsMesh] Rendered "
-                    + visibleCount.ToString(CultureInfo.InvariantCulture) + "/"
+                    + starCount.ToString(CultureInfo.InvariantCulture) + "/"
                     + StarCatalog.Stars.Length.ToString(CultureInfo.InvariantCulture) + " stars "
+                    + "planets=" + planetCount.ToString(CultureInfo.InvariantCulture) + " "
                     + "pxScale=" + worldPerPixel.ToString("F2", CultureInfo.InvariantCulture) + " "
                     + "verts=" + vertices.Count.ToString(CultureInfo.InvariantCulture) + " "
                     + "radius=" + safeRadius.ToString("F0", CultureInfo.InvariantCulture) + " "
                     + "fov=" + cam.fieldOfView.ToString("F1", CultureInfo.InvariantCulture) + " "
                     + "h=" + cam.pixelHeight.ToString(CultureInfo.InvariantCulture) + " "
-                    + "adapt=" + adapt.ToString("F2", CultureInfo.InvariantCulture) + " "
+                    + "adapt=" + view.Adaptation.ToString("F2", CultureInfo.InvariantCulture) + " "
                     + "tint=" + (material != null ? material.color.a.ToString("F2", CultureInfo.InvariantCulture) : "0") + " "
                     + "shader=" + (material != null && material.shader != null ? material.shader.name : "none"));
             }
         }
 
-        /// <summary>B-V index → RGB (simplified Stellarium-like map). Alpha is
-        /// NOT set here: it comes from StarBrightness (single source). The map
-        /// itself lives in the Unity-free StarColor helper so the Sternspreiz
-        /// streak field shares one source of truth.</summary>
-        private static Color ColorFromBV(float bv)
+        private void AddPlanets(SkyView view, Vector3 origin, float radius, float worldPerPixel)
         {
-            StarColor.FromBv(bv, out float r, out float g, out float b);
-            return new Color(r, g, b, 1f);
+            for (int planetId = 0; planetId < CelestialBody.PlanetCount; planetId++)
+            {
+                if (SkyPoints.TryPlanet(planetId, view, out SkyPoint point))
+                    AddPoint(point, origin, radius, worldPerPixel);
+            }
+        }
+
+        /// <summary>Adds the quad of one star or planet on the sky shell.</summary>
+        private void AddPoint(SkyPoint point, Vector3 origin, float radius, float worldPerPixel)
+        {
+            // Convert ENU to world direction (Unity: X=east, Y=up, Z=north)
+            Vector3 dir = new Vector3((float)point.East, (float)point.Up, (float)point.North).normalized;
+            Vector3 worldPos = origin + dir * radius;
+            BillboardQuadBuilder.AddQuad(vertices, triangles, colors, uvs, worldPos, dir,
+                point.SizePx * worldPerPixel, new Color(point.R, point.G, point.B, point.Alpha));
+            Vector4 centerAndPixelSize = new Vector4(worldPos.x, worldPos.y, worldPos.z, point.SizePx);
+            screenSizeData.Add(centerAndPixelSize);
+            screenSizeData.Add(centerAndPixelSize);
+            screenSizeData.Add(centerAndPixelSize);
+            screenSizeData.Add(centerAndPixelSize);
         }
     }
 }

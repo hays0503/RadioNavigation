@@ -6,7 +6,7 @@ namespace UBOAT.Mods.RadioNavigation
 {
     /// <summary>
     /// Moon disc with a real terminator (CELESTIAL_REALISM_PLAN P2). The old
-    /// PlanetRenderer faded a flat quad to transparent at new moon; here the
+    /// Moon was a flat quad that faded to transparent at new moon; here the
     /// phase is baked into a texture (MoonPhaseDisc) and the disc is drawn at
     /// the topocentric Moon position, so a crescent looks like a crescent and
     /// the dark limb still hides the stars behind it.

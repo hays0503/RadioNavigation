@@ -12,7 +12,6 @@ namespace UBOAT.Mods.RadioNavigation
     // compile + SourceCheck; here we pin names, counts, order and guard logic.
     public sealed class StarsMesh { }
     public sealed class ConstellationMesh { }
-    public sealed class PlanetRenderer { }
     public sealed class MoonDiscRenderer { }
     public sealed class SunDiscRenderer { }
     public sealed class StationMapOverlay { }
@@ -56,14 +55,14 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         }
 
         [Fact]
-        public void SkyRoots_HasFiveExpectedNamesInOrder()
+        public void SkyRoots_HasFourExpectedNamesInOrder()
         {
             var names = new List<string>();
             foreach (var root in SceneContentBuilder.SkyRoots)
                 names.Add(root.Name);
 
             Assert.Equal(
-                new[] { "StarSkyRoot", "ConstellationRoot", "PlanetRoot", "MoonDiscRoot", "SunDiscRoot" },
+                new[] { "StarSkyRoot", "ConstellationRoot", "MoonDiscRoot", "SunDiscRoot" },
                 names);
         }
 
@@ -79,7 +78,6 @@ namespace UBOAT.Mods.RadioNavigation.Tests
                 {
                     "StarSkyRoot:StarsMesh",
                     "ConstellationRoot:ConstellationMesh",
-                    "PlanetRoot:PlanetRenderer",
                     "MoonDiscRoot:MoonDiscRenderer",
                     "SunDiscRoot:SunDiscRenderer"
                 },
@@ -122,7 +120,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             SceneContentBuilder.EnsureSkyRoots(host);
             SceneContentBuilder.EnsureSkyRoots(host);
 
-            Assert.Equal(5, host.Created.Count);
+            Assert.Equal(4, host.Created.Count);
             Assert.Contains("StarSkyRoot:StarsMesh", host.Created);
             Assert.Contains("MoonDiscRoot:MoonDiscRenderer", host.Created);
             Assert.Contains("SunDiscRoot:SunDiscRenderer", host.Created);

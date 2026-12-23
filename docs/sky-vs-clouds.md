@@ -262,7 +262,7 @@ far 100).
     перекрытия остаются нетронутыми. Поиск кэшируется, дорогой
     `Resources.FindObjectsOfTypeAll<RenderTexture>` идёт по расписанию ~5 с до находки; всё —
     no-op, пока `Mode = 0`.
-- **Привязка в пять небесных рендереров**: `StarsMesh`, `ConstellationMesh`, `PlanetRenderer`,
+- **Привязка в четыре небесных рендерера**: `StarsMesh`, `ConstellationMesh`,
   `MoonDiscRenderer`, `SunDiscRenderer` — каждый каждый кадр зовёт
   `CloudOcclusionBinding.Apply(material)`.
 - **Ветка шейдера** (`RadioNavStarField.shader`, копия для справки — `Source/Shaders/`): в обоих
@@ -271,7 +271,7 @@ far 100).
   1/2 — по направлению (view-space орто `dirView.xy*0.5+0.5` и мировой азимут `dirW.xy*0.5+0.5`).
   Проход линзы `Streak` намеренно не тронут.
 - **Гейт SourceCheck** `CelestialRenderers_RouteThroughCloudOcclusion` (в наборе 82 PASS):
-  требует вызов `Apply(material)` в каждом из пяти рендереров, маркеры блока в шейдере, ровно
+  требует вызов `Apply(material)` в каждом из четырёх рендереров, маркеры блока в шейдере, ровно
   **две** копии блока и **две** копии mode-3-ветки (`_CloudOcclusionMode > 2.5`), а также выбор
   текстуры по режиму и наличие `GBuffer3` в привязке. **Мутационно проверен**: `> 2.5` → `> 2.4`
   в обоих проходах → FAIL (81/1, «missing … marker: _CloudOcclusionMode > 2.5» + «found 0»);
@@ -343,11 +343,11 @@ Unity сортирует прозрачные рендереры **back-to-front
 - `Source/Logic/SkyRenderQueueSwitch.cs` — `internal static int QueueOverride` + `Set/Reset`;
   драйвится живьём из MCP-моста через reflect.
 - Вызовы (покадрово, рядом с существующими обновлениями материала): `StarsMesh.cs`,
-  `ConstellationMesh.cs`, `PlanetRenderer.cs`, `MoonDiscRenderer.cs`, `SunDiscRenderer.cs`.
+  `ConstellationMesh.cs`, `MoonDiscRenderer.cs`, `SunDiscRenderer.cs`.
 - Тесты: `Tests/SkyRenderQueuePolicyTests.cs` (7 фактов) + заглушка
   `Tests/Stubs/UnityEngineMaterial.cs`.
 - Гейт SourceCheck: `SkyRenderers_RouteThroughQueueOverride` (мутационно проверен: убрать
-  вызов из `PlanetRenderer` → FAIL с «…its sky content would paint over the clouds»;
+  вызов из одного рендерера → FAIL с «…its sky content would paint over the clouds»;
   вернуть → PASS).
 
 ### Как крутить живьём
@@ -444,7 +444,7 @@ reflect_set UBOAT.Mods.RadioNavigation.SkyRenderQueueSwitch.QueueOverride 3000
 - `SkyRenderQueuePolicy.SkyStageQueue = 1020` + `ApplySkyStage(Material, bool hasSkyPass)`;
   значение ниже композита 1051 и внутри непрозрачного диапазона стадии.
 - `CelestialShaderResolver` — общая лестница (bundle `RadioNavStarField` → `Sprites/Default` →
-  legacy) для всех пяти рендереров; `StarsMesh`, `ConstellationMesh`, `PlanetRenderer`,
+  legacy) для всех четырёх рендереров; `StarsMesh`, `ConstellationMesh`,
   `MoonDiscRenderer`, `SunDiscRenderer` создают материал через неё, дефолтят очередь в 1020 и
   до-поднимаются на bundle с ограниченным ретраем (у бандла может не быть при создании сцены).
   **Важно:** четыре бывших `Sprites/Default` рендерера не имели ни `ForwardSRP`, ни `Sky`
@@ -711,5 +711,5 @@ GameObject и переутверждать подавление **каждый �
 
 1. **`TOD_OUTPUT_HDR`** — проверить, включает ли стадия `Sky` этот ключ так, что копия точечного
    прохода его не учитывает; мерить на живом кадре, не догадкой.
-2. **Отдельный A/B для четырёх не-звёздных рендереров** (линии созвездий, планеты, диски Луны и
+2. **Отдельный A/B для трёх не-звёздных рендереров** (линии созвездий, диски Луны и
    Солнца) — весь замер шёл по звёздному полю.

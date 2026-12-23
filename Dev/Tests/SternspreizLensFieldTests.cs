@@ -67,6 +67,18 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             };
         }
 
+        private static SkyView Sky(double lstDeg, double limitingMag)
+        {
+            return new SkyView
+            {
+                Utc = new DateTime(2000, 1, 1, 12, 0, 0, DateTimeKind.Utc),
+                LatDeg = 48f,
+                LstDeg = lstDeg,
+                LimitingMag = limitingMag,
+                Adaptation = 1f
+            };
+        }
+
         private static LensOptics Optics(float lineLengthDeg, float thicknessDeg, float distanceM)
         {
             return new LensOptics
@@ -91,8 +103,8 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         {
             // Equinox, 48 N, midnight UTC: a real sky must yield some stars.
             var buffer = new LensStar[32];
-            int count = SternspreizLensField.CollectVisibleStars(48f, 180d, 2451545d,
-                6.5f, 0f, 1d, WideSkyCamera(), 1.5f, 0.189f, 0f, buffer.Length, buffer);
+            int count = SternspreizLensField.CollectVisibleStars(Sky(180d, 6.5d),
+                WideSkyCamera(), 1.5f, 0.189f, 0f, buffer.Length, buffer);
 
             Assert.True(count > 0);
             for (int i = 0; i < count; i++)
@@ -109,22 +121,47 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         public void CollectVisibleStars_RespectsTheCap()
         {
             var buffer = new LensStar[4];
-            int count = SternspreizLensField.CollectVisibleStars(48f, 180d, 2451545d,
-                6.5f, 0f, 1d, WideSkyCamera(), 1.5f, 0.189f, 0f, 4, buffer);
+            int count = SternspreizLensField.CollectVisibleStars(Sky(180d, 6.5d),
+                WideSkyCamera(), 1.5f, 0.189f, 0f, 4, buffer);
             Assert.True(count <= 4);
+        }
+
+        [Fact]
+        public void CollectVisibleStars_StreaksThePlanetsFirst()
+        {
+            // 20 December 1941, 18:00 UT, 48.26 N 15.75 W: all four planets are up.
+            var utc = new DateTime(1941, 12, 20, 18, 0, 0, DateTimeKind.Utc);
+            var view = new SkyView
+            {
+                Utc = utc,
+                LatDeg = 48.26f,
+                LonDeg = -15.75f,
+                LstDeg = AstroMath.LstDeg(AstroMath.ToJulianDay(utc), -15.75),
+                LimitingMag = 6d,
+                Adaptation = 1f
+            };
+            var buffer = new LensStar[CelestialBody.PlanetCount];
+            Assert.Equal(buffer.Length, SternspreizLensField.CollectVisibleStars(view,
+                WideSkyCamera(), 1.5f, 0.189f, 0f, buffer.Length, buffer));
+
+            for (int planetId = 0; planetId < buffer.Length; planetId++)
+            {
+                Assert.True(SkyPoints.TryPlanet(planetId, view, out SkyPoint planet));
+                Assert.Equal(planet.East, buffer[planetId].DirX, 5);
+                Assert.Equal(planet.Up, buffer[planetId].DirY, 5);
+                Assert.Equal(planet.North, buffer[planetId].DirZ, 5);
+                Assert.Equal(planet.Alpha, buffer[planetId].Alpha);
+                Assert.Equal(planet.B, buffer[planetId].B);
+            }
         }
 
         [Fact]
         public void CollectVisibleStars_AppliesTheCapAfterFrustumFiltering()
         {
-            const float latDeg = 48f;
-            const double lstDeg = 180d;
-            const double jd = 2451545d;
-            const float limitingMag = 6.5f;
+            SkyView view = Sky(180d, 6.5d);
             var allVisible = new LensStar[StarCatalog.Stars.Length];
-            int allCount = SternspreizLensField.CollectVisibleStars(latDeg, lstDeg, jd,
-                limitingMag, 0f, 1d, WideSkyCamera(), 0.02f, 0.01f,
-                0f, allVisible.Length, allVisible);
+            int allCount = SternspreizLensField.CollectVisibleStars(view, WideSkyCamera(),
+                0.02f, 0.01f, 0f, allVisible.Length, allVisible);
 
             Assert.True(allCount > 64, "The deterministic sky must contain candidates beyond the cap.");
 
@@ -160,9 +197,8 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.True(foundIsolatedTarget, "Expected an isolated candidate beyond catalog slot 48.");
 
             var selected = new LensStar[1];
-            int selectedCount = SternspreizLensField.CollectVisibleStars(latDeg, lstDeg, jd,
-                limitingMag, 0f, 1d, CameraLookingAt(target, 0.00001f),
-                0.02f, 0.01f, 0f, 1, selected);
+            int selectedCount = SternspreizLensField.CollectVisibleStars(view,
+                CameraLookingAt(target, 0.00001f), 0.02f, 0.01f, 0f, 1, selected);
 
             Assert.Equal(1, selectedCount);
             Assert.Equal(target.DirX, selected[0].DirX, 5);
@@ -189,10 +225,10 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         public void CollectVisibleStars_RejectsBadBuffer()
         {
             Assert.Throws<ArgumentNullException>(() =>
-                SternspreizLensField.CollectVisibleStars(48f, 0d, 2451545d, 6f, 0f, 1d,
+                SternspreizLensField.CollectVisibleStars(Sky(0d, 6d),
                     WideSkyCamera(), 1f, 0.2f, 0f, 1, null));
             Assert.Throws<ArgumentException>(() =>
-                SternspreizLensField.CollectVisibleStars(48f, 0d, 2451545d, 6f, 0f, 1d,
+                SternspreizLensField.CollectVisibleStars(Sky(0d, 6d),
                     WideSkyCamera(), 1f, 0.2f, 0f, 8, new LensStar[2]));
         }
 

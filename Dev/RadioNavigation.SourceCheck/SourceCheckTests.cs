@@ -1062,8 +1062,9 @@ namespace RadioNavigation.SourceCheck
             var roots = ParseAllSources();
             var stars = FindSourceType(roots, "StarsMesh");
             var rebuild = FindMethod(stars, "RebuildMesh");
-            if (rebuild == null
-                || rebuild.ToString().IndexOf("screenSizeData.Add(centerAndPixelSize)", StringComparison.Ordinal) < 0
+            var addPoint = FindMethod(stars, "AddPoint");
+            if (rebuild == null || addPoint == null
+                || addPoint.ToString().IndexOf("screenSizeData.Add(centerAndPixelSize)", StringComparison.Ordinal) < 0
                 || rebuild.ToString().IndexOf("SetUVs(1, screenSizeData)", StringComparison.Ordinal) < 0)
                 problems.Add("StarsMesh must upload per-star center and target-pixel size for camera-local projection");
 
@@ -1080,6 +1081,34 @@ namespace RadioNavigation.SourceCheck
 
             Assert.True(problems.Count == 0,
                 $"{problems.Count} camera-local star projection violation(s):\n" + string.Join("\n", problems));
+        }
+
+        /// <summary>
+        /// Planet gate (2026-12-24, ADR-023): StarsMesh is the only thing that
+        /// draws Venus, Mars, Jupiter and Saturn, and no unit test runs it.
+        /// Mutations: drop the AddPlanets or AddPoint call, or leave a planet
+        /// out of the loop -> FAIL.
+        /// </summary>
+        [Fact]
+        public void StarsMesh_DrawsEveryPlanet()
+        {
+            if (!ModCompiler.HasModSource) return;
+
+            var stars = FindSourceType(ParseAllSources(), "StarsMesh");
+            var rebuild = FindMethod(stars, "RebuildMesh");
+            var addPlanets = FindMethod(stars, "AddPlanets");
+            bool drawn = rebuild != null && InvokesName(rebuild, "AddPlanets") && addPlanets != null
+                && addPlanets.DescendantNodes().OfType<ForStatementSyntax>().Any(loop =>
+                    loop.Declaration?.ToString() == "int planetId = 0"
+                    && loop.Condition?.ToString() == "planetId < CelestialBody.PlanetCount"
+                    && loop.DescendantNodes().OfType<IfStatementSyntax>().Any(test =>
+                        test.Condition is InvocationExpressionSyntax place
+                        && place.Expression.ToString() == "SkyPoints.TryPlanet"
+                        && test.Statement.DescendantNodes().OfType<InvocationExpressionSyntax>()
+                            .Any(call => CalledName(call) == "AddPoint")));
+            Assert.True(drawn,
+                "StarsMesh.RebuildMesh must add a point for every planet of CelestialBody.PlanetCount "
+                + "that SkyPoints.TryPlanet finds in the sky");
         }
 
         [Fact]
@@ -2720,9 +2749,9 @@ namespace RadioNavigation.SourceCheck
                 }
             }
 
-            if (skyRootCount < 5)
+            if (skyRootCount < 4)
             {
-                problems.Add($"SceneContentBuilder.SkyRoots has {skyRootCount} entries, need 5 (StarSkyRoot + ConstellationRoot + PlanetRoot + MoonDiscRoot + SunDiscRoot) — a missing root is never created");
+                problems.Add($"SceneContentBuilder.SkyRoots has {skyRootCount} entries, need 4 (StarSkyRoot + ConstellationRoot + MoonDiscRoot + SunDiscRoot) — a missing root is never created");
             }
 
             if (ensureSkyRoots == null)
@@ -3541,7 +3570,7 @@ namespace RadioNavigation.SourceCheck
                     if (effectText.IndexOf(forbidden, StringComparison.Ordinal) >= 0)
                         problems.Add("Probe effect contains production PSF/celestial mutation token: " + forbidden);
                 }
-                foreach (string celestial in new[] { "TOD_", "SunDisc", "MoonDisc", "PlanetRenderer", "ConstellationMesh" })
+                foreach (string celestial in new[] { "TOD_", "SunDisc", "MoonDisc", "ConstellationMesh" })
                 {
                     if (effectText.IndexOf(celestial, StringComparison.Ordinal) >= 0)
                         problems.Add("Probe effect must not select/process celestial content beyond StarSkyRoot: " + celestial);
@@ -3649,7 +3678,7 @@ namespace RadioNavigation.SourceCheck
                 if (renderScope.ToString().IndexOf("rendererName", StringComparison.Ordinal) < 0
                     || renderScope.ToString().IndexOf("rendererId", StringComparison.Ordinal) < 0)
                     problems.Add("Runtime evidence must identify which renderer each PIP suppresses");
-                foreach (string celestial in new[] { "TOD_", "SunDisc", "MoonDisc", "PlanetRenderer", "ConstellationMesh" })
+                foreach (string celestial in new[] { "TOD_", "SunDisc", "MoonDisc", "ConstellationMesh" })
                 {
                     if (renderScope.ToString().IndexOf(celestial, StringComparison.Ordinal) >= 0)
                         problems.Add("Render scope must not select/process celestial content beyond StarSkyRoot: " + celestial);
@@ -6408,7 +6437,7 @@ namespace RadioNavigation.SourceCheck
         /// Sky render-queue gate (2026-09-29): the mod's celestial geometry on
         /// the ~3.7 km shell draws AFTER UniStorm's ~5.5 km cloud dome (Unity
         /// sorts transparent renderers back-to-front), so our stars paint over
-        /// the clouds. Each of the five sky renderers must push the live
+        /// the clouds. Each of the four sky renderers must push the live
         /// SkyRenderQueueSwitch.QueueOverride into its material every frame via
         /// SkyRenderQueuePolicy.TryApply — dropping the call from any one
         /// renderer re-introduces the overlap for that layer.
@@ -6431,7 +6460,7 @@ namespace RadioNavigation.SourceCheck
 
             var renderers = new[]
             {
-                "StarsMesh", "ConstellationMesh", "PlanetRenderer",
+                "StarsMesh", "ConstellationMesh",
                 "MoonDiscRenderer", "SunDiscRenderer"
             };
             for (int i = 0; i < renderers.Length; i++)
@@ -6486,7 +6515,7 @@ namespace RadioNavigation.SourceCheck
 
             var renderers = new[]
             {
-                "StarsMesh", "ConstellationMesh", "PlanetRenderer",
+                "StarsMesh", "ConstellationMesh",
                 "MoonDiscRenderer", "SunDiscRenderer"
             };
             for (int i = 0; i < renderers.Length; i++)
@@ -6596,12 +6625,12 @@ namespace RadioNavigation.SourceCheck
         ///     Streak passes survive;
         ///  B) SkyRenderQueuePolicy declares SkyStageQueue = 1020 and an
         ///     ApplySkyStage method;
-        ///  C) all five celestial renderers call ApplySkyStage;
-        ///  D) the four former Sprites/Default renderers resolve their shader
+        ///  C) all four celestial renderers call ApplySkyStage;
+        ///  D) the three former Sprites/Default renderers resolve their shader
         ///     through CelestialShaderResolver.
         /// Mutations: remove the Sky tag -> FAIL; wrong queue constant -> FAIL;
         /// drop ApplySkyStage from one renderer -> FAIL; re-introduce a raw
-        /// Shader.Find("Sprites/Default") in one of the four -> FAIL.
+        /// Shader.Find("Sprites/Default") in one of the three -> FAIL.
         /// </summary>
         [Fact]
         public void CelestialRenderers_DrawInTheSkyStage()
@@ -6633,7 +6662,7 @@ namespace RadioNavigation.SourceCheck
 
             var renderers = new[]
             {
-                "StarsMesh", "ConstellationMesh", "PlanetRenderer",
+                "StarsMesh", "ConstellationMesh",
                 "MoonDiscRenderer", "SunDiscRenderer"
             };
             for (int i = 0; i < renderers.Length; i++)
@@ -6691,12 +6720,12 @@ namespace RadioNavigation.SourceCheck
                 }
             }
 
-            // The four former Sprites/Default renderers must resolve the bundled
+            // The three former Sprites/Default renderers must resolve the bundled
             // shader through the shared ladder (that is what gives them a Sky
             // pass at all).
             var bundleRenderers = new[]
             {
-                "ConstellationMesh", "PlanetRenderer", "MoonDiscRenderer", "SunDiscRenderer"
+                "ConstellationMesh", "MoonDiscRenderer", "SunDiscRenderer"
             };
             for (int i = 0; i < bundleRenderers.Length; i++)
             {

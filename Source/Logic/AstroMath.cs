@@ -94,18 +94,7 @@ namespace UBOAT.Mods.RadioNavigation
             decRad = 0;
             if (planetId < 0 || planetId > 3 || double.IsNaN(jd) || double.IsInfinity(jd)) return false;
 
-            double T = (jd - 2451545.0) / 36525.0;
-            EarthHeliocentricJ2000(T, out double xe, out double ye, out double ze);
-            double x = 0, y = 0, z = 0, lightTimeCenturies = 0;
-            for (int i = 0; i < 3; i++)
-            {
-                PlanetHeliocentricJ2000(planetId, T - lightTimeCenturies, out double xp, out double yp, out double zp);
-                x = xp - xe;
-                y = yp - ye;
-                z = zp - ze;
-                // 0.0057755 сут на а.е. (время света).
-                lightTimeCenturies = Math.Sqrt(x * x + y * y + z * z) * 0.0057755 / 36525.0;
-            }
+            PlanetVectorsJ2000(planetId, jd, out _, out _, out _, out double x, out double y, out double z);
 
             const double eps0 = 23.4392911 * Deg2Rad;
             double yEq = y * Math.Cos(eps0) - z * Math.Sin(eps0);
@@ -115,6 +104,27 @@ namespace UBOAT.Mods.RadioNavigation
             Precess(ra2000, dec2000, 2451545.0, jd, out double raMean, out double decMean);
             ApplyNutationAberration(raMean, decMean, jd, out raRad, out decRad);
             return true;
+        }
+
+        /// <summary>Planet from the Sun (sx, sy, sz) and from the Earth (x, y, z):
+        /// ecliptic J2000, AU, light time included. The caller checks the index
+        /// and the date.</summary>
+        internal static void PlanetVectorsJ2000(int planetId, double jd,
+            out double sx, out double sy, out double sz, out double x, out double y, out double z)
+        {
+            double T = (jd - 2451545.0) / 36525.0;
+            EarthHeliocentricJ2000(T, out double xe, out double ye, out double ze);
+            sx = sy = sz = x = y = z = 0;
+            double lightTimeCenturies = 0;
+            for (int i = 0; i < 3; i++)
+            {
+                PlanetHeliocentricJ2000(planetId, T - lightTimeCenturies, out sx, out sy, out sz);
+                x = sx - xe;
+                y = sy - ye;
+                z = sz - ze;
+                // 0.0057755 сут на а.е. (время света).
+                lightTimeCenturies = Math.Sqrt(x * x + y * y + z * z) * 0.0057755 / 36525.0;
+            }
         }
 
         /// <summary>Гелиоцентрическое положение барицентра Земля–Луна, эклиптика J2000 (а.е.).</summary>

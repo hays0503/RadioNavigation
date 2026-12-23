@@ -121,7 +121,7 @@ Mode 3 намеренно узкий:
 выбирает существующий renderer `StarSkyRoot` для обоих PIP, никогда не
 диспетчит sentinel-отрисовку, верифицирует супрессию текущего кадра, сообщает
 ID/имя выбранного renderer и снимает регистрацию на OFF/close/teardown. Дополнительно
-запрещает celestial-токены (`TOD_`, `SunDisc`, `MoonDisc`, `PlanetRenderer`,
+запрещает celestial-токены (`TOD_`, `SunDisc`, `MoonDisc`,
 `ConstellationMesh`) в probe-эффекте и render scope.
 `Sternspreiz_Phase1MathRemainsPureAndOffline` запрещает runtime-ссылки на тип
 математики, включая `ConvolveHorizontalField`. Это статические контракты, а не

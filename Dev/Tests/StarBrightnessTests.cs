@@ -66,7 +66,25 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         public void Alpha_ClampsAtBrightEnd()
         {
             Assert.Equal(1f, StarBrightness.Alpha(-5f));
-            Assert.Equal(20f, StarBrightness.SizePx(-9f));
+        }
+
+        [Fact]
+        public void Size_KeepsGrowingUpToVenus()
+        {
+            // The same law past Sirius: alpha is already full there.
+            Assert.InRange(StarBrightness.SizePx(-1.46f), 19.8f, 20f);
+            Assert.InRange(StarBrightness.SizePx(-2.5f), 21.6f, 21.8f);
+            Assert.InRange(StarBrightness.SizePx(-4.4f), 24.5f, 24.7f);
+            Assert.Equal(StarBrightness.SizePx(-5f), StarBrightness.SizePx(-9f));
+        }
+
+        [Fact]
+        public void MaxSize_IsTheLargestDrawnSize()
+        {
+            // StarsMesh pads the culling bounds with it.
+            StarBrightness.BrightnessFor(-9f, true, out float size, out _);
+            Assert.Equal(StarBrightness.MaxSizePx, size);
+            Assert.InRange(size, 33f, 33.5f);
         }
 
         [Fact]

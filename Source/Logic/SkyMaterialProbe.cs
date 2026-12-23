@@ -9,10 +9,10 @@ namespace UBOAT.Mods.RadioNavigation
     /// One-shot sky-material diagnostic (2026-09-29). The game's own star dome
     /// (<c>Stars</c>, material <c>Material:Stars</c>, shader family
     /// <c>Time of Day/…</c>) is drawn BEFORE the UniStorm cloud composite, so
-    /// the clouds cover it — while the mod's five celestial renderers draw
+    /// the clouds cover it — while the mod's four celestial renderers draw
     /// afterwards and therefore paint over the clouds. This probe dumps the
     /// render queue / shader / render type of the game's sky-flavoured
-    /// materials next to the mod's five materials (plus camera clips and the
+    /// materials next to the mod's four materials (plus camera clips and the
     /// relevant GameObject layers) so the celestial geometry can later be moved
     /// into the same draw layer as the game's dome. It only logs — nothing in
     /// the render path is changed.
@@ -142,7 +142,6 @@ namespace UBOAT.Mods.RadioNavigation
         {
             AddModMaterial<StarsMesh>(lines, "StarsMesh");
             AddModMaterial<ConstellationMesh>(lines, "ConstellationMesh");
-            AddModMaterial<PlanetRenderer>(lines, "PlanetRenderer");
             AddModMaterial<MoonDiscRenderer>(lines, "MoonDiscRenderer");
             AddModMaterial<SunDiscRenderer>(lines, "SunDiscRenderer");
         }

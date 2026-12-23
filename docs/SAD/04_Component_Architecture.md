@@ -363,7 +363,7 @@ LighthouseBeamGlow
   - Применение Harmony-патчей с полным откатом при частичном сбое.
   - Подписка на `SceneEventsListener.OnSceneAwake` / `OnSceneStart` с предварительной отпиской (защита от дублей).
   - Валидация иерархии префаба «Radio» против путей из `PrefabNames`.
-  - Создание `StarsMesh`, `ConstellationMesh`, `PlanetRenderer`, `LighthousePlacer` в игровой сцене.
+  - Создание `StarsMesh`, `ConstellationMesh`, `LighthousePlacer` в игровой сцене.
 - Публичный API / ключевые члены:
   - `OnLoaded()` — вызывается игрой при загрузке мода; вся работа с Harmony здесь.
   - `[Inject] static ResourceManager resourceManager` — источник префабов (`InstantiatePrefab("Radio")`).
@@ -382,10 +382,10 @@ LighthouseBeamGlow
   - Шаг 8: `InstantiatePrefab("Radio")`, переименование в `RadioNavigationPanel`, валидация 9 обязательных детей по путям `PrefabNames`.
   - Провал валидации → destroy префаба и выход; либо деградированный запуск при `PlayerPrefs RadioNav.SkipValidation=1`.
   - Затем `RadioInstaller.Instantiate(radio, viewport)`, дозапись `StationMapOverlay` / `LighthouseMapMarker` при отсутствии.
-  - Создание `StarSkyRoot`(StarsMesh), `ConstellationRoot`(ConstellationMesh), `PlanetRoot`(PlanetRenderer) — все через `DontDestroyOnLoad`; `LighthousePlacer.EnsureRunning()`; `StarSkyPhase0Probe.EnsureRunning()` только при `PlayerPrefs RadioNav.Phase0Probe=1` (ADR-020).
+  - Создание `StarSkyRoot`(StarsMesh), `ConstellationRoot`(ConstellationMesh) — все через `DontDestroyOnLoad`; `LighthousePlacer.EnsureRunning()`; `StarSkyPhase0Probe.EnsureRunning()` только при `PlayerPrefs RadioNav.Phase0Probe=1` (ADR-020).
 - Связи:
   - Игра: `UBOAT.Game.Scene.Stories.RadioStory`, `Locale`, `ResourceManager` (DI), `DWS.Common.InjectionFramework`, `SceneEventsListener`.
-  - Мод: `RadioStoryIntegration`, `MenuVideoBackground`, `PrefabNames`, `RadioInstaller`, `StationMapOverlay`, `LighthouseMapMarker`, `LighthousePlacer`, `LighthouseBeamGlow`, `GameTimeResolver`, `StarsMesh`, `ConstellationMesh`, `PlanetRenderer`, `StarSkyPhase0Probe`.
+  - Мод: `RadioStoryIntegration`, `MenuVideoBackground`, `PrefabNames`, `RadioInstaller`, `StationMapOverlay`, `LighthouseMapMarker`, `LighthousePlacer`, `LighthouseBeamGlow`, `GameTimeResolver`, `StarsMesh`, `ConstellationMesh`, `StarSkyPhase0Probe`.
 - Инварианты и грабли:
   - Порядок жёсткий: Harmony-патчи ставятся в `OnLoaded`, DI происходит позже — на Awake первой сцены.
   - `OnSceneStart` падает в `LogError`, если `resourceManager` ещё null — панель просто не создастся.
@@ -845,9 +845,11 @@ Open-edge чистит обе PIP-истории (`ResetHistory` + флаг), н
   `CelestialEphemeris` связывает UT/TT, ΔT и body routing; звёзды прецессируются
   от baked-эпохи 1926.0, Луна считается топоцентрически для наблюдателя и в рендере,
   и в редукции. Старые утверждения «параллакс отсутствует» больше не действуют.
-- `StarsMesh`, `ConstellationMesh`, `PlanetRenderer`, `MoonDiscRenderer` — разные
+- `StarsMesh` (звёзды и планеты), `ConstellationMesh`, `MoonDiscRenderer` — разные
   render-ответственности. Единственный pipeline-visible star pass — PointSky;
   `GameStarLayerSuppressor` скрывает декоративный игровой dome при рабочем bundled shader.
+- `SkyPoints` даёт место и свет каждой точки, звезды или планеты, и `StarsMesh`, и
+  штрихам линзы; величины планет считает `PlanetPhotometry` (ADR-023).
 - `AtmosphericExtinction`, `SkyBrightness`, `DarkAdaptationState` задают видимость,
   не запрещают тусклую цель произвольным mag-гейтом. `CelestialForecast` и
   `BodyRecommendation` выбирают геометрию пары/тройки из согласованного пула.

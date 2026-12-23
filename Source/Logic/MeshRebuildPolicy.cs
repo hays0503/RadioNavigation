@@ -4,7 +4,7 @@ namespace UBOAT.Mods.RadioNavigation
 {
     /// <summary>
     /// Shared rebuild thresholds for the procedural sky meshes (SRP/dedup:
-    /// StarsMesh, PlanetRenderer and ConstellationMesh carried the same
+    /// StarsMesh and ConstellationMesh carried the same
     /// distance/LST/latitude comparisons). Rotation check is opt-in:
     /// constellation lines skip it, like before. Pure mesh math.
     /// </summary>

@@ -397,7 +397,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static bool IsDiagnosticSystem(string name)
         {
-            return name == "StarsMesh" || name == "ConstellationMesh" || name == "PlanetRenderer"
+            return name == "StarsMesh" || name == "ConstellationMesh"
                 || name == "ClockSecondsDriver" || name == "ContactsUI" || name == "JournalUI";
         }
 

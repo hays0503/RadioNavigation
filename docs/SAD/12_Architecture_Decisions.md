@@ -34,7 +34,7 @@
 | ADR-020 | StarSky Phase0 log only | Proposed; исходный протокол дат не закрыт | 2026-08-19 |
 | ADR-021 | StarSky catalog (5049 строк, эпоха 1926.0) | Accepted; актуальное дополнение в ADR | 2026-08-19 |
 | ADR-022 | Созвездия (219 полилиний) | Accepted | 2026-08-19 |
-| ADR-023 | Планеты (кеплеровы элементы + renderer) | Accepted | 2026-08-19 |
+| ADR-023 | Планеты (точки `StarsMesh` с настоящей величиной) | Accepted; решение заменено 2026-12-24 | 2026-08-19 |
 | ADR-024 | Луна (теперь Meeus + топоцентрический фазовый диск) | Accepted; исходный подход заменён P2 | 2026-08-19 |
 | ADR-025 | STAR_SKY использует GameTime.GmtDateTime | Accepted | 2026-08-19 |
 | ADR-026 | STAR_SKY visibility по Weather.Sky | Accepted | 2026-08-19 |

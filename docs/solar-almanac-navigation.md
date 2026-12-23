@@ -140,7 +140,7 @@ live v3 save/load остаётся отдельным этапом. Итог:
 - `CelestialEphemeris.TryGetPlanetRaDec` (RA = GAST − GHA) и
   `ComputeForObserver` (топоцентрический параллакс через общий
   `AstroMath.TopocentricRaDec`, Венера до 0.55′) — единый путь для рендера
-  (`PlanetRenderer`), опознания (`SextantStarId`), списка светил, прогноза и
+  (`SkyPoints`), опознания (`SextantStarId`), списка светил, прогноза и
   записи наблюдения. Видимость — как у звёзд (сумерки/ночь, ≥10°). Сохранение:
   payload v4, валидатор принимает Planet с индексом 0–3.
 - **Ежегодник:** раздел «IV. Planeten» (с. 6, пример Венера 20.04.1940 → a = +0.1

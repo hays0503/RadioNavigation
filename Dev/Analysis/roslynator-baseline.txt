@@ -15,7 +15,6 @@ Source\Logic\Main.cs : warning RCS1129: Remove redundant field initialization
 Source\Logic\Main.cs : warning RCS1169: Make field read-only
 Source\Logic\MoonDiscRenderer.cs : warning RCS1213: Remove unused method declaration
 Source\Logic\OcclusionExemptRenderers.cs : warning RCS1213: Remove unused method declaration
-Source\Logic\PlanetRenderer.cs : warning RCS1213: Remove unused method declaration
 Source\Logic\SkyMaterialProbe.cs : warning RCS1213: Remove unused method declaration
 Source\Logic\SonneController.cs : warning RCS1213: Remove unused method declaration
 Source\Logic\StarSkyPhase0Probe.cs : warning RCS1129: Remove redundant field initialization

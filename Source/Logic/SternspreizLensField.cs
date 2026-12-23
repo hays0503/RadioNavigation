@@ -25,7 +25,7 @@ namespace UBOAT.Mods.RadioNavigation
         public float DistanceM;       // draw distance (same shell the star mesh uses)
     }
 
-    /// <summary>One visible star ready for mesh emission. Unity-free.</summary>
+    /// <summary>One visible star or planet ready for mesh emission. Unity-free.</summary>
     public struct LensStar
     {
         public float DirX, DirY, DirZ;
@@ -33,7 +33,7 @@ namespace UBOAT.Mods.RadioNavigation
     }
 
     /// <summary>
-    /// Sternspreizglas streak field: catalog → visible stars → batched quads.
+    /// Sternspreizglas streak field: planets and catalog → visible bodies → batched quads.
     ///
     /// Physics pinned here (Celestaire / instrument description):
     /// - the streak is horizontal *in the observer's frame*, not in world
@@ -48,9 +48,6 @@ namespace UBOAT.Mods.RadioNavigation
     /// </summary>
     public static class SternspreizLensField
     {
-        /// <summary>Same cut the point-star mesh uses (StarsMesh).</summary>
-        public const float MinVisibilityFactor = 0.002f;
-
         public const int VerticesPerStreak = 4;
         public const int IndicesPerStreak = 6;
 
@@ -75,14 +72,13 @@ namespace UBOAT.Mods.RadioNavigation
         }
 
         /// <summary>
-        /// Collects the visible stars for the given observer/time/sky and PIP
-        /// camera, capped at maxStars. The catalog is brightness-sorted, so the
-        /// cap keeps the brightest stars whose streaks actually intersect this
-        /// camera's frustum. Returns the number written to <paramref name="buffer"/>.
-        /// The sky-visibility gates mirror StarsMesh.RebuildMesh.
+        /// Collects the visible planets and stars for the given observer/time/sky
+        /// and PIP camera, capped at maxStars. The planets come first and the
+        /// catalog is brightness-sorted, so the cap keeps the brightest bodies
+        /// whose streaks actually intersect this camera's frustum. Returns the
+        /// number written to <paramref name="buffer"/>.
         /// </summary>
-        public static int CollectVisibleStars(float latDeg, double lstDeg, double jd,
-            float limitingMag, float fogginess, double adaptation, LensCamera camera,
+        public static int CollectVisibleStars(SkyView view, LensCamera camera,
             float lineLengthDeg, float thicknessDeg, float rollDeg, int maxStars,
             LensStar[] buffer)
         {
@@ -93,16 +89,12 @@ namespace UBOAT.Mods.RadioNavigation
             if (maxStars > buffer.Length)
                 throw new ArgumentException("Buffer is smaller than maxStars.", "buffer");
 
-            StarEntry[] catalog = StarCatalog.Stars;
+            int bodies = CelestialBody.PlanetCount + StarCatalog.Stars.Length;
+            double jd = AstroMath.ToJulianDay(view.Utc);
             int count = 0;
-            for (int i = 0; i < catalog.Length && count < maxStars; i++)
+            for (int i = 0; i < bodies && count < maxStars; i++)
             {
-                StarEntry star = catalog[i];
-                if (star.Hip == 0)
-                    continue; // no-HIP sentinel: never sightable
-
-                if (!TryProject(star, latDeg, lstDeg, jd, limitingMag, fogginess,
-                        adaptation, out LensStar lensStar)
+                if (!TryProject(i, view, jd, out LensStar lensStar)
                     || !StreakIntersectsFrustum(lensStar, camera, lineLengthDeg,
                         thicknessDeg, rollDeg))
                     continue;
@@ -151,47 +143,40 @@ namespace UBOAT.Mods.RadioNavigation
                 && Math.Abs(screenY) <= camera.TanHalfFovY + extentY;
         }
 
-        private static bool TryProject(StarEntry star, float latDeg, double lstDeg, double jd,
-            float limitingMag, float fogginess, double adaptation, out LensStar result)
+        // Bodies are numbered planets first, then the catalog rows.
+        private static bool TryProject(int body, SkyView view, double jd, out LensStar result)
         {
             result = default(LensStar);
-
-            CelestialEphemeris.PrecessCatalog(star.RaDeg, star.DecDeg, jd,
-                out double raRad, out double decRad);
-            AstroMath.RaDecToEnu(raRad, decRad, lstDeg, latDeg,
-                out double altRad, out _, out double east, out double north, out double up);
-
-            double altDeg = altRad * 180d / Math.PI;
-            if (altDeg <= AtmosphericExtinction.CullAltitudeDeg)
+            if (!TryPoint(body, view, jd, out SkyPoint point) || point.Alpha <= 0f)
                 return false;
 
-            double hazeLoss = SkyBrightness.HazeLoss(altDeg, fogginess);
-            float skyFactor = SkyBrightness.VisibilityFactor(limitingMag, star.Vmag, hazeLoss);
-            if (skyFactor <= MinVisibilityFactor)
-                return false;
-
-            double vEff = star.Vmag + AtmosphericExtinction.MagnitudeLoss(altDeg);
-            double bvEff = star.Bv + AtmosphericExtinction.BvShift(altDeg);
-            float horizonFade = AtmosphericExtinction.HorizonFade(altDeg);
-
-            StarBrightness.BrightnessFor((float)vEff, star.IsNav, out _, out float alpha);
-            alpha *= skyFactor * horizonFade * (float)adaptation;
-            if (alpha <= 0f)
-                return false;
-
-            double length = Math.Sqrt(east * east + north * north + up * up);
+            double length = Math.Sqrt(point.East * point.East + point.North * point.North
+                + point.Up * point.Up);
             if (length <= 0d)
                 return false;
 
-            StarColor.FromBv((float)bvEff, out float r, out float g, out float b);
-            result.DirX = (float)(east / length);
-            result.DirY = (float)(up / length);
-            result.DirZ = (float)(north / length);
-            result.R = r;
-            result.G = g;
-            result.B = b;
-            result.Alpha = alpha;
+            result.DirX = (float)(point.East / length);
+            result.DirY = (float)(point.Up / length);
+            result.DirZ = (float)(point.North / length);
+            result.R = point.R;
+            result.G = point.G;
+            result.B = point.B;
+            result.Alpha = point.Alpha;
             return true;
+        }
+
+        private static bool TryPoint(int body, SkyView view, double jd, out SkyPoint point)
+        {
+            if (body < CelestialBody.PlanetCount)
+                return SkyPoints.TryPlanet(body, view, out point);
+
+            point = default(SkyPoint);
+            StarEntry star = StarCatalog.Stars[body - CelestialBody.PlanetCount];
+            if (star.Hip == 0)
+                return false; // no-HIP sentinel: never sightable
+            CelestialEphemeris.PrecessCatalog(star.RaDeg, star.DecDeg, jd,
+                out double raRad, out double decRad);
+            return SkyPoints.TryProject(raRad, decRad, star.Vmag, star.Bv, star.IsNav, view, out point);
         }
 
         /// <summary>

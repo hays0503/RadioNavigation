@@ -21,7 +21,7 @@
 | **F4** | Штурманское счисление пути (`Dead Reckoning`) и расчёт сноса по `DR vs FIX` | Волна 1 — Единый штурманский контур | P1 | `CurrentRuntimeAdapter.cs`, `MapMarkerPointBridge.cs`, `PlayerShip.RigidBody` |
 | **F5** | Картографический контур `Elektra-Sonne` (Consol): сетка и прокладка луча по точкам/тире | Волна 2 — Глубина радионавигации | P1 | `SonneBeam.cs`, `RadioBearingLopMapLines.cs`, `MapChartingUI` |
 | **F6** | Реальная физика ошибок пеленга: радиодевиация корпуса (*Funkbeschickung*), *Nachteffekt* и отказ гирокомпаса | Волна 2 — Глубина радионавигации | P1 | `T3PLLa38DfMath.cs`, `SonneController.cs`, `FunkpeilCompassRig.cs`, `Books/elektra-sonne/` |
-| **F7** | Полноценная астронавигация: планеты в замерах, рефракция + `Dip`, `Noon Sight` и хвосты секстанта (`M1`/`C9`) | Волна 3 — Завершённая астронавигация | P1 | `PlanetRenderer.cs`, `AstroMath.cs`, `SextantRunningFix.cs`, `SextantOverlay.cs`, `SextantInputPoller.cs` |
+| **F7** | Полноценная астронавигация: планеты в замерах, рефракция + `Dip`, `Noon Sight` и хвосты секстанта (`M1`/`C9`) | Волна 3 — Завершённая астронавигация | P1 | `StarsMesh.cs`, `AstroMath.cs`, `SextantRunningFix.cs`, `SextantOverlay.cs`, `SextantInputPoller.cs` |
 | **F8** | Вторая 3D-книга на штурманском столе ЦП (`Астронавигация / F-Tafel / Таблицы поправок`) | Волна 3 — Завершённая астронавигация | P2 | `DeskBookRig.cs`, `DeskBookActionBar.cs`, `Tools/build_books.py`, `PlayerShip.NavigationTable` |
 | **F9** | Военная светомаскировка маяков (`Blackout`) и туманные горны (`Nebelhorn` / радиосинхроны) | Волна 4 — Мир и экипаж UBOAT | P2 | `LighthousePlacer.Placement.cs`, `LighthouseSpotLight.cs`, `Country.AffiliationChanged`, `SkyVisibilityResolver` |
 | **F10** | Интеграция с экипажем и офицерами (`PlayerCrew` / `Activator` / навыки / делегирование) | Волна 4 — Мир и экипаж UBOAT | P2 | `PlayerCrew`, `Activator.Users`, `PlayableCharacterData.HasStatus`, `RadioDirectionFinderController.cs` |
@@ -150,7 +150,7 @@
 
 ### F7. Планеты в замерах, рефракция + наклонение горизонта (`Dip`), `Noon Sight` и хвосты секстанта
 - **Текущая проблема (проверено в коде):**
-  - `Source/Logic/PlanetRenderer.cs` и `AstroMath.PlanetRaDec` уже рассчитывают и рисуют Венеру, Марс, Юпитер и Сатурн, но в замерах и рекомендациях они отключены (`README.md:33`).
+  - `Source/Logic/StarsMesh.cs` и `AstroMath.PlanetRaDec` уже рассчитывают и рисуют Венеру, Марс, Юпитер и Сатурн, но в замерах и рекомендациях они отключены (`README.md:33`).
   - В замерах не учитываются **наклонение горизонта (`Dip`)** (высота глаз на мостике `~5–7 м` → `4.0–4.7′` = `4–5 NM`!) и **атмосферная рефракция** (до `10–30′` у горизонта; `README.md:47`).
   - Отложены UX-улучшения из `CELESTIAL_REALISM_PLAN.md:252` (`M1`, `C9`, адаптивный кламп справки).
 - **Что нужно реализовать:**

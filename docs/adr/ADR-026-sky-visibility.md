@@ -1,7 +1,7 @@
 # ADR-026: Видимость STAR_SKY по состоянию неба
 
 > Статус: Accepted (2026-08-19)  
-> Связи: `Source/Logic/SkyVisibilityResolver.cs`, `Source/Logic/StarsMesh.cs`, `Source/Logic/ConstellationMesh.cs`, `Source/Logic/PlanetRenderer.cs`
+> Связи: `Source/Logic/SkyVisibilityResolver.cs`, `Source/Logic/StarsMesh.cs`, `Source/Logic/ConstellationMesh.cs`
 
 ## Решение
 

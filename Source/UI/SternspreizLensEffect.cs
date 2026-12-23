@@ -12,9 +12,9 @@ namespace UBOAT.Mods.RadioNavigation
     ///
     /// Physics (Celestaire instrument description, see docs/sternspreiz-lens-v1.md):
     /// the glass spreads a point source into a *horizontal line* and sits in the
-    /// index (star) beam only, so the horizon is untouched and only stars are
-    /// streaked. The line lies horizontal in the OBSERVER's frame, is centred on
-    /// the star, and its length is angular (zoom independent).
+    /// index (star) beam only, so the horizon is untouched and only stars and
+    /// planets are streaked. The line lies horizontal in the OBSERVER's frame, is
+    /// centred on the star, and its length is angular (zoom independent).
     ///
     /// Rendering: one batched mesh of thin quads per visible star, drawn into
     /// each sextant PIP through the proven IOpaqueImageEffect callback (the same
@@ -283,16 +283,20 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
 
             DateTime utc = GameTimeResolver.GetUtcNow();
-            double jd = AstroMath.ToJulianDay(utc);
-            double lstDeg = AstroMath.LstDeg(jd, lon);
-            float fogginess = SkyVisibilityResolver.GetFogginess();
-            double limitingMag = StarSkyConditions.LimitingMagnitude(utc, lat, lon);
-            double adaptation = StarsMesh.CurrentAdaptation;
+            var view = new SkyView
+            {
+                Utc = utc,
+                LatDeg = lat,
+                LonDeg = lon,
+                LstDeg = AstroMath.LstDeg(AstroMath.ToJulianDay(utc), lon),
+                LimitingMag = StarSkyConditions.LimitingMagnitude(utc, lat, lon),
+                Fogginess = SkyVisibilityResolver.GetFogginess(),
+                Adaptation = StarsMesh.CurrentAdaptation
+            };
 
             LensCamera camera = BuildCamera();
             float tiltDeg = SternspreizLensTilt.AngleDeg(Time.unscaledTime);
-            lastStarCount = SternspreizLensField.CollectVisibleStars(lat, lstDeg, jd,
-                (float)limitingMag, fogginess, adaptation, camera, LengthDeg,
+            lastStarCount = SternspreizLensField.CollectVisibleStars(view, camera, LengthDeg,
                 BaselineThicknessDeg, tiltDeg, MaxStars, stars);
 
             RebuildStreakMesh(tiltDeg);
@@ -300,13 +304,13 @@ namespace UBOAT.Mods.RadioNavigation
             lastRebuildFrame = Time.frameCount;
             lastCamPos = pipCamera.transform.position;
             lastCamRot = pipCamera.transform.rotation;
-            lastLstDeg = lstDeg;
+            lastLstDeg = view.LstDeg;
             lastLat = lat;
             lastFov = pipCamera.fieldOfView;
             lastLengthDeg = LengthDeg;
-            lastLimitingMag = limitingMag;
-            lastFogginess = fogginess;
-            lastAdaptation = adaptation;
+            lastLimitingMag = view.LimitingMag;
+            lastFogginess = view.Fogginess;
+            lastAdaptation = view.Adaptation;
             lastRebuildRealtime = Time.realtimeSinceStartup;
         }
 

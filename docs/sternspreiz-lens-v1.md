@@ -155,13 +155,11 @@ RadioNav.SternspreizLengthDeg = 1.5   угловая длина штриха, к
 
 `Source/Logic/SternspreizLensField.cs` — Unity-free, без единого Unity-типа (тестируется без заглушек):
 
-- `CollectVisibleStars(lat, lst, jd, limitingMag, fogginess, adaptation, cap, buffer)` —
-  обход каталога с теми же воротами, что у `StarsMesh`: пропуск no-HIP сентинела,
-  прецессия (`CelestialEphemeris.PrecessCatalog`), `AstroMath.RaDecToEnu`,
-  отсечение по `AtmosphericExtinction.CullAltitudeDeg`, `SkyBrightness.HazeLoss` +
-  `VisibilityFactor` (порог `MinVisibilityFactor = 0.002`, как у точечного слоя),
-  фотометрия `StarBrightness.BrightnessFor`, поправка `HorizonFade`, тёмная адаптация.
-  Каталог отсортирован по блеску → кэп оставляет самые яркие.
+- `CollectVisibleStars(view, camera, lineLengthDeg, thicknessDeg, rollDeg, maxStars, buffer)` —
+  обход четырёх планет, потом каталога (без no-HIP сентинела, с прецессией
+  `CelestialEphemeris.PrecessCatalog`). Место, порог видимости, цвет и яркость даёт
+  `SkyPoints`, тот же, что у `StarsMesh`, поэтому штрихи и точки не расходятся.
+  Каталог отсортирован по блеску → кэп оставляет планеты и самые яркие звёзды.
 - `BuildStreakMesh(stars, count, camera, optics, positions, colors, uvs, indices)` —
   по кваду на звезду: центр на звезде (отсчёт без смещения), длинная ось вдоль
   **`camera.R`** (горизонталь в рамке прибора, а не в мире), толщина — доля длины,
@@ -177,7 +175,7 @@ RadioNav.SternspreizLengthDeg = 1.5   угловая длина штриха, к
 пропорциональность длины дистанции, нулевая длина → ноль квадов, защита буферов.
 
 Заодно извлечён единый источник истины цвета: `Source/Logic/StarColor.cs`
-(B−V → RGB), `StarsMesh.ColorFromBV` теперь делегирует туда (было — приватная копия).
+(B−V → RGB); её зовёт `SkyPoints` для точек и штрихов.
 
 ## Опровергнутая гипотеза (не повторять)
 

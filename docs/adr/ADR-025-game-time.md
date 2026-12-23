@@ -1,7 +1,7 @@
 # ADR-025: Игровое время для STAR_SKY
 
 > Статус: Accepted (2026-08-19)  
-> Связи: `Source/Logic/GameTimeResolver.cs`, `Source/Logic/StarsMesh.cs`, `Source/Logic/ConstellationMesh.cs`, `Source/Logic/PlanetRenderer.cs`
+> Связи: `Source/Logic/GameTimeResolver.cs`, `Source/Logic/StarsMesh.cs`, `Source/Logic/ConstellationMesh.cs`
 
 ## Контекст
 
@@ -13,7 +13,7 @@
 
 - Добавить `GameTimeResolver`, который получает `GameTime` через `InjectionFramework`.
 - Нормализовать `GmtDateTime` как `DateTimeKind.Utc`, потому что игра возвращает календарное GMT-время без UTC kind.
-- Использовать resolver в `StarSkyRenderer`, `StarsMesh`, `ConstellationMesh` и `PlanetRenderer`.
+- Использовать resolver в `StarSkyRenderer`, `StarsMesh` и `ConstellationMesh`.
 - Оставить `DateTime.UtcNow` fallback только для раннего старта, когда DI ещё не предоставил `GameTime`.
 - Сбрасывать cached reference при reload мода.
 

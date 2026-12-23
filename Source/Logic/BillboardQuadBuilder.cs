@@ -4,9 +4,9 @@ using UnityEngine;
 namespace UBOAT.Mods.RadioNavigation
 {
     /// <summary>
-    /// Shared camera-facing quad assembly for the procedural sky meshes
-    /// (SRP/dedup: StarsMesh and PlanetRenderer carried verbatim copies).
-    /// Appends 4 vertices, 6 indices, 4 colors and 4 UVs. Pure mesh math.
+    /// Camera-facing quad assembly for the point mesh of stars and planets
+    /// (StarsMesh). Appends 4 vertices, 6 indices, 4 colors and 4 UVs. Pure
+    /// mesh math.
     /// </summary>
     public static class BillboardQuadBuilder
     {

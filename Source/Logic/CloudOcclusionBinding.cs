@@ -16,7 +16,7 @@ namespace UBOAT.Mods.RadioNavigation
     ///    observed cloud pass uses Zero/Zero alpha blend factors. Post-composite
     ///    GBuffer3 alpha is therefore not a cloud-opacity mask.
     ///
-    /// <see cref="Apply"/> is called from the five sky renderers every frame,
+    /// <see cref="Apply"/> is called from the four sky renderers every frame,
     /// but the expensive <see cref="Resources.FindObjectsOfTypeAll{T}"/> scan
     /// only runs on the retry schedule (~5 s) until the texture appears; after
     /// that it is cached. Everything is a no-op while

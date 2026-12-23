@@ -47,8 +47,8 @@ Phase 1a доказывает подавление модового `StarSkyRoot
 - Запрещено, перенесено из Phase 1/1a: любое использование
   `SternspreizPsfMath` (остаётся офлайн), клонирование/перестройка меша
   (`RebuildMesh` остаётся запрещён в probe), GameObject-ы на звезду,
-  глобальный blur/порог, любой выбор Sun/Moon/планет/созвездий (`TOD_`,
-  `SunDisc`, `MoonDisc`, `PlanetRenderer`, `ConstellationMesh` остаются
+  глобальный blur/порог, любой выбор Sun/Moon/созвездий (`TOD_`,
+  `SunDisc`, `MoonDisc`, `ConstellationMesh` остаются
   запрещены в probe + scope), записи в Main Camera.
 
 ## Живая приёмка — NOT RUN (реализация есть, живого прогона ещё не было)
