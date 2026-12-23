@@ -42,7 +42,7 @@ namespace UBOAT.Mods.RadioNavigation
     /// - the length is angular (zoom independent), converted to world units at
     ///   the star's shell distance.
     ///
-    /// No per-frame mesh rebuild of the 5046-star catalog: the caller collects
+    /// No per-frame mesh rebuild of the 5049-star catalog: the caller collects
     /// a capped visible subset and emits a few dozen quads, throttled by
     /// MeshRebuildPolicy on the runtime side.
     /// </summary>

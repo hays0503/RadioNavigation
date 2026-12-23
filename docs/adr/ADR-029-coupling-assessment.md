@@ -10,7 +10,7 @@
 
 **Здоровое (не трогать):**
 - Слои Data/Logic/Sound/UI — направление зависимостей чистое почти везде.
-- Весь `Data/`-статик — readonly-каталоги (`BeaconData.Stations`, `StarCatalog.Stars[5046]`, `ConstellationLines.Polylines[215]`, `LighthouseProfiles.All`, `ConsolCycleConfig.Cycle40/60/120s`) — нулевой риск связанности.
+- Весь `Data/`-статик — readonly-каталоги (`BeaconData.Stations`, `StarCatalog.Stars[5049]`, `ConstellationLines.Polylines[219]`, `LighthouseProfiles.All`, `ConsolCycleConfig.Cycle40/60/120s`) — нулевой риск связанности.
 - `StoryDecisionGateway` — reflection собран в один полюс с кэшем и тестами.
 
 **Три концентратора (уровень 1):**

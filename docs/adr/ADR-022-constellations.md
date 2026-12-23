@@ -12,9 +12,10 @@
 ## Решение
 
 ### 1. ConstellationLines.cs — статические данные
-- Python скрипт парсит `index.json` → 215 line segments (4 пропущены из-за отсутствующих HIP)
+- Python скрипт парсит `index.json` → 219 полилиний (695 отрезков), все линии 88 фигур
 - Каждая линия = массив индексов в `StarCatalog.Stars`
 - Генерируется как `int[][] Polylines` — конвенция мода (`BeaconData.cs`)
+- Дополнение 2026-12-23: скрипт терял 4 полилинии (две у Кита, по одной у Большого Пса и Единорога) — трёх их вершин нет среди звёзд до V 6.0. HIP 10826 (Мира), 30665 и 33165 добавлены в конец `StarCatalog.Stars` (индексы 5046–5048) из `stars_1_0v0_16.cat`. Рецепт тот же, что у остальных строк: собственное движение J2016.0 → 1942.0, затем прецессия IAU-1976 от J2000 с T = −0.74; проверен на всех 5046 строках, расхождение ≤ 0.0002°. Эти звёзды слабее `SkyBrightness.ZenithLimit`: `StarsMesh` их не рисует, `SextantStarId.TryFindStar` не опознаёт
 
 ### 2. ConstellationMesh.cs — MonoBehaviour
 - `LateUpdate()` — перестраивает mesh при движении камеры > порога
@@ -25,29 +26,29 @@
 ## Причина
 
 - Без линий созвездий небо выглядит "голым" — сложно ориентироваться.
-- 215 сегментов × 4 вершины = 860 вершин — тривиально для GPU.
+- 695 отрезков × 4 вершины = 2780 вершин — тривиально для GPU.
 - Тонкие квады вместо `GL.Lines` — совместимость с URP/HDRP.
 
 ## Альтернативы
 
 - **A. GL.Lines** — отвергнуто: deprecated в новых Unity, проблемы с URP.
-- **B. LineRenderer** — отвергнуто: один компонент на линию, 215 GO — overhead.
-- **C. Шейдер с geometry shader** — отвергнуто: сложность, не нужна для 215 сегментов.
+- **B. LineRenderer** — отвергнуто: один компонент на линию, 219 GO — overhead.
+- **C. Шейдер с geometry shader** — отвергнуто: сложность, не нужна для 695 отрезков.
 
 ## Tradeoff
 
-+ 215 линий, цвет как в Stellarium, mesh rebuild только при движении камеры  
-- 4 линии пропущены (HIP не в каталоге mag<6) — приемлемо  
++ 219 полилиний, цвет как в Stellarium, mesh rebuild только при движении камеры  
+- У трёх вершин слабее V 6.0 нет видимой звезды, линия проходит через пустую точку — приемлемо  
 - Ширина фиксированная 2' — можно сделать зависящей от расстояния позже
 
 ## Статус
 
-- [x] `ConstellationLines.cs` 215 line segments (Python из Stellarium index.json)
+- [x] `ConstellationLines.cs` 219 полилиний (Python из Stellarium index.json; 4 дополнены 2026-12-23)
 - [x] `ConstellationMesh.cs` mesh рендер тонких квадов
 - [x] Main.cs интеграция — создаёт `ConstellationRoot` с `ConstellationMesh`
 - [ ] Тумблер в GUI (показывать/скрывать созвездия)
 - [ ] Зависимость ширины от расстояния до звезды
 
 ```json
-{"id":"ADR-022","decision":"ConstellationLines (215 сегментов) + ConstellationMesh (тонкие квады)","reason":"Линии созвездий для навигации, конвенция BeaconData.cs","alternatives":["GL.Lines","LineRenderer","Geometry shader"],"tradeoff":"215 сегментов vs 4 пропущены, фиксированная ширина"}
+{"id":"ADR-022","decision":"ConstellationLines (219 полилиний) + ConstellationMesh (тонкие квады)","reason":"Линии созвездий для навигации, конвенция BeaconData.cs","alternatives":["GL.Lines","LineRenderer","Geometry shader"],"tradeoff":"219 полилиний, три вершины без видимой звезды, фиксированная ширина"}
 ```

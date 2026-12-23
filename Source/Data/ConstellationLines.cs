@@ -1,10 +1,10 @@
 // Auto-generated from Stellarium skycultures/modern/index.json
-// 215 constellation line segments, indices into StarCatalog.Stars
+// 219 constellation polylines (695 segments), indices into StarCatalog.Stars
 namespace UBOAT.Mods.RadioNavigation
 {
     internal static class ConstellationLines
     {
-        internal static readonly int[][] Polylines = new int[215][]
+        internal static readonly int[][] Polylines = new int[219][]
         {
             new int[] { 365, 11, 117 },
             new int[] { 11, 249, 408 },
@@ -19,6 +19,8 @@ namespace UBOAT.Mods.RadioNavigation
             new int[] { 761, 718 },
             new int[] { 291, 48, 308 },
             new int[] { 48, 279, 327, 367, 1375, 1388, 657, 1197, 291 },
+            new int[] { 5046, 1388 },
+            new int[] { 5046, 562, 284, 95, 1131, 681, 718, 1392, 284 },
             new int[] { 328, 49, 109, 989 },
             new int[] { 644, 2046, 1783, 1096, 422, 644 },
             new int[] { 496, 355, 525 },
@@ -88,6 +90,7 @@ namespace UBOAT.Mods.RadioNavigation
             new int[] { 1010, 1729 },
             new int[] { 566, 592, 786, 0, 183, 38, 418, 88 },
             new int[] { 22, 282, 38 },
+            new int[] { 282, 5048, 470, 908 },
             new int[] { 470, 47 },
             new int[] { 470, 0 },
             new int[] { 22, 462 },
@@ -117,6 +120,7 @@ namespace UBOAT.Mods.RadioNavigation
             new int[] { 607, 924, 774, 982, 846, 393, 774 },
             new int[] { 499, 610 },
             new int[] { 2333, 610, 1227, 798, 907, 1102 },
+            new int[] { 1227, 1102, 5047 },
             new int[] { 610, 1103, 740 },
             new int[] { 1103, 483 },
             new int[] { 1084, 368, 298, 98, 234 },

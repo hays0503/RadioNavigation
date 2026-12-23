@@ -20,7 +20,7 @@ namespace UBOAT.Mods.RadioNavigation
     /// each sextant PIP through the proven IOpaqueImageEffect callback (the same
     /// path the Phase-0 sentinel proved writes pixels). The star field comes
     /// from the mod's own catalog, not from the star mesh: no per-frame rebuild
-    /// of the 5046-star mesh, no global blur, Main Camera untouched.
+    /// of the 5049-star mesh, no global blur, Main Camera untouched.
     ///
     /// PlayerPrefs RadioNav.SternspreizLens: 1 = lens swung in (default 0).
     /// PlayerPrefs RadioNav.SternspreizLengthDeg: angular line length (baseline
@@ -316,7 +316,7 @@ namespace UBOAT.Mods.RadioNavigation
         /// <summary>
         /// Re-emits the capped streak mesh in the live instrument frame. When
         /// only the small roll changes, the already-collected star set is
-        /// reused; the 5046-entry catalog is not rescanned for the wobble.
+        /// reused; the 5049-entry catalog is not rescanned for the wobble.
         /// </summary>
         private void RebuildStreakMesh(float tiltDeg)
         {

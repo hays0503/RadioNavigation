@@ -106,7 +106,7 @@ namespace UBOAT.Mods.RadioNavigation
                 SkyRenderQueuePolicy.ApplySkyStage(material, bundledShaderResolved);
             }
 
-            Debug.Log("[RadioNav][ConstellationMesh] Initialized with " + ConstellationLines.Polylines.Length + " line segments");
+            Debug.Log("[RadioNav][ConstellationMesh] Initialized with " + ConstellationLines.Polylines.Length + " polylines");
         }
 
         private bool bundledShaderResolved;

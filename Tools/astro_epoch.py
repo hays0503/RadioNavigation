@@ -2,8 +2,8 @@
 """
 Star-catalog epoch helpers for the book generators.
 
-Source/Data/StarCatalog.cs is baked at epoch 1926.0 (ADR-021, JD 2424516.5) despite its
-"J1942.0" header; the game sky precesses it to the observation date
+Source/Data/StarCatalog.cs is baked at epoch 1926.0 (ADR-021, JD 2424516.5), not at the
+intended J1942.0; the game sky precesses it to the observation date
 (CelestialSkyMath.CatalogEpochJd + AstroMath.Precess). The printed books therefore
 precess the same way to the printed epoch J1942.0, so the tables agree with the
 rendered sky to within the 1939-1945 spread (about +/-3' in SHA).

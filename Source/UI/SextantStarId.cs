@@ -609,8 +609,8 @@ namespace UBOAT.Mods.RadioNavigation
             StarEntry[] stars = StarCatalog.Stars;
             for (int i = 0; i < stars.Length; i++)
             {
-                if (stars[i].DecDeg < -89.5f && stars[i].Vmag > 6f)
-                    continue; // cheap skip near-pole dim entries costs nothing
+                if (stars[i].Vmag > SkyBrightness.ZenithLimit)
+                    continue; // constellation-line vertex (ADR-022): never drawn, so never sighted
                 if (!CelestialEphemeris.IsSightableStar(stars[i].Hip))
                     continue; // Hip=0 sentinel: no identity, HIP lookup would lie
                 // Precess the catalog row (epoch 1926.0) to the sight date (P1b).

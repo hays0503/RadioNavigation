@@ -306,7 +306,7 @@ namespace UBOAT.Mods.RadioNavigation
         /// <summary>Rebuild decision (P7): camera movement rebuilds at once,
         /// while the time-driven drift (LST/latitude at ×32, moonwash, the
         /// adaptation ramp) is throttled to MinRebuildIntervalSeconds so the
-        /// 5046-star mesh is not rebuilt ~1.3×/s per mesh.</summary>
+        /// 5049-star mesh is not rebuilt ~1.3×/s per mesh.</summary>
         private bool NeedsRebuild(Camera cam, double lstDeg, float lat,
             double limitingMag, float fogginess, float safeRadius, bool adapting)
         {
@@ -394,7 +394,7 @@ namespace UBOAT.Mods.RadioNavigation
                 if (star.Hip == 0)
                     continue;
 
-                // Catalog epoch is 1926.0, not the 1942 its header claims:
+                // Catalog epoch is 1926.0, not the intended 1942:
                 // every row is precessed to the sight date (P1b), see EnsurePrecessed.
                 double raRad = precessedRaRad[i];
                 double decRad = precessedDecRad[i];

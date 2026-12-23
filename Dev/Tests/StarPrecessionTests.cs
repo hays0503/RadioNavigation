@@ -122,7 +122,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         public void Precess_Claimed1942Epoch_WouldBeOffByTensOfArcmin()
         {
             // Documents the defect this phase fixes: treating the catalog as
-            // J1942.0 (its header's claim) leaves Sirius 0.17° = 10' off.
+            // J1942.0 (the intended epoch) leaves Sirius 0.17° = 10' off.
             CelestialEphemeris.TryGetStarRaDec(32349, out double ra, out double dec);
             double raDeg = ra / Deg2Rad, decDeg = dec / Deg2Rad;
 

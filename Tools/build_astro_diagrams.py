@@ -21,7 +21,7 @@ CONST_LINES_CS = REPO_ROOT / "Source" / "Data" / "ConstellationLines.cs"
 
 
 def parse_star_catalog():
-    """Parse stars (catalog 1926.0 precessed to J1942.0), 57 nav names and 215 constellation polylines."""
+    """Parse stars (catalog 1926.0 precessed to J1942.0), 57 nav names and 219 constellation polylines."""
     nav_names = {}
     for m in re.finditer(r'\{\s*(\d+)\s*,\s*"([^"]+)"\s*\}', NAV_NAMES_CS.read_text(encoding="utf-8")):
         nav_names[int(m.group(1))] = m.group(2)

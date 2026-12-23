@@ -157,7 +157,7 @@ namespace UBOAT.Mods.RadioNavigation
         /// Effective epoch of the generated StarCatalog, JD.
         /// MEASURED, not assumed: the converter applied a 74-year shift from
         /// J2000 (T = (1942−2016)/100 against J2000-referenced positions), so
-        /// the baked epoch is 1926.0, not the 1942.0 its header claims. Check
+        /// the baked epoch is 1926.0, not the intended 1942.0. Check
         /// against independent J2000+proper-motion positions for 10 stars:
         /// best-fit epoch 1926.0 for all ten, mean residual 0.002°; at 1942
         /// the same stars are off by 0.09–0.22° (5–13 NM). Runtime precession

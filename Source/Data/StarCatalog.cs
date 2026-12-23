@@ -1,12 +1,12 @@
-// Auto-generated from Stellarium hip_gaia3 catalog (stars_0_0v0_21.cat)
-// 5046 stars, proper motion + precession to J1942.0 (STAR_SKY_PLAN §7.2)
+// Auto-generated from Stellarium hip_gaia3 catalog (stars_0_0v0_21.cat; last 3 rows: stars_1_0v0_16.cat)
+// 5049 stars, proper motion to 1942.0, equator and equinox of 1926.0 (CelestialEphemeris.CatalogEpochJd)
 namespace UBOAT.Mods.RadioNavigation
 {
     public struct StarEntry
     {
         public int Hip;
-        public float RaDeg;   // RA degrees, J1942.0
-        public float DecDeg;  // Dec degrees, J1942.0
+        public float RaDeg;   // RA degrees, equinox 1926.0
+        public float DecDeg;  // Dec degrees, equinox 1926.0
         public float Vmag;
         public float Bv;
         public bool IsNav;
@@ -14,7 +14,7 @@ namespace UBOAT.Mods.RadioNavigation
 
     public static class StarCatalog
     {
-        public static readonly StarEntry[] Stars = new StarEntry[5046]
+        public static readonly StarEntry[] Stars = new StarEntry[5049]
         {
             new StarEntry { Hip=32349, RaDeg=100.4694f, DecDeg=-16.6186f, Vmag=-1.46f, Bv=0.000f, IsNav=true },
             new StarEntry { Hip=30438, RaDeg=95.5771f, DecDeg=-52.6545f, Vmag=-0.74f, Bv=0.150f, IsNav=true },
@@ -5062,6 +5062,10 @@ namespace UBOAT.Mods.RadioNavigation
             new StarEntry { Hip=100097, RaDeg=304.1462f, DecDeg=55.1650f, Vmag=6.00f, Bv=0.050f, IsNav=false },
             new StarEntry { Hip=108612, RaDeg=329.1087f, DecDeg=6.3622f, Vmag=6.00f, Bv=-0.120f, IsNav=false },
             new StarEntry { Hip=117957, RaDeg=357.9607f, DecDeg=57.0003f, Vmag=6.00f, Bv=0.210f, IsNav=false },
+            // Fainter than V 6.0: only vertices of constellation lines (ADR-022), never drawn or sighted.
+            new StarEntry { Hip=10826, RaDeg=33.9012f, DecDeg=-3.3139f, Vmag=6.53f, Bv=1.100f, IsNav=false },
+            new StarEntry { Hip=30665, RaDeg=95.6196f, DecDeg=13.1469f, Vmag=6.60f, Bv=0.530f, IsNav=false },
+            new StarEntry { Hip=33165, RaDeg=102.7840f, DecDeg=-23.8345f, Vmag=6.91f, Bv=-0.280f, IsNav=false },
         };
     }
 }
