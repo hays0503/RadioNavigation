@@ -34,6 +34,9 @@ namespace UBOAT.Mods.RadioNavigation
             public Image FilterDimLeftImage;
             public Image FilterDimRightImage;
             public Image GlareImage;
+            /// <summary>The eye's shadow over both halves; its anchors are moved
+            /// by SextantLuneOverlay.</summary>
+            public Image EyeShadowImage;
             /// <summary>Steel rim; tinted by the light around the observer
             /// (SextantOcularBuilder.ApplySteelLight).</summary>
             public Image EdgeRingImage;
@@ -85,6 +88,7 @@ namespace UBOAT.Mods.RadioNavigation
             public Texture2D RingTexture;
             public Texture2D CircleMaskTexture;
             public Texture2D EyecupTexture;
+            public Texture2D EyeShadowTexture;
             public Texture2D OpticsGrimeTexture;
             public Image OpticsGrimeImage;
             public Material OpaqueViewMaterial;

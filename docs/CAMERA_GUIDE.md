@@ -600,7 +600,7 @@ Interior-PPv1-профиль на PIP (moot-при-inert).
 `OnDestroy`: `Instance=null`, `RemoveBlockade`, `pipFactory.Destroy`,
 `SextantPipPose.Reset`, `ClearTestAim`, `IsOpen=false`, `Destroy(canvasRoot)`,
 `bloomCut.Destroy` (тома + owned-профили `ScriptableObject`!), текстуры
-(`ring/circleMask/eyecup`), owned-спрайты (все!), `renderCheck.Destroy`
+(`ring/circleMask/eyecup/eyeShadow/opticsGrime`), owned-спрайты (все!), `renderCheck.Destroy`
 (probe-текстура). `SextantPipFactory.Destroy`: `Detach` (убрать из
 `AttachedCameras`!), `interiorMirror.Destroy` (VSR + клоны), RT
 `Release()+Destroy`, занулить камеры/данные/воду/кэши. Гейт

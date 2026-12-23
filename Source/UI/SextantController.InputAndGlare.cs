@@ -441,7 +441,7 @@ namespace UBOAT.Mods.RadioNavigation
             canvasRoot = ui.CanvasRoot;
             leftViewImage = ui.LeftViewImage;
             rightViewImage = ui.RightViewImage;
-            lune.Bind(ui.OpaqueViewMaterial);
+            lune.Bind(ui.EyeShadowImage, ui.OpaqueViewMaterial);
             filterDimLeftImage = ui.FilterDimLeftImage;
             filterDimRightImage = ui.FilterDimRightImage;
             glareImage = ui.GlareImage;
@@ -454,6 +454,7 @@ namespace UBOAT.Mods.RadioNavigation
             ringTexture = ui.RingTexture;
             circleMaskTexture = ui.CircleMaskTexture;
             eyecupTexture = ui.EyecupTexture;
+            eyeShadowTexture = ui.EyeShadowTexture;
             opticsGrimeTexture = ui.OpticsGrimeTexture;
             ownedSprites = ui.OwnedSprites;
             // NOTE: ui.OpaqueViewMaterial intentionally not cached here — the

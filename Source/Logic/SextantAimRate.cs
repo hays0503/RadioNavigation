@@ -1,7 +1,9 @@
+using System;
+
 namespace UBOAT.Mods.RadioNavigation
 {
     /// <summary>Angular rate of the direction the observer is asking to look
-    /// along, in degrees per second.</summary>
+    /// along, in degrees per second. Yaw is the part across the picture.</summary>
     public struct SextantAimRateSample
     {
         public double Yaw;
@@ -136,6 +138,9 @@ namespace UBOAT.Mods.RadioNavigation
             rate = new SextantAimRateSample(dYaw / dt, dPitch / dt);
             if (rate.Magnitude > RejectRateDegPerSec)
                 rate = new SextantAimRateSample(0d, 0d);
+            // A yaw turn moves the view only by cos(pitch): at the zenith it
+            // merely spins the picture. The guard above judges the pose itself.
+            rate.Yaw *= Math.Cos(pitchDeg * Math.PI / 180d);
             return state;
         }
     }

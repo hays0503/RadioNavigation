@@ -614,11 +614,15 @@ namespace RadioNavigation.SourceCheck
 
             string builder = SourceText("SextantOcularBuilder.cs");
             Assert.Contains("result.EyecupTexture =", builder);
+            Assert.Contains("result.EyeShadowTexture =", builder);
             Assert.Contains("result.OwnedSprites.Add", builder);
 
             string controller = SourceText("SextantController.cs");
             Assert.Contains("ownedSprites", controller);
             Assert.Contains("Destroy(ownedSprites[i])", controller);
+            Assert.Contains("Destroy(eyeShadowTexture)", controller);
+            Assert.Contains("eyeShadowTexture = ui.EyeShadowTexture;",
+                SourceText("SextantController.InputAndGlare.cs"));
 
             string bloom = SourceText("SextantBloomCut.cs");
             Assert.Contains("Destroy(leftProfile)", bloom);
@@ -3865,8 +3869,7 @@ namespace RadioNavigation.SourceCheck
 
         /// <summary>
         /// The ocular rim must be antialiased at BOTH of its boundaries, and the
-        /// eye-pupil shadow ("lune dans le scope", author 2026-10-01) must stay
-        /// wired to the player's own aim input.
+        /// eye's shadow must follow the view (<see cref="CheckEyeShadow"/>).
         ///
         /// Outer boundary: the black lens plate draws the instrument's
         /// silhouette, and a stencil Mask cuts that silhouette in a one-pixel
@@ -3876,8 +3879,9 @@ namespace RadioNavigation.SourceCheck
         ///
         /// Inner boundary: the two scene images already use it. The gate keeps
         /// the shader's aperture edge wide enough to actually soften (the old
-        /// upper bound of 2 px made "antialiased" a one-pixel notch) and keeps
-        /// the shadow term present with its four parameters.
+        /// upper bound of 2 px made "antialiased" a one-pixel notch). The shadow
+        /// in the same shader is switched off from code; its text is checked
+        /// until it leaves the bundle.
         /// </summary>
         [Fact]
         public void SextantOcularRim_IsAntialiasedAndCarriesTheEyeShadow()
@@ -3938,116 +3942,6 @@ namespace RadioNavigation.SourceCheck
                 var eyecupFactor = Regex.Match(backing, @"EyecupFactor\s*=\s*SextantRimProfile\.EyecupFactor;");
                 if (!eyecupFactor.Success)
                     problems.Add("EyecupFactor must come from the pure coverage contract, not a local literal");
-                // The overlay must call WallLight where it pushes the shadow, so
-                // the wall's brightness and the shadow's position cannot drift
-                // apart between frames.
-                var luneOverlay = FindSourceType(roots, "SextantLuneOverlay");
-                if (luneOverlay == null)
-                {
-                    problems.Add("type 'SextantLuneOverlay' not found in Source/");
-                }
-                else
-                {
-                    var write = FindMethod(luneOverlay, "Write");
-                    if (write == null)
-                    {
-                        problems.Add("SextantLuneOverlay.Write not found");
-                    }
-                    else if (!InvokesName(write, "WallLight"))
-                    {
-                        problems.Add("SextantLuneOverlay.Write does not call SextantLuneMath.WallLight - the lit wall keeps full brightness while the eye offset drags it into the field");
-                    }
-                    else if (write.ToString().IndexOf("SetFloatIfPresent(RimLightId",
-                                 StringComparison.Ordinal) < 0)
-                    {
-                        problems.Add("SextantLuneOverlay.Write does not push the wall brightness to RimLightId");
-                    }
-                    // Calling WallLight is not enough - it must be called with the
-                    // LIVE offset. A mutation that passed 0d instead of the
-                    // magnitude compiled, passed every pure test (which only see
-                    // the function) and passed a gate that only saw the call: the
-                    // wall was computed and then thrown away, so it never faded.
-                    else if (!Regex.IsMatch(write.ToString(),
-                                 @"WallLight\([^;]*Offset\.Magnitude"))
-                    {
-                    }
-                    // The PollSettings ordering (measured 2026-10-02). ReadSettings
-                    // pushes the RAW knob into the material; Write is what applies
-                    // WallLight. Gating Write on a settings change meant every poll
-                    // tick landing on a stationary offset left the material at FULL
-                    // brightness, and Tick also skips Write when the offset has not
-                    // moved, so nothing put the attenuated value back: frame
-                    // simulation of the real call order gave material 0.0900 while
-                    // WallLight prescribed 0.0000, on 100% of frames above 4 deg/s.
-                    // No unit test can see call ORDER, and both mutations of this
-                    // (raising WallDarkAboveUnits, re-gating this Write) passed all
-                    // 1353 tests before this check existed - the fifth occurrence in
-                    // this project of a change that every gate accepted.
-                    var poll = FindMethod(luneOverlay, "PollSettings");
-                    if (poll == null)
-                    {
-                        problems.Add("SextantLuneOverlay.PollSettings not found - the poll that re-pushes the wall after re-reading the knob is gone");
-                    }
-                    else
-                    {
-                        var pollText = poll.ToString();
-                        int writeAt = pollText.IndexOf("Write();", StringComparison.Ordinal);
-                        if (writeAt < 0)
-                        {
-                            problems.Add("SextantLuneOverlay.PollSettings never calls Write - the wall brightness is not re-applied after the knob is re-read");
-                        }
-                        else
-                        {
-                            // An if on the same line as the call is the shape that
-                            // reinstates the defect; a plain statement is the fix.
-                            int lineStart = pollText.LastIndexOf('\n', writeAt) + 1;
-                            var callLine = pollText.Substring(lineStart, writeAt - lineStart);
-                            if (callLine.IndexOf("if", StringComparison.Ordinal) >= 0)
-                            {
-                                problems.Add("SextantLuneOverlay.PollSettings must call Write() unconditionally - gating it on a settings change pinned the wall at FULL brightness on every poll tick that landed on a stationary offset");
-                            }
-                        }
-                    }
-                    // The bundle-version check must exist AND be called: a marker
-                    // nobody reads is indistinguishable from no marker. Fourth
-                    // occurrence of the declared-vs-used trap in this project -
-                    // existence checks keep letting the mutation through, so this
-                    // one asserts the call site, not the declaration.
-                    var report = FindMethod(luneOverlay, "ReportBundleVersion");
-                    if (report == null)
-                    {
-                        problems.Add("SextantLuneOverlay has no ReportBundleVersion - the bundled shader's _LuneWallAnchor is never read, so a stale bundle looks like a working one");
-                    }
-                    else
-                    {
-                        var bind = FindMethod(luneOverlay, "Bind");
-                        if (bind == null || !InvokesName(bind, "ReportBundleVersion"))
-                        {
-                            problems.Add("SextantLuneOverlay.Bind must call ReportBundleVersion - a version check that is never called reports nothing");
-                        }
-                        string reportText = report.ToString();
-                        if (reportText.IndexOf("HasProperty", StringComparison.Ordinal) < 0
-                            || reportText.IndexOf("ApertureCoverageVersionId", StringComparison.Ordinal) < 0
-                            || reportText.IndexOf("GetFloat(ApertureCoverageVersionId)", StringComparison.Ordinal) < 0)
-                        {
-                            problems.Add("SextantLuneOverlay.ReportBundleVersion must read the distinct _ApertureCoverageVersion property so an old bundle cannot report the inward-only coverage fix as loaded");
-                        }
-                        // Counting, not "contains Warning": each of the two
-                        // independent bundle markers has missing/zero stale paths.
-                        int warnings = Regex.Matches(luneOverlay.ToString(), @"Debug\.LogWarning").Count;
-                        if (warnings < 4)
-                        {
-                            problems.Add("SextantLuneOverlay must warn on all four stale-bundle paths (both markers missing or zero) - " + warnings + " of 4 present");
-                        }
-                        var log = FindMethod(luneOverlay, "LogRateLimited");
-                        if (log == null
-                            || log.ToString().IndexOf("aperturefix={13}", StringComparison.Ordinal) < 0
-                            || log.ToString().IndexOf("bundleHasCoverageFix ? 1 : 0", StringComparison.Ordinal) < 0)
-                        {
-                            problems.Add("SextantLuneOverlay.LogRateLimited must report the loaded aperture coverage marker so the in-game bundle proof is observable");
-                        }
-                    }
-                }
 
                 var overlayText = FindSourceType(roots, "SextantOverlay");
                 if (overlayText == null
@@ -4222,116 +4116,7 @@ namespace RadioNavigation.SourceCheck
                 }
             }
 
-            var math = FindSourceType(roots, "SextantLuneMath");
-            if (math == null)
-            {
-                problems.Add("SextantLuneMath (the tested shadow contract) is missing");
-            }
-            else
-            {
-                foreach (string required in new[]
-                {
-                    // Rate-driven (author 2026-10-02), and the alidade is not a
-                    // parameter at all: the signature itself must not grow a drum
-                    // term again.
-                    "public static SextantLuneOffset FromCameraMotion",
-                    "public static SextantLuneState Step",
-                    "public static double ShadowDistance",
-                    "public static bool IsShadowed",
-                    "public static double RimThickness",
-                    "public static SextantLuneOffset ObstructionCentre",
-                    "MaxOffsetUnits",
-                    "AttackSeconds",
-                    // The stop lag is a TIMER, so it must live in the state the
-                    // runtime keeps, not in a throwaway local.
-                    "ReleaseHoldSeconds",
-                    "DefaultStrength",
-                    // The tunables the author can dial without a rebuild, and the
-                    // probe that makes the shape measurable without a mouse.
-                    "MaxUnitsPrefsKey",
-                    "RateFullPrefsKey",
-                    "DeadZonePrefsKey",
-                    "ProbePrefsKey",
-                    // The lit wall must stay dialable: the one term that can read
-                    // as a defect rather than as optics, and a runtime material is
-                    // not addressable by name through reflection, so a preference
-                    // is the only way the author can A/B it.
-                    "RimLightPrefsKey",
-                    "WallResponse",
-                    "RimLightFrom",
-                    "RimLightMax",
-                })
-                {
-                    if (math.ToString().IndexOf(required, StringComparison.Ordinal) < 0)
-                        problems.Add("Shadow contract must expose: " + required);
-                }
-                // The author's 95 % and a real stop lag, not just a constant that
-                // happens to be named.
-                var strength = Regex.Match(math.ToString(), @"DefaultStrength\s*=\s*([0-9.]+);");
-                if (!strength.Success
-                    || double.Parse(strength.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) < 0.9)
-                    problems.Add("The shadow depth must reach the author's 95 %");
-                var hold = Regex.Match(math.ToString(), @"ReleaseHoldSeconds\s*=\s*([0-9.]+);");
-                if (!hold.Success
-                    || double.Parse(hold.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) <= 0d)
-                    problems.Add("The stop lag must be a positive dead time");
-            }
-
-            var overlay = FindSourceType(roots, "SextantLuneOverlay");
-            if (overlay == null)
-            {
-                problems.Add("SextantLuneOverlay is missing or unparseable");
-            }
-            else
-            {
-                // One message per condition on purpose. A single combined
-                // condition reported "the overlay must drive the tested math" for
-                // a mutation that touched only SextantLuneMath, which sent the
-                // debugging in the wrong direction entirely.
-                foreach (var need in new[]
-                {
-                    new { Text = "SextantLuneMath.Step", Why = "drive the tested smoothing step" },
-                    new { Text = "SextantLuneMath.FromCameraMotion", Why = "drive the tested camera-rate response" },
-                    new { Text = "SextantLuneMath.ObstructionCentre", Why = "push the tested centre into the material" },
-                    // The wall brightness must travel the WHOLE way: pref -> pure
-                    // conversion -> field -> material. Requiring only the call is
-                    // not enough - hard-coding the default in the call keeps the
-                    // gate green while the author's A/B silently does nothing
-                    // (mutation). And the conversion must be the TESTED pure one:
-                    // when the runtime clamped inline, two mutations survived
-                    // every gate.
-                    new { Text = "SextantLuneMath.RimLightFrom(", Why = "use the tested wall-knob conversion" },
-                    new { Text = "SetFloatIfPresent(RimLightId, (float)rimLight)", Why = "push the wall knob into the material" },
-                    new { Text = "PlayerPrefs.GetInt(SextantLuneMath.RimLightPrefsKey", Why = "read the wall knob" },
-                })
-                {
-                    if (overlay.ToString().IndexOf(need.Text, StringComparison.Ordinal) < 0)
-                        problems.Add("The shadow overlay must " + need.Why + ": " + need.Text);
-                }
-            }
-            // The overlay must keep the STATE (offset + hold timer), not just the
-            // offset: dropping the timer silently removes the stop lag.
-            if (overlay != null
-                && overlay.ToString().IndexOf("SextantLuneState state", StringComparison.Ordinal) < 0)
-            {
-                problems.Add("The shadow overlay must keep the animation state (offset and hold timer)");
-            }
-
-            var controller = FindSourceType(roots, "SextantController");
-            var controllerText = controller != null ? controller.ToString() : string.Empty;
-            if (controller == null
-                || controllerText.IndexOf("SextantPipPose.AimRate", StringComparison.Ordinal) < 0
-                || controllerText.IndexOf("lune.Reset()", StringComparison.Ordinal) < 0)
-            {
-                problems.Add("The shadow must read the aim rate and reset on close");
-            }
-            // The author's rule (2026-10-02): the shadow follows the CAMERA, not
-            // the cursor - with the cursor locked the camera cannot turn, so
-            // there can be no shadow. Reading the mouse axes here would bring the
-            // exact bug back, and the mouse keeps reporting while the camera is
-            // blocked, so nothing downstream could filter it out.
-            if (controllerText.IndexOf("GetAxis(\"Mouse", StringComparison.Ordinal) >= 0)
-                problems.Add("The shadow path must not read the mouse axes; use the measured aim rate");
+            CheckEyeShadow(roots, problems);
 
             // The rate must be measured BEFORE the washout stabilization: the
             // freeze holds the stabilized output still, so a shadow driven from
@@ -4396,27 +4181,6 @@ namespace RadioNavigation.SourceCheck
                     problems.Add("The input poller must not publish keyboard rates to the shadow (it follows the view now)");
             }
 
-            // The dead switches the old driver carried (mirror / half selector) and
-            // the mouse gain must be GONE, not merely unused: they are named in
-            // the telemetry and invite the next person to believe there is still
-            // a choice to make. Checked by IDENTIFIER, not by the pref string, so
-            // the prose that explains the removal does not trip the gate.
-            if (math != null)
-            {
-                string mathText = math.ToString();
-                foreach (string dead in new[]
-                {
-                    "InvertPrefsKey",
-                    "RightHalfOnlyPrefsKey",
-                    "MouseGainUnits",
-                    "KeyboardGainUnitsPerDeg",
-                })
-                {
-                    if (mathText.IndexOf(dead, StringComparison.Ordinal) >= 0)
-                        problems.Add("The dead shadow switch/gain must be removed, not just unused: " + dead);
-                }
-            }
-
             // The glare veil is a plain white quad clipped by the parent Mask.
             // With a side fixed at build time it stayed small when the ocular
             // grew with the UI scale or the window, and a grey square with hard
@@ -4427,6 +4191,126 @@ namespace RadioNavigation.SourceCheck
 
             Assert.True(problems.Count == 0,
                 $"{problems.Count} ocular rim violation(s):\n" + string.Join("\n", problems));
+        }
+
+        /// <summary>
+        /// The eye's shadow ("lune in the ocular"): one soft layer over both halves,
+        /// under the steel ring, moved by the tested lag from the turn rate of the
+        /// view. The hard shadow of the bundled shader stays off.
+        /// </summary>
+        private static void CheckEyeShadow(
+            List<Tuple<string, CompilationUnitSyntax>> roots, List<string> problems)
+        {
+            var needs = new[]
+            {
+                // The turn rate of the view -> lag -> offset -> layer.
+                new { In = "SextantController.UpdateEyeShadow", Code = "SextantAimRateSample rate = SextantPipPose.AimRate; lune.Tick(dt, IsOpen, rate.Yaw, rate.Pitch);",
+                    Why = "feed the shadow with the measured turn rate of the view" },
+                new { In = "SextantLuneOverlay.Tick", Code = "state = SextantLuneMath.Step(state, yawRateDegPerSec, pitchRateDegPerSec, dt);",
+                    Why = "keep the state of the tested lag" },
+                new { In = "SextantLuneOverlay.Tick", Code = ": SextantLuneMath.Offset(state); if (MoveTo(offset))",
+                    Why = "draw the tested offset" },
+                new { In = "SextantLuneOverlay.Draw", Code = "layer.rectTransform.anchorMin = centre - half; layer.rectTransform.anchorMax = centre + half;",
+                    Why = "place the layer by its anchors, or it leaves the ocular when the UI scale changes" },
+                new { In = "SextantLuneOverlay.Draw", Code = "0.5f + 0.5f * (float)offset.X, 0.5f + 0.5f * (float)offset.Y",
+                    Why = "turn aperture radii into parts of the ocular" },
+                new { In = "SextantLuneOverlay.Draw", Code = "0.5f * (float)SextantLuneMath.QuadHalfSideUnits",
+                    Why = "draw the quad in the size its texture was baked for" },
+                new { In = "SextantSprites.CreateEyeShadowTexture", Code = "2d * SextantLuneMath.QuadHalfSideUnits / size",
+                    Why = "bake the texture for the size of the quad" },
+                new { In = "SextantSprites.CreateEyeShadowTexture", Code = "SextantLuneMath.Shade(Math.Sqrt(dx * dx + dy * dy))",
+                    Why = "bake the tested edge" },
+                new { In = "SextantOcularBuilder.BuildOcular", Code = "Stretch(result.EyeShadowImage.rectTransform);",
+                    Why = "leave no offsets on the layer" },
+                new { In = "SextantOcularBuilder.BuildOcular", Code = "result.EyeShadowImage.raycastTarget = false;",
+                    Why = "keep the layer out of the mouse clicks" },
+
+                // Closed: at rest.
+                new { In = "SextantController.Close", Code = "lune.Reset();",
+                    Why = "put the shadow to rest" },
+                new { In = "SextantLuneOverlay.Reset", Code = "state = default(SextantLuneState); Draw(default(SextantLuneOffset));",
+                    Why = "put both the lag and the layer to rest" },
+
+                // The shader's own shadow is off.
+                new { In = "SextantController.EnsureOverlay", Code = "lune.Bind(ui.EyeShadowImage, ui.OpaqueViewMaterial);",
+                    Why = "hand over the layer and the aperture material" },
+                new { In = "SextantLuneOverlay.Bind", Code = "SwitchOffShaderShadow(apertureMaterial);",
+                    Why = "switch the shader's own shadow off" },
+                new { In = "SextantLuneOverlay.SwitchOffShaderShadow",
+                    Code = "material.SetVector(ShaderOffsetId, Vector4.zero); material.SetFloat(ShaderStrengthId, 0f); material.SetFloat(ShaderRimLightId, 0f);",
+                    Why = "clear offset, depth and lit edge" },
+
+                // The switch, and the marker of the loaded bundle.
+                new { In = "SextantLuneOverlay.PollSettings", Code = "shadowOn = PlayerPrefs.GetInt(SextantLuneMath.StrengthPrefsKey, 1) != 0;",
+                    Why = "read the strength as a switch" },
+                new { In = "SextantLuneOverlay.PollSettings", Code = "layer.enabled = shadowOn;",
+                    Why = "hide the layer when it is switched off" },
+                new { In = "SextantLuneOverlay.Bind", Code = "ReportBundleVersion(apertureMaterial);",
+                    Why = "check the version of the loaded bundle" },
+                new { In = "SextantLuneOverlay.ReportBundleVersion",
+                    Code = "bundleHasCoverageFix = material.HasProperty(ApertureCoverageVersionId) && material.GetFloat(ApertureCoverageVersionId) >= 0.5f; if (!bundleHasCoverageFix) Debug.LogWarning(",
+                    Why = "warn when _ApertureCoverageVersion is missing or 0" },
+                new { In = "SextantLuneOverlay.LogRateLimited", Code = "bundleHasCoverageFix ? 1 : 0",
+                    Why = "show the marker in the LUNE line" },
+            };
+            foreach (var need in needs)
+            {
+                string[] place = need.In.Split('.');
+                string code = CodeOf(FindMethod(FindSourceType(roots, place[0]), place[1]));
+                string wanted = CodeOf(SyntaxFactory.ParseTokens(need.Code));
+                if (code.IndexOf(wanted, StringComparison.Ordinal) < 0)
+                    problems.Add(need.In + " must " + need.Why + ": " + need.Code);
+            }
+
+            // Over everything in the tube, but under the steel ring.
+            string build = CodeOf(FindMethod(FindSourceType(roots, "SextantOcularBuilder"), "BuildOcular"));
+            int bars = build.LastIndexOf("MakeSightBar(", StringComparison.Ordinal);
+            int glare = build.IndexOf("GameObject(\"Glare\"", StringComparison.Ordinal);
+            int shadow = build.IndexOf("GameObject(\"EyeShadow\",typeof(Image));shadowGo.transform.SetParent(pipGo.transform,false);",
+                StringComparison.Ordinal);
+            int ring = build.IndexOf("GameObject(\"EdgeRing\"", StringComparison.Ordinal);
+            if (bars < 0 || glare < 0 || shadow < bars || shadow < glare || ring < shadow
+                || build.IndexOf("SiblingIndex", StringComparison.Ordinal) >= 0
+                || build.IndexOf("Sibling()", StringComparison.Ordinal) >= 0)
+                problems.Add("EyeShadow must lie in the ocular above the crosshair and the glare and below EdgeRing");
+            if (build.IndexOf("EyeShadowImage.maskable", StringComparison.Ordinal) >= 0)
+                problems.Add("EyeShadow must stay clipped by the ocular's Mask: its quad is larger than the ocular");
+
+            // The view, not the mouse: a mouse that cannot turn the camera moves
+            // no eye. The alidade does not enter the rate (SextantPipPose).
+            foreach (string name in new[] { "SextantController", "SextantLuneOverlay" })
+            {
+                if (CodeOf(FindSourceType(roots, name)).IndexOf("GetAxis", StringComparison.Ordinal) >= 0)
+                    problems.Add(name + " must not read the mouse axes; the shadow follows the measured turn rate");
+            }
+
+            // Nothing else drives the shader's shadow, and no other key is read.
+            var texts = roots.SelectMany(r => r.Item2.DescendantTokens()
+                    .Where(t => t.IsKind(SyntaxKind.StringLiteralToken))
+                    .Select(t => new { File = Path.GetFileName(r.Item1), Text = t.ValueText }))
+                .ToList();
+            foreach (var text in texts.Where(t => t.Text.StartsWith("_Lune", StringComparison.Ordinal)
+                && t.File != "SextantLuneOverlay.cs"))
+                problems.Add(text.File + " must not touch the shader's shadow: " + text.Text);
+            foreach (string property in new[] { "_LuneOffset", "_LuneStrength", "_LuneRimLight" })
+            {
+                if (texts.Count(t => t.File == "SextantLuneOverlay.cs" && t.Text == property) != 1)
+                    problems.Add("SextantLuneOverlay must name the shader property it switches off: " + property);
+            }
+            foreach (var text in texts.Where(t => t.Text.StartsWith("RadioNav.Lune", StringComparison.Ordinal)
+                && t.Text != "RadioNav.LuneStrength" && t.Text != "RadioNav.LuneProbe"))
+                problems.Add(text.File + " reads a preference the shadow no longer has: " + text.Text);
+        }
+
+        /// <summary>The code of a node without comments and white space.</summary>
+        private static string CodeOf(SyntaxNode node)
+        {
+            return node == null ? string.Empty : CodeOf(node.DescendantTokens());
+        }
+
+        private static string CodeOf(IEnumerable<SyntaxToken> tokens)
+        {
+            return string.Concat(tokens.Select(t => t.Text));
         }
 
         /// <summary>

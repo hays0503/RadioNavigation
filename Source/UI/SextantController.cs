@@ -134,6 +134,7 @@ namespace UBOAT.Mods.RadioNavigation
         private Texture2D ringTexture;
         private Texture2D circleMaskTexture;
         private Texture2D eyecupTexture;
+        private Texture2D eyeShadowTexture;
         private Texture2D opticsGrimeTexture;
         private System.Collections.Generic.List<Sprite> ownedSprites;
 
@@ -412,6 +413,7 @@ namespace UBOAT.Mods.RadioNavigation
             if (ringTexture != null) Destroy(ringTexture);
             if (circleMaskTexture != null) Destroy(circleMaskTexture);
             if (eyecupTexture != null) Destroy(eyecupTexture);
+            if (eyeShadowTexture != null) Destroy(eyeShadowTexture);
             if (opticsGrimeTexture != null) Destroy(opticsGrimeTexture);
             if (ownedSprites != null)
             {

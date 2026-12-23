@@ -60,6 +60,32 @@ namespace Tests
             Assert.Equal(-20d, rate.Pitch, 6);
         }
 
+        [Theory]
+        [InlineData(0d, 20d)]
+        [InlineData(300d, 10d)]   // 60 degrees up, as Unity reports it
+        [InlineData(60d, 10d)]
+        [InlineData(270d, 0d)]    // the zenith: the picture only spins
+        public void AYawTurnCountsOnlyByWhatTheEyeSees(double pitch, double expected)
+        {
+            SextantAimRateSample rate;
+            var state = SextantAimRate.Advance(SextantAimRate.State.Fresh, 0d, pitch, 0.1, out rate);
+            state = SextantAimRate.Advance(state, 2d, pitch, 0.1, out rate);
+            Assert.Equal(expected, rate.Yaw, 6);
+
+            // The pitch rate keeps its full size.
+            state = SextantAimRate.Advance(state, 2d, pitch + 3d, 0.1, out rate);
+            Assert.Equal(30d, rate.Pitch, 6);
+        }
+
+        [Fact]
+        public void ATeleportIsDroppedNearTheZenithToo()
+        {
+            SextantAimRateSample rate;
+            var state = SextantAimRate.Advance(SextantAimRate.State.Fresh, 10d, 275d, 0.1, out rate);
+            state = SextantAimRate.Advance(state, 130d, 275d, 0.1, out rate);
+            Assert.Equal(0d, rate.Yaw, 9);
+        }
+
         [Fact]
         public void EulerWrap359To0IsNotAJump()
         {

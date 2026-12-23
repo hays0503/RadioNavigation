@@ -9,7 +9,8 @@ namespace UBOAT.Mods.RadioNavigation
     /// <summary>
     /// Builds the sextant ocular assembly (§13.3): dark veil, eyecup shade,
     /// the circular ocular (Mask) with the two PIP RawImage halves, sight
-    /// lines, shade-filter dimmers, glare flash and the edge ring. Extracted
+    /// lines, shade-filter dimmers, glare flash, the eye's shadow and the edge
+    /// ring. Extracted
     /// from SextantOverlay.Build (SRP: lens assembly vs text columns).
     /// Pure builder: fills the shared Result DTO, owns nothing.
     /// </summary>
@@ -70,8 +71,8 @@ namespace UBOAT.Mods.RadioNavigation
         private static readonly int ApertureEdgePixelsId = Shader.PropertyToID("_ApertureEdgePixels");
 
         /// <summary>
-        /// Builds veil, eyecup, ocular, views, sights, dimmers, glare and
-        /// ring under canvasRoot. uiScale sizes the sight lines;
+        /// Builds veil, eyecup, ocular, views, sights, dimmers, glare, eye shadow
+        /// and ring under canvasRoot. uiScale sizes the sight lines;
         /// ocularSizeUnits is the live ocular side (SextantOcularSize);
         /// resourceManager/assetContext resolve the opaque view material (may
         /// yield null — views keep the stock UI shader).
@@ -294,6 +295,21 @@ namespace UBOAT.Mods.RadioNavigation
             result.GlareImage.color = new Color(1f, 1f, 1f, 0f);
             result.GlareImage.raycastTarget = false;
             Stretch(result.GlareImage.rectTransform);
+
+            // The eye's shadow falls between the eyepiece and the eye, so it lies
+            // over everything seen in the tube, but not over the steel ring. The
+            // Mask clips it. SextantLuneOverlay sets the anchors.
+            GameObject shadowGo = new GameObject("EyeShadow", typeof(Image));
+            shadowGo.transform.SetParent(pipGo.transform, false);
+            result.EyeShadowImage = shadowGo.GetComponent<Image>();
+            result.EyeShadowTexture = SextantSprites.CreateEyeShadowTexture();
+            Sprite shadowSprite = Sprite.Create(result.EyeShadowTexture,
+                new Rect(0f, 0f, result.EyeShadowTexture.width, result.EyeShadowTexture.height),
+                new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+            result.OwnedSprites.Add(shadowSprite);
+            result.EyeShadowImage.sprite = shadowSprite;
+            result.EyeShadowImage.raycastTarget = false;
+            Stretch(result.EyeShadowImage.rectTransform);
 
             // Soft radial edge blending the ocular rim into the veil.
             GameObject ringGo = new GameObject("EdgeRing", typeof(Image));

@@ -7,7 +7,7 @@ namespace UBOAT.Mods.RadioNavigation
 {
     /// <summary>
     /// Procedural sprite generation for the sextant overlay: tube-shadow
-    /// ring, eyecup shade, and the hard circle mask. Extracted from
+    /// ring, the eye's shadow, eyecup shade, and the hard circle mask. Extracted from
     /// SextantController (SRP: pixel-art generation is not device logic).
     /// The controller keeps ownership of the textures for teardown.
     /// </summary>
@@ -57,6 +57,33 @@ namespace UBOAT.Mods.RadioNavigation
         public static Sprite CreateRingSprite(Texture2D ringTexture)
         {
             return Sprite.Create(ringTexture, new Rect(0f, 0f, ringTexture.width, ringTexture.height), new Vector2(0.5f, 0.5f));
+        }
+
+        /// <summary>Creates the eye's shadow: black with a clear field in the
+        /// middle (SextantLuneMath.Shade). Caller owns and must destroy it.</summary>
+        public static Texture2D CreateEyeShadowTexture()
+        {
+            const int size = 512;
+            const double unitsPerTexel = 2d * SextantLuneMath.QuadHalfSideUnits / size;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            tex.name = "RadioNavSextantEyeShadow";
+            tex.hideFlags = HideFlags.DontSave;
+            tex.filterMode = FilterMode.Bilinear;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                double dy = (y + 0.5 - size / 2) * unitsPerTexel;
+                for (int x = 0; x < size; x++)
+                {
+                    double dx = (x + 0.5 - size / 2) * unitsPerTexel;
+                    double shade = SextantLuneMath.Shade(Math.Sqrt(dx * dx + dy * dy));
+                    pixels[y * size + x] = new Color32(0, 0, 0, ToByte((float)shade));
+                }
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply(false, true);
+            return tex;
         }
 
         /// <summary>Creates the eyecup texture; caller owns and must destroy it.</summary>
