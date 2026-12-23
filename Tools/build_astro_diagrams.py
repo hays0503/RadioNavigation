@@ -312,7 +312,9 @@ def build_fig3_sky_north(stars, polylines):
     for dec in (20, 30, 45, 60, 75):
         _, _, rr = proj(0, dec)
         grat.append(f'    <circle class="grid" cx="{cx:.1f}" cy="{cy:.1f}" r="{rr:.1f}"/>')
-        grat.append(f'    <text class="dec-lbl" x="{cx + 4:.1f}" y="{cy - rr + 13:.1f}">+{dec}°</text>')
+        # +45 and +75 stand left of the spoke: on its right a star of Andromeda and the tip of Cepheus cover them
+        dx, anch = (-4, "end") if dec in (45, 75) else (4, "start")
+        grat.append(f'    <text class="dec-lbl" x="{cx + dx:.1f}" y="{cy - rr + 13:.1f}" text-anchor="{anch}">+{dec}°</text>')
 
     spokes = []
     for hr in range(0, 24, 2):
@@ -322,7 +324,7 @@ def build_fig3_sky_north(stars, polylines):
         x0, y0, _ = proj(ra, 80.0)
         spokes.append(f'    <line class="grid" x1="{x0:.1f}" y1="{y0:.1f}" x2="{x1:.1f}" y2="{y1:.1f}"/>')
         # Outer SHA/RA degree label
-        colat_lbl = outer_r + 22.0
+        colat_lbl = outer_r + 18.0  # middle of the 36 px ring
         ang = math.radians(ra) - math.pi * 0.5
         lx = cx - colat_lbl * math.cos(ang)
         ly = cy + colat_lbl * math.sin(ang) + 4.5
@@ -346,15 +348,15 @@ def build_fig3_sky_north(stars, polylines):
     # Stars (vmag <= 4.3 inside circle)
     star_elems = []
     label_elems = []
-    # Hand-tuned label offsets for crowding-free clarity on Northern nav stars
+    # Hand-tuned label offsets for crowding-free clarity on Northern nav stars: names stay off the stars of the figures
     label_offsets = {
         "Polaris": (9, -8, "start"),
-        "Kochab": (9, 4, "start"),
-        "Dubhe": (-9, -7, "end"),
+        "Kochab": (-9, 5, "end"),
+        "Dubhe": (8, 0, "start"),
         "Alioth": (8, -8, "start"),
         "Alkaid": (9, 5, "start"),
         "Schedar": (9, 4, "start"),
-        "Mirfak": (9, 4, "start"),
+        "Mirfak": (5, 17, "start"),
         "Capella": (9, 5, "start"),
         "Vega": (-9, -6, "end"),
         "Deneb": (-9, 13, "end"),
@@ -363,7 +365,7 @@ def build_fig3_sky_north(stars, polylines):
         "Arcturus": (-9, -6, "end"),
         "Pollux": (-9, 4, "end"),
         "Elnath": (9, -5, "start"),
-        "Alpheratz": (9, 4, "start"),
+        "Alpheratz": (8, -5, "start"),
         "Hamal": (9, 4, "start"),
     }
 
@@ -460,14 +462,15 @@ def build_fig4_sky_equatorial(stars, polylines):
 
     # Ecliptic sine curve (obliquity 23.45 deg)
     ecl_pts = []
-    for i in range(0, 361, 4):
-        ra = 360.0 - i
+    for sha in range(0, 361, 4):
+        ra = 360.0 - sha
         dec = math.degrees(math.atan(math.tan(math.radians(23.445)) * math.sin(math.radians(ra))))
-        px, py = proj(ra, dec)
-        ecl_pts.append(f"{px:.1f},{py:.1f}")
+        _, py = proj(ra, dec)
+        # x from the SHA itself: proj() folds SHA 360 back to the left edge
+        ecl_pts.append(f"{x0 + sha / 360.0 * fw:.1f},{py:.1f}")
     ecl_svg = f'    <polyline class="ecliptic" points="{" ".join(ecl_pts)}"/>'
 
-    # Constellation lines (skip segments wrapping across SHA=0/360)
+    # Constellation lines
     clines = []
     for poly in polylines:
         for i in range(len(poly) - 1):
@@ -479,51 +482,56 @@ def build_fig4_sky_equatorial(stars, polylines):
                 continue
             x1, y1 = proj(sa["ra"], sa["dec"])
             x2, y2 = proj(sb["ra"], sb["dec"])
+            shifts = [(0.0, 0.0)]
             if abs(x2 - x1) > fw * 0.45:
-                continue
-            clines.append(f'    <line class="const-line" x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}"/>')
+                # Crosses SHA 0/360 (e.g. the Square of Pegasus): drawn at both edges, the frame clips each copy
+                shifts = [(fw, 0.0), (0.0, -fw)] if x1 < x2 else [(0.0, fw), (-fw, 0.0)]
+            for s1, s2 in shifts:
+                clines.append(f'    <line class="const-line" x1="{x1 + s1:.1f}" y1="{y1:.1f}" x2="{x2 + s2:.1f}" y2="{y2:.1f}"/>')
 
     # Stars
     star_elems = []
     label_elems = []
+    # Hand-tuned label offsets: names stay off the stars of the figures
     offsets = {
-        "Sirius": (8, 5, "start"),
-        "Rigel": (-8, 5, "end"),
-        "Betelgeuse": (-8, -5, "end"),
+        "Sirius": (-10, 10, "end"),
+        "Rigel": (9, 6, "start"),
+        "Betelgeuse": (-10, -9, "end"),
         "Bellatrix": (8, -6, "start"),
-        "Alnilam": (8, 12, "start"),
+        "Alnilam": (10, 5, "start"),
         "Aldebaran": (-8, -6, "end"),
         "Capella": (8, 4, "start"),
         "Elnath": (8, -4, "start"),
-        "Procyon": (-8, -5, "end"),
-        "Pollux": (8, -4, "start"),
+        "Procyon": (-8, 17, "middle"),
+        "Pollux": (-5, -8, "end"),
         "Regulus": (8, -5, "start"),
-        "Denebola": (8, -5, "start"),
+        "Denebola": (-8, 5, "end"),
         "Spica": (8, 5, "start"),
         "Arcturus": (8, -4, "start"),
-        "Antares": (8, 5, "start"),
+        "Antares": (-9, 5, "end"),
         "Vega": (8, -4, "start"),
         "Altair": (8, -4, "start"),
-        "Deneb": (8, 5, "start"),
+        "Deneb": (-9, 3, "end"),
         "Fomalhaut": (8, 5, "start"),
         "Markab": (-8, -5, "end"),
         "Enif": (8, 5, "start"),
         "Alpheratz": (-8, 13, "end"),
         "Hamal": (-8, -5, "end"),
         "Diphda": (8, 5, "start"),
-        "Menkar": (8, 5, "start"),
+        "Menkar": (-8, 5, "end"),
         "Alphard": (8, 5, "start"),
-        "Gienah": (8, 5, "start"),
+        "Gienah": (0, -10, "end"),
         "Alphecca": (8, -5, "start"),
         "Rasalhague": (8, -5, "start"),
         "Sabik": (8, 12, "start"),
         "Nunki": (-8, 5, "end"),
-        "Shaula": (8, 5, "start"),
-        "Adhara": (8, 11, "start"),
-        "Kaus Australis": (8, 5, "start"),
+        "Shaula": (8, 0, "start"),
+        "Adhara": (8, -4, "start"),
+        "Kaus Australis": (-8, 9, "end"),
+        "Menkent": (-8, -3, "end"),
         "Alkaid": (8, 4, "start"),
         "Mirfak": (8, 4, "start"),
-        "Eltanin": (8, 4, "start"),
+        "Eltanin": (8, 10, "start"),
     }
 
     for st in stars:
@@ -537,8 +545,8 @@ def build_fig4_sky_equatorial(stars, polylines):
             star_elems.append(f'    <circle cx="{x:.1f}" cy="{y:.1f}" r="{rad + 2.2:.1f}" fill="none" stroke="#7d1f16" stroke-width="0.95" opacity="0.72"/>')
             star_elems.append(f'    <circle cx="{x:.1f}" cy="{y:.1f}" r="{rad:.1f}" fill="#1c1813"/>')
             nm = st["name"]
-            if nm and nm in offsets:
-                dx, dy, anch = offsets[nm]
+            if nm:
+                dx, dy, anch = offsets.get(nm, (8, 5, "start"))
                 # Keep inside right/left edges
                 if x + dx > x0 + fw - 45 and anch == "start":
                     dx, anch = -8, "end"
