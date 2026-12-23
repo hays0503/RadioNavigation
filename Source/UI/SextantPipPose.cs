@@ -637,11 +637,10 @@ namespace UBOAT.Mods.RadioNavigation
 
         /// <summary>
         /// Drops the pipeline's temporal history while the aim is swinging
-        /// fast (see SextantTemporalReset). The smear on fast mouse turns
-        /// follows the MAIN camera — a 220 deg/s probe spin (PIP only) renders
-        /// sharp — so the reset goes to the view camera first; the PIP pair
-        /// gets it too, in case their own history ever matters. Decided by the
-        /// pure ShouldReset (rate + kill-switch), never unconditionally.
+        /// fast (see SextantTemporalReset). The view camera and both PIPs
+        /// accumulate separate histories, so each of the three is reset.
+        /// Decided by the pure ShouldReset (rate + kill-switch), never
+        /// unconditionally.
         /// </summary>
         private static void MaybeResetTemporalEffects(SextantPipFactory factory,
             Camera viewCamera, double rateDegPerSec)

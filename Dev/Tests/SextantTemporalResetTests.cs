@@ -4,12 +4,9 @@ using Xunit;
 namespace Tests
 {
     /// <summary>
-    /// Rate-gated temporal-history reset while the aim swings fast. The reset
-    /// targets the VIEW (main) camera first — a 220 deg/s probe spin (PIP
-    /// cameras only) renders sharp frames, so the smear follows the main
-    /// camera and a PIP-only reset addresses nothing (verified live, then
-    /// reverted). The PIP pair still gets the flag in case their own history
-    /// ever matters.
+    /// Rate-gated temporal-history reset while the aim swings fast. It covers
+    /// the view camera and both PIPs: each accumulates its own history (see
+    /// SextantTemporalReset).
     ///
     /// The threshold is pinned from below: probe motion stays under it, so
     /// probe-verified frames never change meaning.

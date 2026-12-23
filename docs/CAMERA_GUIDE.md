@@ -142,8 +142,13 @@ main-PPv2 off уводит глаза в `b_r −33`).
 История TAA: текущий `ResetTemporalEffects` делает **обе** операции —
 `PostProcessLayer.ResetHistory()` и `TemporalEffectsResetRequested=true`.
 Open-edge затрагивает только PIP; rate-gated путь при быстром повороте — также
-view-камеру. Один флаг без `ResetHistory` был неполным фиксом. Не шарить
-`temporalAntialiasing`-инстанс; под апскейлом пайплайн форсит `jitterSpread=1`.
+view-камеру. Один флаг без `ResetHistory` был неполным фиксом. Под апскейлом
+пайплайн форсит `jitterSpread=1`. У view-камеры и у каждого PIP **свой** объект
+`temporalAntialiasing` (он владеет текстурами истории): зеркало это поле
+пропускает, `SyncTemporalSettings` копирует четыре настройки при создании и
+каждый кадр. До 2026-12-22 объект был общим, и камеры подмешивали друг другу
+чужой кадр: тёмные полые линии созвездий, бледные звёзды. Гейт:
+`SextantPip_KeepsItsOwnTemporalHistory`.
 
 Bloom-cut сейчас always-on при открытом секстанте (`Bloom.enabled=false`,
 PIP-only том, слои 6/7, priority 1000). Он вводился против чрезмерных ореолов
@@ -334,8 +339,8 @@ Open: blockade + canvas + `ResumeRendering` (attachment + выбор маршр�
 поза применяется в LateUpdate. Close: `IsOpen=false` → `ClearTestAim` →
 снять blockade → `Detach` (вода!) → VSR off → sun disc off/reset →
 `bloomCut.Hide()` → камеры `enabled=false` → UI hide → лог `closed`.
-**Переживают закрытие** (важно для A/B!): камеры, RT, дуга, зум (липкий!), worksheet,
-`lastGoodViewCamera`, `SuppressionCount`, PlayerPrefs-гейты.
+**Переживают закрытие** (важно для A/B!): камеры, RT, истории TAA PIP, дуга,
+зум (липкий!), worksheet, `lastGoodViewCamera`, `SuppressionCount`, PlayerPrefs-гейты.
 
 ### 17.3. Wiring-минимум (`Manifest.json` дословно)
 

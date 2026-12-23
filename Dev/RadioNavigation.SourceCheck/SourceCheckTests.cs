@@ -5907,10 +5907,9 @@ namespace RadioNavigation.SourceCheck
         /// <summary>Rate-gated temporal-history reset: the pure decision
         /// (SextantTemporalReset.ShouldReset + kill-switch + threshold at or
         /// above probe motion) is consulted per-frame with the LIVE aim rate,
-        /// and the flag reaches the VIEW camera first (the smear follows the
-        /// main camera — a PIP-only reset was reverted as addressing nothing)
-        /// plus both PIP cameras. Mutations: constant arg, dropped camera,
-        /// unconditional reset, lowered threshold -&gt; FAIL.</summary>
+        /// and the reset reaches the view camera and both PIP cameras: each
+        /// accumulates its own history. Mutations: constant arg, dropped
+        /// camera, unconditional reset, lowered threshold -&gt; FAIL.</summary>
         [Fact]
         public void SextantPip_TemporalResetIsRateGated()
         {
@@ -5981,10 +5980,10 @@ namespace RadioNavigation.SourceCheck
                     // call deleted. Match the invocation instead.
                     if (!Regex.IsMatch(maybe.ToString(),
                         @"ResetTemporalEffects\s*\(\s*viewCamera\s*\)"))
-                        problems.Add("SextantPipPose.MaybeResetTemporalEffects never calls ResetTemporalEffects(viewCamera) - a PIP-only reset was already reverted as addressing nothing");
+                        problems.Add("SextantPipPose.MaybeResetTemporalEffects never calls ResetTemporalEffects(viewCamera) - the main view has its own history and smears on fast turns too");
                     if (maybe.ToString().IndexOf("LeftCamera", StringComparison.Ordinal) < 0
                         || maybe.ToString().IndexOf("RightCamera", StringComparison.Ordinal) < 0)
-                        problems.Add("SextantPipPose.MaybeResetTemporalEffects must also feed BOTH PIP cameras - their own history may matter in scenes this probe never visited");
+                        problems.Add("SextantPipPose.MaybeResetTemporalEffects must also reset BOTH PIP cameras - each accumulates its own history");
                 }
 
                 var reset = FindMethod(pose, "ResetTemporalEffects");
@@ -6107,6 +6106,87 @@ namespace RadioNavigation.SourceCheck
 
             Assert.True(problems.Count == 0,
                 $"{problems.Count} open-edge temporal-reset violation(s):\n"
+                + string.Join("\n", problems));
+        }
+
+        /// <summary>The view camera and both ocular PIPs must each keep their
+        /// own TemporalAntialiasing object: it owns the TAA history textures,
+        /// not just settings. Mirrored by reference (until 2026-12-22), the
+        /// three cameras blended each other's previous frame: hollow dark
+        /// constellation lines, washed-out stars. The four settings still
+        /// follow the main layer, at creation and every frame. Mutations:
+        /// mirror the member again, assign the object anywhere, drop a
+        /// setting, the creation or the per-frame sync -&gt; FAIL.</summary>
+        [Fact]
+        public void SextantPip_KeepsItsOwnTemporalHistory()
+        {
+            if (!ModCompiler.HasModSource) return;
+
+            var problems = new List<string>();
+            var roots = ParseAllSources();
+            var mirror = FindSourceType(roots, "SextantEffectMirror");
+            var factory = FindSourceType(roots, "SextantPipFactory");
+
+            var members = FindMethod(mirror, "GetMirrorMembers");
+            if (members == null)
+            {
+                problems.Add("SextantEffectMirror.GetMirrorMembers not found");
+            }
+            else
+            {
+                int addedAt = members.DescendantNodes()
+                    .OfType<InvocationExpressionSyntax>()
+                    .Where(call => call.ToString() == "list.Add(f)")
+                    .Select(call => call.SpanStart)
+                    .DefaultIfEmpty(-1)
+                    .Min();
+                bool skipped = members.DescendantNodes().OfType<IfStatementSyntax>()
+                    .Any(branch => branch.SpanStart < addedAt
+                        && Regex.IsMatch(branch.Condition.ToString(),
+                            @"(^|\|\|)\s*f\.FieldType\s*==\s*typeof\s*\(\s*TemporalAntialiasing\s*\)\s*(\|\||$)")
+                        && branch.Statement.DescendantNodesAndSelf()
+                            .OfType<ContinueStatementSyntax>().Any());
+                if (!skipped)
+                    problems.Add("GetMirrorMembers must skip the TemporalAntialiasing field before list.Add(f) - copied by reference, the PIPs and the main view share one TAA history");
+            }
+
+            foreach (var root in roots)
+            {
+                foreach (var write in root.Item2.DescendantNodes().OfType<AssignmentExpressionSyntax>())
+                {
+                    if (write.Left.ToString().EndsWith("temporalAntialiasing", StringComparison.Ordinal))
+                        problems.Add(Path.GetFileName(root.Item1) + " assigns " + write.Left + " - copy the settings, never the object that owns the history");
+                }
+            }
+
+            var sync = FindMethod(mirror, "SyncTemporalSettings");
+            if (sync == null)
+            {
+                problems.Add("SextantEffectMirror.SyncTemporalSettings not found - separate TAA objects would keep the PPv2 defaults instead of the game's settings");
+            }
+            else
+            {
+                if (!sync.DescendantNodes().OfType<ForStatementSyntax>()
+                    .Any(loop => loop.Condition != null
+                        && loop.Condition.ToString() == "i < targetPostLayers.Count"))
+                    problems.Add("SyncTemporalSettings must write every mirrored PIP layer");
+                foreach (string setting in new[] { "jitterSpread", "sharpness", "stationaryBlending", "motionBlending" })
+                {
+                    if (!Regex.IsMatch(sync.ToString(),
+                        @"\btarget\." + setting + @"\s*=\s*source\." + setting + @"\s*;"))
+                        problems.Add("SyncTemporalSettings does not copy " + setting + " from the main layer");
+                }
+            }
+
+            var create = FindMethod(mirror, "AddMirroredEffectComponents");
+            if (create == null || !InvokesName(create, "SyncTemporalSettings"))
+                problems.Add("AddMirroredEffectComponents must call SyncTemporalSettings - the first PIP frame may render before the first per-frame refresh");
+            var refresh = FindMethod(factory, "RefreshMirroredState");
+            if (refresh == null || !InvokesOnType(refresh, "effectMirror", "SyncTemporalSettings"))
+                problems.Add("SextantPipFactory.RefreshMirroredState must call effectMirror.SyncTemporalSettings - the game changes the settings while the sextant is open");
+
+            Assert.True(problems.Count == 0,
+                $"{problems.Count} PIP temporal-history violation(s):\n"
                 + string.Join("\n", problems));
         }
 

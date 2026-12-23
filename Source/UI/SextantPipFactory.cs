@@ -358,6 +358,9 @@ namespace UBOAT.Mods.RadioNavigation
                 // PIPs' fresh layers need the main layer's state (enabled at
                 // night by the game's BrighterNights task).
                 effectMirror.SyncAutoExposure();
+                // Each PIP keeps its own TAA history; only the settings follow
+                // the main layer.
+                effectMirror.SyncTemporalSettings();
             }
             SyncRenderScene(viewCamera);
             SyncContactShadows();

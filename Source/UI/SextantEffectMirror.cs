@@ -25,7 +25,8 @@ namespace UBOAT.Mods.RadioNavigation
     ///
     /// Extracted from SextantController (SRP: reflection plumbing is not
     /// device logic). Owns the member cache, the mirrored SSMS references
-    /// the controller refreshes each frame, and the PPv2 auto-exposure sync.
+    /// the controller refreshes each frame, and the PPv2 auto-exposure and
+    /// TAA-settings syncs.
     /// </summary>
     internal sealed class SextantEffectMirror
     {
@@ -112,6 +113,8 @@ namespace UBOAT.Mods.RadioNavigation
                     PostProcessLayer targetLayer = dst as PostProcessLayer;
                     if (targetLayer != null)
                         targetPostLayers.Add(targetLayer);
+                    // The first PIP frame may precede the first per-frame sync.
+                    SyncTemporalSettings();
                 }
                 else if (name == "SSMSGlobalFog")
                 {
@@ -625,6 +628,30 @@ namespace UBOAT.Mods.RadioNavigation
         }
 
         /// <summary>
+        /// Per-frame sync of the main layer's four TAA settings onto each PIP
+        /// layer's own TAA object: the game changes them live (options, time
+        /// scale, inside the boat). Values only - the histories stay separate
+        /// (see GetMirrorMembers).
+        /// </summary>
+        public void SyncTemporalSettings()
+        {
+            if (sourcePostLayer == null || sourcePostLayer.temporalAntialiasing == null)
+                return;
+            TemporalAntialiasing source = sourcePostLayer.temporalAntialiasing;
+            for (int i = 0; i < targetPostLayers.Count; i++)
+            {
+                PostProcessLayer layer = targetPostLayers[i];
+                if (layer == null || layer.temporalAntialiasing == null)
+                    continue;
+                TemporalAntialiasing target = layer.temporalAntialiasing;
+                target.jitterSpread = source.jitterSpread;
+                target.sharpness = source.sharpness;
+                target.stationaryBlending = source.stationaryBlending;
+                target.motionBlending = source.motionBlending;
+            }
+        }
+
+        /// <summary>
         /// Copies all public writable members of the source component onto
         /// the target (used for the PlayWay WaterCamera config: a raw added
         /// component is empty, the PIP camera needs the main camera's water
@@ -654,6 +681,14 @@ namespace UBOAT.Mods.RadioNavigation
             foreach (FieldInfo f in t.GetFields(BindingFlags.Public | BindingFlags.Instance))
             {
                 if (f.IsInitOnly || f.IsStatic)
+                    continue;
+                // The TAA object owns the history textures, not just settings.
+                // Copied by reference, the main view and both PIPs blended
+                // each other's previous frame: hollow dark constellation
+                // lines, washed-out stars (2026-12-22). Each PIP layer keeps
+                // the object its own Init created; SyncTemporalSettings
+                // copies the values.
+                if (f.FieldType == typeof(TemporalAntialiasing))
                     continue;
                 list.Add(f);
             }

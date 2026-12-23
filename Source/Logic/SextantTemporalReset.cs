@@ -7,17 +7,15 @@ namespace UBOAT.Mods.RadioNavigation
     /// aim is swinging fast. Pure decision; the Unity writes live in
     /// SextantPipPose.
     ///
-    /// Why the MAIN camera and not just the PIP pair (measured 2026-10-02):
-    /// a 220 deg/s probe spin rotates the PIP cameras with the main view
-    /// static and renders sharp frames, while fast mouse turns smear the
-    /// whole 3D frame (ocular AND main view, UI sharp, instantaneous
-    /// capture). So the smear follows the main camera, and the per-camera
-    /// PIP reset was reverted as addressing a non-effect. The pipeline keeps
-    /// temporal history the game itself resets on camera transitions; a fast
-    /// rotation outruns history convergence, and smeared bright content next
-    /// to the sharp black bezel reads as ragged bright arcs hugging the rim.
-    /// Resetting while fast keeps the presented frame sharp; when the turn
-    /// stops the history rebuilds on its own.
+    /// Covers the view camera and both PIPs, because each accumulates its own
+    /// history. The 2026-10-02 finding that only the main camera smears was
+    /// measured while all three still shared one (until 2026-12-22, see
+    /// SextantEffectMirror.GetMirrorMembers) and no longer applies. The
+    /// pipeline keeps temporal history the game itself resets on camera
+    /// transitions; a fast rotation outruns history convergence, and smeared
+    /// bright content next to the sharp black bezel reads as ragged bright
+    /// arcs hugging the rim. Resetting while fast keeps the presented frame
+    /// sharp; when the turn stops the history rebuilds on its own.
     /// </summary>
     public static class SextantTemporalReset
     {
