@@ -933,6 +933,12 @@ namespace RadioNavigation.SourceCheck
                         problems.Add("SextantOverlay.Build does not delegate to SextantOcularBuilder");
                     if (!body.Contains("SextantColumnsBuilder."))
                         problems.Add("SextantOverlay.Build does not delegate to SextantColumnsBuilder");
+                    // CanvasScaler has not run yet while Build runs. A hairline
+                    // sized by the scale factor it finds there (1) disappeared
+                    // at uiScale 0.99.
+                    if (build.DescendantNodes().OfType<MemberAccessExpressionSyntax>()
+                        .Any(m => m.Name.Identifier.Text == "scaleFactor"))
+                        problems.Add("SextantOverlay.Build reads canvas.scaleFactor before the scaler has set it");
                 }
             }
 
@@ -991,6 +997,18 @@ namespace RadioNavigation.SourceCheck
                 || !InvokesName(buildOcular, "CreateRingTexture")
                 || buildOcular.ToString().IndexOf("EdgeRing", StringComparison.Ordinal) < 0)
                 problems.Add("the active ocular EdgeRing must consume the procedural bezel texture");
+
+            // Where the index picture is not opaque yet, the horizon picture has
+            // to lie under it, or the black backing shows in the middle.
+            if (buildOcular == null
+                || CountOccurrences(buildOcular.ToString(), "typeof(SextantIndexView)") != 1
+                || CountOccurrences(buildOcular.ToString(), "SextantOpticsProfile.HorizonEnd") != 2
+                || CountOccurrences(buildOcular.ToString(), "SextantOpticsProfile.IndexStart") != 3)
+                problems.Add("both halves must overlap by the fade of SextantOpticsProfile");
+
+            var createGrime = FindMethod(sprites, "CreateOpticsGrimeTexture");
+            if (createGrime == null || !InvokesName(createGrime, "GrimePixels"))
+                problems.Add("the grime on the glass must be the tested pixels, which only take light away");
 
             Assert.True(problems.Count == 0,
                 $"{problems.Count} live-optics profile violation(s):\n"
@@ -4399,16 +4417,13 @@ namespace RadioNavigation.SourceCheck
                 }
             }
 
-            // The glare veil is a hard-edged white quad clipped by the parent
-            // Mask, so its cut lands on the aperture edge. That was the first
-            // suspect for the author's light arc and the measurement cleared it
-            // (the leak is the lens backing's shader term), so the veil is left
-            // alone - but the number must stay explicit rather than creeping
-            // back in as a bare 1.0.
-            // (a named constant, not a bare 1.0 creeping back in).
-            if (builder == null
-                || builder.ToString().IndexOf("GlareScale", StringComparison.Ordinal) < 0)
-                problems.Add("The glare veil size must be the named GlareScale, not a literal");
+            // The glare veil is a plain white quad clipped by the parent Mask.
+            // With a side fixed at build time it stayed small when the ocular
+            // grew with the UI scale or the window, and a grey square with hard
+            // edges lay over the picture near the Sun.
+            if (!InvokesWithArgument(FindMethod(builder, "BuildOcular"),
+                    "Stretch", "result.GlareImage.rectTransform"))
+                problems.Add("The glare veil must be stretched over the ocular (Stretch): nothing resizes it after the build, so a fixed side leaves a grey square in the picture when the UI scale or the window changes");
 
             Assert.True(problems.Count == 0,
                 $"{problems.Count} ocular rim violation(s):\n" + string.Join("\n", problems));
@@ -4739,8 +4754,9 @@ namespace RadioNavigation.SourceCheck
                 else if (compositeBlit.SpanStart <= scissorOn.SpanStart
                     || compositeBlit.SpanStart >= scissorOff.SpanStart)
                     problems.Add("Interior composite blit must run between EnableScissorRect and DisableScissorRect");
-                if (lensText.IndexOf("InteriorHalfSplit = 0.5f", StringComparison.Ordinal) < 0)
-                    problems.Add("Interior half split must stay at the ocular uv 0.5 seam");
+                if (scissorOn == null
+                    || scissorOn.ArgumentList.ToString().IndexOf("width * SextantOpticsProfile.IndexStart", StringComparison.Ordinal) < 0)
+                    problems.Add("Interior scissor must start where the index picture starts to fade in");
 
                 var draw = FindMethod(lens, "DrawStreaks");
                 if (draw == null

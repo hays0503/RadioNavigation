@@ -48,19 +48,6 @@ namespace UBOAT.Mods.RadioNavigation
         public static float EyecupFactor = SextantRimProfile.EyecupFactor;
 
         /// <summary>
-        /// NOT a tunable: kept as a named constant only so the sun-glare veil's
-        /// rect reads as a deliberate number in the diff. Its value is still 1.0
-        /// (the veil covers the whole ocular and the parent Mask is the cutter).
-        /// It was briefly inset to 0.97 on the theory that its hard stencil cut
-        /// caused the author's light arc; the measurement did not support that
-        /// (the leak is the lens backing's own shader term, gated by coverage),
-        /// so the change was reverted rather than left in on a hypothesis.
-        /// Mutable, not const, for the same reason as VeilAlpha: it is the third
-        /// candidate in the same A/B, and a const cannot be zeroed at runtime.
-        /// </summary>
-        public static float GlareScale = 1.0f;
-
-        /// <summary>
         /// Sizes the eyecup from the live ocular side. Called at build and from
         /// <see cref="SextantOverlay.ApplyScale"/> (a uiScale change re-derives
         /// the ocular, so the shade has to follow it or the rim goes angular
@@ -84,12 +71,12 @@ namespace UBOAT.Mods.RadioNavigation
 
         /// <summary>
         /// Builds veil, eyecup, ocular, views, sights, dimmers, glare and
-        /// ring under canvasRoot. canvasScaleFactor sizes the 1-pixel sight
-        /// lines; ocularSizeUnits is the live ocular side (SextantOcularSize);
+        /// ring under canvasRoot. uiScale sizes the sight lines;
+        /// ocularSizeUnits is the live ocular side (SextantOcularSize);
         /// resourceManager/assetContext resolve the opaque view material (may
         /// yield null — views keep the stock UI shader).
         /// </summary>
-        public static void BuildOcular(GameObject canvasRoot, float canvasScaleFactor,
+        public static void BuildOcular(GameObject canvasRoot, float uiScale,
             RenderTexture leftRt, RenderTexture rightRt,
             ResourceManager resourceManager, UnityEngine.Object assetContext,
             SextantOverlay.Result result, float ocularSizeUnits)
@@ -167,9 +154,9 @@ namespace UBOAT.Mods.RadioNavigation
             // well as the yaw (SextantPipPose), so the instrument is swung with
             // the eye and the ocular no longer stares straight ahead while you
             // look up or down; the angular gap to the index beam stays exactly
-            // `arc`, which keeps the alidade reading the true altitude. Shows
-            // only the left half of its RT so the optical axis sits at the split
-            // line (screen center); the right half of the frame is not drawn.
+            // `arc`, which keeps the alidade reading the true altitude. Its RT
+            // is drawn from the left rim to where the index picture is opaque;
+            // the optical axis sits in the middle (screen center).
             GameObject leftGo = new GameObject("LeftView", typeof(RawImage));
             leftGo.transform.SetParent(pipGo.transform, false);
             result.LeftViewImage = leftGo.GetComponent<RawImage>();
@@ -181,25 +168,27 @@ namespace UBOAT.Mods.RadioNavigation
             result.LeftViewImage.maskable = false;
             result.LeftViewImage.texture = leftRt;
             result.LeftViewImage.rectTransform.anchorMin = new Vector2(0f, 0f);
-            result.LeftViewImage.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            result.LeftViewImage.rectTransform.anchorMax = new Vector2(SextantOpticsProfile.HorizonEnd, 1f);
             result.LeftViewImage.rectTransform.offsetMin = Vector2.zero;
             result.LeftViewImage.rectTransform.offsetMax = Vector2.zero;
-            result.LeftViewImage.uvRect = new Rect(0f, 0f, 0.5f, 1f);
+            result.LeftViewImage.uvRect = new Rect(0f, 0f, SextantOpticsProfile.HorizonEnd, 1f);
 
-            // Right half: mirror camera pitched to the arc angle (0-130).
-            // Right half of its RT only; at arc=0 the halves form one
-            // continuous circling picture.
-            GameObject rightGo = new GameObject("RightView", typeof(RawImage));
+            // Right half: mirror camera pitched to the arc angle (0-130). It
+            // fades in over the left view across the middle; at arc=0 the
+            // halves form one continuous circling picture.
+            GameObject rightGo = new GameObject("RightView", typeof(SextantIndexView));
             rightGo.transform.SetParent(pipGo.transform, false);
             result.RightViewImage = rightGo.GetComponent<RawImage>();
             result.RightViewImage.raycastTarget = false;
             result.RightViewImage.maskable = false;
             result.RightViewImage.texture = rightRt;
-            result.RightViewImage.rectTransform.anchorMin = new Vector2(0.5f, 0f);
+            result.RightViewImage.color = SextantOpticsProfile.IndexTint;
+            result.RightViewImage.rectTransform.anchorMin = new Vector2(SextantOpticsProfile.IndexStart, 0f);
             result.RightViewImage.rectTransform.anchorMax = new Vector2(1f, 1f);
             result.RightViewImage.rectTransform.offsetMin = Vector2.zero;
             result.RightViewImage.rectTransform.offsetMax = Vector2.zero;
-            result.RightViewImage.uvRect = new Rect(0.5f, 0f, 0.5f, 1f);
+            result.RightViewImage.uvRect = new Rect(
+                SextantOpticsProfile.IndexStart, 0f, 1f - SextantOpticsProfile.IndexStart, 1f);
 
             // Subtle glass contamination is a separate UGUI layer: it cannot
             // alter the PIP, shader, aperture geometry, or sight-line layout.
@@ -217,38 +206,6 @@ namespace UBOAT.Mods.RadioNavigation
             Stretch(result.OpticsGrimeImage.rectTransform);
             result.OpticsGrimeImage.gameObject.SetActive(PlayerPrefs.GetInt("RadioNav.OpticsGrime", 1) != 0);
 
-            const int moteSize = 8;
-            var moteTex = new Texture2D(moteSize, moteSize, TextureFormat.RGBA32, false);
-            moteTex.name = "RadioNavSextantOpticsMote";
-            moteTex.hideFlags = HideFlags.DontSave;
-            var motePixels = new Color32[moteSize * moteSize];
-            for (int y = 0; y < moteSize; y++)
-            for (int x = 0; x < moteSize; x++)
-            {
-                float dx = (x + 0.5f - moteSize * 0.5f) / (moteSize * 0.5f);
-                float dy = (y + 0.5f - moteSize * 0.5f) / (moteSize * 0.5f);
-                float a = Mathf.Clamp01((1f - Mathf.Sqrt(dx * dx + dy * dy)) * 0.65f);
-                motePixels[y * moteSize + x] = new Color32(210, 205, 185, (byte)Mathf.RoundToInt(a * 255f));
-            }
-            moteTex.SetPixels32(motePixels);
-            moteTex.Apply(false, true);
-            result.OpticsMoteTexture = moteTex;
-            Sprite moteSprite = Sprite.Create(moteTex, new Rect(0f, 0f, moteSize, moteSize), new Vector2(0.5f, 0.5f));
-            result.OwnedSprites.Add(moteSprite);
-            result.OpticsMotes = new Image[SextantOpticsProfile.MoteCount];
-            for (int i = 0; i < result.OpticsMotes.Length; i++)
-            {
-                GameObject moteGo = new GameObject("OpticsMote" + i, typeof(Image));
-                moteGo.transform.SetParent(pipGo.transform, false);
-                Image mote = moteGo.GetComponent<Image>();
-                mote.sprite = moteSprite;
-                mote.color = new Color(1f, 0.96f, 0.84f, 0.16f);
-                mote.raycastTarget = false;
-                AnchorCenter(mote.rectTransform, 3f + (i % 3), 3f + (i % 3));
-                mote.gameObject.SetActive(PlayerPrefs.GetInt("RadioNav.OpticsMotes", 1) != 0);
-                result.OpticsMotes[i] = mote;
-            }
-
             // Opaque view material (bundle shader RadioNav/UIOpaque, Blend
             // One Zero): the game's post stack writes alpha < 1 into the
             // RTs and the stock UI shader blends the black lens backing
@@ -265,7 +222,7 @@ namespace UBOAT.Mods.RadioNavigation
                 result.LensBackingImage.material = result.OpaqueViewMaterial;
             }
 
-            // Sight crosshair (1 physical pixel): the vertical drum-alignment
+            // Sight crosshair (hairlines): the vertical drum-alignment
             // hairline between the direct/mirror halves and the horizontal line
             // of sight, each SPLIT into two arms by the aiming gap (author
             // 2026-11-04: "из перекрестия вычесть круг"). The gap radius
@@ -273,7 +230,7 @@ namespace UBOAT.Mods.RadioNavigation
             // identifiable; the arms stay short (SextantConeBox.ArmLengthUnits)
             // so the reticle is compact at ×6. Sized every frame by
             // ApplyCrossGap (UpdateSightLines) — zero-size until the first.
-            result.SightLineThicknessUnits = 1f / canvasScaleFactor;
+            result.SightLineThicknessUnits = SextantConeBox.HairlineUnits(uiScale);
             result.SplitTopImage = MakeSightBar(pipGo.transform, "SplitTop");
             result.SplitBottomImage = MakeSightBar(pipGo.transform, "SplitBottom");
             result.SightLeftImage = MakeSightBar(pipGo.transform, "SightLeft");
@@ -328,20 +285,21 @@ namespace UBOAT.Mods.RadioNavigation
                     Debug.LogWarning("[RadioNav][Sextant] DIMRECT proof failed: " + e.Message);
             }
 
-            // Glare flash inside the ocular only. It is a plain white quad (no sprite) whose alpha is the sun's glare, and it stays CLIPPED by the binary Mask: unlike LensBacking it uses the stock UI shader, so unmasking it would paint a white square over the whole screen (there is no SDF coverage to fade it). Its hard stencil cut therefore lands on the aperture edge - the first suspect for the author's light arc, but the measurement cleared it (outside the aperture the pixels are the LENS BACKING, whose shader adds the lune's lit rim without multiplying by coverage; that term is now gated). Left exactly as it was rather than "fixed" on a hypothesis.
-            // Glare flash inside the ocular only.
+            // Glare: a plain white quad whose alpha is the Sun's glare, clipped
+            // by the Mask. Stretched, so that it follows the ocular when the UI
+            // scale or the window changes.
             GameObject glareGo = new GameObject("Glare", typeof(Image));
             glareGo.transform.SetParent(pipGo.transform, false);
             result.GlareImage = glareGo.GetComponent<Image>();
             result.GlareImage.color = new Color(1f, 1f, 1f, 0f);
             result.GlareImage.raycastTarget = false;
-            AnchorCenter(result.GlareImage.rectTransform,
-                ocularSizeUnits * GlareScale, ocularSizeUnits * GlareScale);
+            Stretch(result.GlareImage.rectTransform);
 
             // Soft radial edge blending the ocular rim into the veil.
             GameObject ringGo = new GameObject("EdgeRing", typeof(Image));
             ringGo.transform.SetParent(pipGo.transform, false);
             Image ring = ringGo.GetComponent<Image>();
+            result.EdgeRingImage = ring;
             result.RingTexture = SextantSprites.CreateRingTexture();
             Sprite ringSprite = SextantSprites.CreateRingSprite(result.RingTexture);
             ring.sprite = ringSprite;
@@ -350,7 +308,21 @@ namespace UBOAT.Mods.RadioNavigation
             Stretch(ring.rectTransform);
         }
 
-        /// <summary>Creates one 1-px aiming-window bar (top/left/right).</summary>
+        /// <summary>
+        /// Puts the light of the surroundings (SextantRimProfile.SteelLight) on
+        /// the steel: a tint on the baked ring, whose alpha and geometry stay.
+        /// Called every frame while the sextant is open; written on change only.
+        /// </summary>
+        public static void ApplySteelLight(SextantOverlay.Result result, float light)
+        {
+            if (result == null || result.EdgeRingImage == null)
+                return;
+            Color tint = new Color(light, light, light);
+            if (result.EdgeRingImage.color != tint)
+                result.EdgeRingImage.color = tint;
+        }
+
+        /// <summary>Creates one hairline bar of the crosshair.</summary>
         private static Image MakeSightBar(Transform parent, string name)
         {
             GameObject go = new GameObject(name, typeof(Image));
@@ -364,7 +336,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         /// <summary>
         /// Sizes and colours the aiming crosshair (author 2026-11-04/05): the
-        /// four 1-physical-pixel arms start at the cone's angular radius (the
+        /// four hairline arms start at the cone's angular radius (the
         /// gap — every body inside it is identifiable) and run to the ocular
         /// rim (author: "хочу, чтобы линии шли дальше по сторонам"). The arms
         /// are clamped so they never leave the ocular; a degenerate gap hides
@@ -399,7 +371,7 @@ namespace UBOAT.Mods.RadioNavigation
         }
 
         /// <summary>
-        /// Re-applies the 1-physical-pixel hairline thickness (2026-09-22):
+        /// Re-applies the hairline thickness (2026-09-22):
         /// the overlay follows the game's UI scale, so the unit thickness
         /// changes with it (1 unit = uiScale pixels). The crosshair arms are
         /// re-sized immediately with the stored gap/arm so a PgUp/PgDn scale

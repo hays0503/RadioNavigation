@@ -193,6 +193,11 @@ namespace UBOAT.Mods.RadioNavigation
             frame.SunDriftLog = sunDriftLogDelegate;
             frame.PainStarIdReset = painStarIdResetDelegate;
             glare.Update(dt, frame);
+
+            // The same Sun lights the steel rim. Not the crosshair's day/night
+            // value: that one also turns to day in fog.
+            SextantOcularBuilder.ApplySteelLight(overlayResult, SextantRimProfile.SteelLight(
+                SkyVisibilityResolver.IsPlayerOutside(), sunAlt));
         }
 
         private void UpdateTableSun()
@@ -236,28 +241,14 @@ namespace UBOAT.Mods.RadioNavigation
                 SextantConeBox.ArmLengthUnits(gap, overlayResult.OcularSizeUnits), color);
         }
 
-        private void UpdateOpticsMotes()
+        /// <summary>Live switch of the grime on the glass.</summary>
+        private void UpdateOpticsGrime()
         {
-            if (overlayResult == null || overlayResult.OpticsMotes == null || overlayResult.PipRect == null)
+            if (overlayResult == null || overlayResult.OpticsGrimeImage == null)
                 return;
             bool grimeOn = PlayerPrefs.GetInt("RadioNav.OpticsGrime", 1) != 0;
-            if (overlayResult.OpticsGrimeImage != null
-                && overlayResult.OpticsGrimeImage.gameObject.activeSelf != grimeOn)
+            if (overlayResult.OpticsGrimeImage.gameObject.activeSelf != grimeOn)
                 overlayResult.OpticsGrimeImage.gameObject.SetActive(grimeOn);
-            bool motesOn = PlayerPrefs.GetInt("RadioNav.OpticsMotes", 1) != 0;
-            float seconds = Time.unscaledTime;
-            for (int i = 0; i < overlayResult.OpticsMotes.Length; i++)
-            {
-                Image mote = overlayResult.OpticsMotes[i];
-                if (mote == null) continue;
-                if (mote.gameObject.activeSelf != motesOn)
-                    mote.gameObject.SetActive(motesOn);
-                if (!motesOn) continue;
-                float x, y;
-                SextantOpticsProfile.MotePosition(i, seconds, out x, out y);
-                float half = overlayResult.OcularSizeUnits * 0.5f;
-                mote.rectTransform.anchoredPosition = new Vector2(x * half, y * half);
-            }
         }
 
         private void UpdateBodiesReadout(float dt)
@@ -464,7 +455,6 @@ namespace UBOAT.Mods.RadioNavigation
             circleMaskTexture = ui.CircleMaskTexture;
             eyecupTexture = ui.EyecupTexture;
             opticsGrimeTexture = ui.OpticsGrimeTexture;
-            opticsMoteTexture = ui.OpticsMoteTexture;
             ownedSprites = ui.OwnedSprites;
             // NOTE: ui.OpaqueViewMaterial intentionally not cached here — the
             // ocular images already hold it (SextantOcularBuilder assigns

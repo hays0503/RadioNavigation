@@ -589,7 +589,7 @@ public sealed class SextantController {
     private void UpdateFilterLabel() {} private void UpdateFilterDim() {}
     private void UpdateReadout(bool force) {} private void UpdateZoomLabel() {}
     private void UpdateGlare(float dt) {} private void UpdateStarId(float dt) {}
-    private void UpdateSightLines() {} private void UpdateOpticsMotes() {}
+    private void UpdateSightLines() {} private void UpdateOpticsGrime() {}
     private void UpdateBodiesReadout(float dt) {} private void UpdateMoonParity(float dt) {}
     private void ToggleHelp() {} private void PollUiScale() {} private void UpdateTableSun() {}
     public bool TryGetPositionForProbe(out float lat, out float lon) { lat = lon = 0; return true; }

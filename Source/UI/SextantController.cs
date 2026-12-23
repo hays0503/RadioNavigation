@@ -135,7 +135,6 @@ namespace UBOAT.Mods.RadioNavigation
         private Texture2D circleMaskTexture;
         private Texture2D eyecupTexture;
         private Texture2D opticsGrimeTexture;
-        private Texture2D opticsMoteTexture;
         private System.Collections.Generic.List<Sprite> ownedSprites;
 
         // Cached delegates for the per-frame input poller: method-group
@@ -334,7 +333,7 @@ namespace UBOAT.Mods.RadioNavigation
                 UpdateGlare(Time.unscaledDeltaTime);
                 UpdateStarId(Time.unscaledDeltaTime);
                 UpdateSightLines();
-                UpdateOpticsMotes();
+                UpdateOpticsGrime();
                 UpdateReadout(false);
                 UpdateBodiesReadout(Time.unscaledDeltaTime);
                 UpdateMoonParity(Time.unscaledDeltaTime);
@@ -414,7 +413,6 @@ namespace UBOAT.Mods.RadioNavigation
             if (circleMaskTexture != null) Destroy(circleMaskTexture);
             if (eyecupTexture != null) Destroy(eyecupTexture);
             if (opticsGrimeTexture != null) Destroy(opticsGrimeTexture);
-            if (opticsMoteTexture != null) Destroy(opticsMoteTexture);
             if (ownedSprites != null)
             {
                 for (int i = 0; i < ownedSprites.Count; i++)

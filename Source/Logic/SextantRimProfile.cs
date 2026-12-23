@@ -177,6 +177,28 @@ namespace UBOAT.Mods.RadioNavigation
         /// bevel, so the step shows up in the composited COLOUR.
         /// </summary>
         public const float MaxLuminanceRisePerPixel = 0.075f;
+
+        /// <summary>The steel on a dark night, against 1 by day: its lit side then
+        /// stands at 7 of 255 instead of 57 and no longer outshines the sky.</summary>
+        public const float SteelNight = 0.25f;
+
+        /// <summary>The steel under the lamps inside the boat.</summary>
+        public const float SteelInside = 0.6f;
+
+        /// <summary>
+        /// Light on the steel, as the sRGB grey that tints the baked ring. It
+        /// follows the game's own twilight (TOD_Sky.LerpValue): night from 7
+        /// degrees below the horizon, full day from 3.5 above it. Whole 8-bit
+        /// steps, so the caller writes only when something changes.
+        /// </summary>
+        public static float SteelLight(bool outside, float sunAltitudeDeg)
+        {
+            if (!outside)
+                return SteelInside;
+            float day = Clamp01((sunAltitudeDeg + 7f) / 10.5f);
+            return (float)Math.Round((SteelNight + (1f - SteelNight) * day) * 255f) / 255f;
+        }
+
         /// <summary>Evaluates the source-over RGBA texture at a normalized radius.</summary>
         public static SextantRimSample Evaluate(float radius, float lightFacing)
         {

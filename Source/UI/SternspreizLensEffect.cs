@@ -41,9 +41,6 @@ namespace UBOAT.Mods.RadioNavigation
         internal const float MaxLengthDeg = 3f;
         internal const int MaxStars = 48;
         private const float LensOpacity = 0.52f;
-        // uv 0.5 of the PIP target is the split between the horizon half and
-        // the alidade half of the ocular (SextantOcularBuilder uvRects).
-        private const float InteriorHalfSplit = 0.5f;
         // Guard radius for the "compact source" test, in extended-solar-disc
         // radii. Half the solar disc separates the two cases that matter
         // inside the boat: a bare bulb is far below it, an instrument glass
@@ -457,14 +454,15 @@ namespace UBOAT.Mods.RadioNavigation
             commandBuffer.SetGlobalTexture(InteriorGlowTextureId,
                 new RenderTargetIdentifier(InteriorGlowTargetAId));
             // Scoped to the alidade half by scissor, not by which camera the
-            // callback arrived on: the RawImage that shows uv 0.5..1 covers
-            // exactly this half of the target, so the horizon half stays
+            // callback arrived on: SextantIndexView shows exactly this part of
+            // the target, so outside the fade the horizon half stays
             // byte-identical even when the SRP hands both PIP cameras the
             // same colour buffer.
             if (!sourceAliasesDestination)
                 commandBuffer.Blit(source, destination);
             commandBuffer.EnableScissorRect(
-                new Rect(width * InteriorHalfSplit, 0f, width * (1f - InteriorHalfSplit), height));
+                new Rect(width * SextantOpticsProfile.IndexStart, 0f,
+                    width * (1f - SextantOpticsProfile.IndexStart), height));
             commandBuffer.Blit(sceneSource, destination, interiorMaterial, 3);
             commandBuffer.DisableScissorRect();
             commandBuffer.SetGlobalTexture(InteriorGlowTextureId, Texture2D.blackTexture);

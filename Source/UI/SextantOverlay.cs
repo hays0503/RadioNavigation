@@ -34,7 +34,10 @@ namespace UBOAT.Mods.RadioNavigation
             public Image FilterDimLeftImage;
             public Image FilterDimRightImage;
             public Image GlareImage;
-            // Aiming crosshair (author 2026-11-04): four 1-physical-pixel arms
+            /// <summary>Steel rim; tinted by the light around the observer
+            /// (SextantOcularBuilder.ApplySteelLight).</summary>
+            public Image EdgeRingImage;
+            // Aiming crosshair (author 2026-11-04): four hairline arms
             // split by the gap whose radius equals the identification cone —
             // recoloured day/night and re-sized with the cone every frame.
             public Image SplitTopImage;
@@ -46,7 +49,8 @@ namespace UBOAT.Mods.RadioNavigation
             /// (SextantOcularBuilder.ApplySightLineThickness).</summary>
             public float ConeGapRadiusUnits;
             public float ConeArmUnits;
-            /// <summary>Thickness of a 1-physical-pixel line in canvas units.</summary>
+            /// <summary>Hairline thickness in canvas units
+            /// (SextantConeBox.HairlineUnits).</summary>
             public float SightLineThicknessUnits;
             /// <summary>Live ocular side in canvas units (SextantOcularSize):
             /// the sight lines, the cone box and the debug-aim offset all
@@ -82,9 +86,7 @@ namespace UBOAT.Mods.RadioNavigation
             public Texture2D CircleMaskTexture;
             public Texture2D EyecupTexture;
             public Texture2D OpticsGrimeTexture;
-            public Texture2D OpticsMoteTexture;
             public Image OpticsGrimeImage;
-            public Image[] OpticsMotes;
             public Material OpaqueViewMaterial;
             public bool OwnsOpaqueViewMaterial;
             // Sprites created with Sprite.Create are NOT owned by the canvas
@@ -123,7 +125,9 @@ namespace UBOAT.Mods.RadioNavigation
             scaler.referenceResolution = new Vector2(Screen.width, Screen.height) / uiScale;
             scaler.matchWidthOrHeight = 1f;
 
-            SextantOcularBuilder.BuildOcular(canvasRoot, canvas.scaleFactor,
+            // uiScale, not canvas.scaleFactor: the scaler has not run yet, so
+            // that still reads 1.
+            SextantOcularBuilder.BuildOcular(canvasRoot, uiScale,
                 leftRt, rightRt, resourceManager, assetContext, result, ocularSize);
             SextantColumnsBuilder.BuildColumns(canvasRoot, result, uiScale, ocularSize);
 
@@ -203,9 +207,9 @@ namespace UBOAT.Mods.RadioNavigation
                     placement.anchorX, placement.anchorY);
             }
             result.FixCardAvailableUnits = placement.maxHeightUnits;
-            // The overlay units follow the scale, so the 1-physical-pixel
-            // hairlines must be re-derived (1 unit = uiScale pixels).
-            SextantOcularBuilder.ApplySightLineThickness(result, 1f / uiScale);
+            // The overlay units follow the scale, so the hairlines must be
+            // re-derived (1 unit = uiScale pixels).
+            SextantOcularBuilder.ApplySightLineThickness(result, SextantConeBox.HairlineUnits(uiScale));
         }
 
         /// <summary>Ocular fraction from PlayerPrefs (RadioNav.OcularScale),

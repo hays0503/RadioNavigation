@@ -58,5 +58,18 @@ namespace UBOAT.Mods.RadioNavigation
             float arm = ocular * 0.5f - gapRadiusUnits;
             return arm > 0f ? arm : 0f;
         }
+
+        /// <summary>
+        /// Thickness of the crosshair's hairlines: 1.5 pixels, in canvas units.
+        /// The lines are centred on the middle of the screen, which lies between
+        /// two pixel centres on an even side and on one on an odd side, so a line
+        /// of a pixel or less can miss every centre and disappear (live at
+        /// uiScale 0.99). 1.5 always covers two or one of them, the same on both
+        /// sides, with a quarter of a pixel to spare for rounding.
+        /// </summary>
+        public static float HairlineUnits(float uiScale)
+        {
+            return 1.5f / uiScale;
+        }
     }
 }

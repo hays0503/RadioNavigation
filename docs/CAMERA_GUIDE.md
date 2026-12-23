@@ -225,9 +225,10 @@ sun disc (`Active = IsOpen && rightFilters>0`), exterior-фог.
 не фиксированные 512². Камеры используют **attached либо standalone**, не оба;
 ручного `Render()` нет. Материал — непрозрачный
 из бандла (цепочка `ResourceManager → bundle → Assets/Packages/testui/<name>`;
-стоковый UI-шейдер × alpha RT!). Аудит цветов: views/RawImages white,
-dims transparent, backing black. `uvRect` левой/правой RawImage — 0…0.5 / 0.5…1;
-это половины соответствующих RT. Координаты измерения выводятся из текущего
+стоковый UI-шейдер × alpha RT!). Аудит цветов: левая RawImage white, правая —
+`SextantOpticsProfile.IndexTint`, dims transparent, backing black. `uvRect`
+левой/правой — 0…0.54 / 0.46…1: в общей полосе правая (`SextantIndexView`)
+проявляется поверх левой. Координаты измерения выводятся из текущего
 layout, uiScale и разрешения; не переносить DISC-боксы старого стенда вслепую.
 
 ## 10. Тома и перископ-эталон

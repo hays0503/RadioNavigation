@@ -610,9 +610,9 @@ namespace Tests
         [Fact]
         public void BothHalvesShareOneApertureSpace()
         {
-            // The two RawImages are half-width quads whose UVs are halved by
-            // uvRect, so each side renders p.x in [-1,0] and [0,+1] of the SAME
-            // unit disc. The one property that can fail is a SEAM: if the halves
+            // The uvRects of the two images cut out exactly the part of the
+            // target each of them covers, so both render p of the SAME unit
+            // disc. The one property that can fail is a SEAM: if the halves
             // ever disagreed about coordinates again, the shadow would jump at
             // the split line and the crescent would stop being one crescent.
             SextantLuneOffset offset = FromMotion(40d, 0d);

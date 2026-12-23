@@ -43,6 +43,30 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         }
 
         [Fact]
+        public void SteelFollowsTheLightAroundTheObserver()
+        {
+            float night = SextantRimProfile.SteelLight(true, -30f);
+
+            // By day the ring as it was baked; almost black at night; in between
+            // under the lamps, whatever the Sun does outside.
+            Assert.Equal(1f, SextantRimProfile.SteelLight(true, 30f));
+            Assert.InRange(LitSteel(1f), 50.0, 65.0);
+            Assert.InRange(LitSteel(night), 1.0, 10.0);
+            Assert.InRange(LitSteel(SextantRimProfile.SteelLight(false, -30f)), 20.0, 40.0);
+            Assert.Equal(SextantRimProfile.SteelLight(false, -30f), SextantRimProfile.SteelLight(false, 30f));
+
+            // Through the twilight it only rises, one 8-bit step at a time.
+            float previous = night;
+            for (float altitude = -8f; altitude <= 5f; altitude += 0.05f)
+            {
+                float light = SextantRimProfile.SteelLight(true, altitude);
+                Assert.InRange((light - previous) * 255f, -0.001f, 1.001f);
+                previous = light;
+            }
+            Assert.Equal(1f, previous);
+        }
+
+        [Fact]
         public void RimOverlapCoversTheDefectZone()
         {
             // The author's fix (2026-10-02): the ring must be OPAQUE from
@@ -106,6 +130,25 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         {
             return (0.299f * s.R + 0.587f * s.G + 0.114f * s.B) * s.A
                 + background * (1f - s.A);
+        }
+
+        // Brightest point of the rim on the screen (0..255). The tint scales the
+        // steel in linear light, like every colour of the overlay.
+        private static double LitSteel(float light)
+        {
+            double brightest = 0d;
+            for (float r = 0.90f; r <= 1f; r += 0.002f)
+            {
+                SextantRimSample sample = SextantRimProfile.Evaluate(r, 1f);
+                brightest = Math.Max(brightest, sample.A * Linear(sample.R) * Linear(light));
+            }
+            return 255d * (brightest <= 0.0031308
+                ? 12.92 * brightest : 1.055 * Math.Pow(brightest, 1d / 2.4) - 0.055);
+        }
+
+        private static double Linear(double srgb)
+        {
+            return srgb <= 0.04045 ? srgb / 12.92 : Math.Pow((srgb + 0.055) / 1.055, 2.4);
         }
 
         [Fact]

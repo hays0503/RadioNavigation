@@ -90,6 +90,34 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         }
 
         [Fact]
+        public void Hairline_CoversAPixelAtEveryScale()
+        {
+            // Widths and heights of common screens, and odd window sizes. A pixel
+            // is drawn when its centre lies inside the line.
+            int[] sides =
+            {
+                720, 768, 769, 800, 900, 1024, 1050, 1080, 1081, 1200, 1280,
+                1366, 1367, 1440, 1600, 1680, 1920, 2160, 2560, 3440, 3840
+            };
+            foreach (int side in sides)
+            {
+                for (int percent = 50; percent <= 200; percent++)
+                {
+                    float uiScale = percent / 100f;
+                    // CanvasScaler: pixels per unit = side / (side / uiScale).
+                    float pixels = SextantConeBox.HairlineUnits(uiScale) * (side / (side / uiScale));
+                    int covered = 0;
+                    for (int i = side / 2 - 3; i <= side / 2 + 3; i++)
+                    {
+                        if (Math.Abs(i + 0.5f - side * 0.5f) < pixels * 0.5f)
+                            covered++;
+                    }
+                    Assert.Equal(side % 2 == 0 ? 2 : 1, covered);
+                }
+            }
+        }
+
+        [Fact]
         public void GapDiameter_DegenerateInputs_AreZero()
         {
             Assert.Equal(0f, SextantConeBox.DiameterUnits(0.5, 0.0, 600f));

@@ -213,7 +213,8 @@ RadioNav.SternspreizLengthDeg = 1.5   угловая длина штриха, к
   толщина = **1.5 ×** (ядро лампы много крупнее звёздного PSF, а настоящий цилиндр задаёт длину
   диафрагмой, а не источником); интенсивность **4.0**, потолок **0.20**.
 - **Половина экрана — ножницы, а не выбор камеры.** Composite обрезан
-  `EnableScissorRect(InteriorHalfSplit·width … )` / `DisableScissorRect()`, потому что SRP иногда
+  `EnableScissorRect(SextantOpticsProfile.IndexStart·width … )` / `DisableScissorRect()` (uv 0.46,
+  здесь начинает проявляться алидадная картинка), потому что SRP иногда
   отдаёт обоим PIP-камерам один цветовой буфер: без ножниц interior-оптика красила и горизонтную
   половину (замерено живьём). Гейт `Sternspreiz_LensIsOptInPipOnlyAndGated` проверяет это
   структурно (ножницы прямо в теле метода, composite-blit прохода 3 между ними); мутации
