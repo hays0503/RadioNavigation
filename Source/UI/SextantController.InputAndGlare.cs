@@ -194,8 +194,7 @@ namespace UBOAT.Mods.RadioNavigation
             frame.PainStarIdReset = painStarIdResetDelegate;
             glare.Update(dt, frame);
 
-            // The same Sun lights the steel rim. Not the crosshair's day/night
-            // value: that one also turns to day in fog.
+            // The same Sun lights the steel rim.
             SextantOcularBuilder.ApplySteelLight(overlayResult, SextantRimProfile.SteelLight(
                 SkyVisibilityResolver.IsPlayerOutside(), sunAlt));
         }
@@ -222,7 +221,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         /// <summary>
         /// Aiming crosshair (P7 follow-up, author 2026-11-04): thin black by
-        /// day, greenish luminous paint at night; the four arms are split by
+        /// day, dim luminous paint at night; the four arms are split by
         /// the gap whose radius equals the identification cone (fixed 1.0°, so
         /// the gap grows with the zoom) and stay short (compact at ×6). Every
         /// write is guarded (called every frame while open).
@@ -232,7 +231,7 @@ namespace UBOAT.Mods.RadioNavigation
             if (overlayResult == null)
                 return;
 
-            Color color = SextantSightLineColor.For(SkyVisibilityResolver.GetVisibility());
+            Color color = SextantSightLineColor.For((float)(90.0 - SkyVisibilityResolver.GetSunZenithDeg()));
             float fov = viewCamera != null ? viewCamera.fieldOfView : 0f;
             double pipFov = fov / zoom.FovDivisor;
             double cone = SightabilityGate.EffectiveConeDeg();

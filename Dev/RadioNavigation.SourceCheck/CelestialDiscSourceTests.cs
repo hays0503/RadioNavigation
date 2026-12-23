@@ -44,6 +44,15 @@ namespace RadioNavigation.SourceCheck
         }
 
         [Fact]
+        public void SightLines_FollowTheSunNotTheVisibilityOfTheStars()
+        {
+            // GetVisibility is full from -7 degrees down and falls to zero in
+            // fog: it would paint the line in twilight and blacken it at night.
+            Var(Method(Source("UI/SextantController.cs"), "UpdateSightLines"), "color",
+                "SextantSightLineColor.For((float)(90.0 - SkyVisibilityResolver.GetSunZenithDeg()))");
+        }
+
+        [Fact]
         public void CelestialDisc_CaptureProviderIsConnectedAndBodyGated()
         {
             var controller = Source("UI/SextantController.cs");
