@@ -395,7 +395,6 @@ namespace UBOAT.Mods.RadioNavigation
             StarsMesh.Shielded = false;
             SunDiscRenderer.Active = false;
             SunDiscRenderer.ResetDirection();
-            CameraResolver.UnfreezeRadius();
 
             DestroyOwnedOverlayAssets();
             renderCheck.Destroy();
@@ -548,9 +547,6 @@ namespace UBOAT.Mods.RadioNavigation
             IsOpen = true;
             SunDiscRenderer.Active = true;
             UpdateGlare(0f);
-            // Freeze the sky-shell radius (P7): the PIP mirrors its far clip
-            // every frame, so a live radius would make the stars jump mid-sight.
-            CameraResolver.FreezeRadius(viewCamera);
             // Bloom-cut is always-on while open (512x512 PIP: halos + NaN
             // black blocks from the 1080p-tuned bloom) - arm it on the open
             // edge, otherwise it would wait for the first filter keypress.
@@ -584,12 +580,11 @@ namespace UBOAT.Mods.RadioNavigation
             SextantPipPose.ClearTestAim();
             // A closed sextant must never show a stale crescent.
             lune.Reset();
-            // The sky shell may breathe again (P7), and the shade filters no
-            // longer shield the lookout's dark adaptation (P4).
+            // The shade filters no longer shield the lookout's dark
+            // adaptation (P4).
             StarsMesh.Shielded = false;
             SunDiscRenderer.Active = false;
             SunDiscRenderer.ResetDirection();
-            CameraResolver.UnfreezeRadius();
             StarsMesh.Shielded = false;
             if (gameInput != null)
                 gameInput.RemoveBlockade(this);

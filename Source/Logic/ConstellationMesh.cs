@@ -184,10 +184,12 @@ namespace UBOAT.Mods.RadioNavigation
             double lstDeg = AstroMath.LstDeg(jd, lon);
 
             // Ocular-aware width: capture the view key (open edge, zoom step,
-            // UI scale) and rebuild immediately when it changes, so the line
-            // width follows the view the player is actually looking at.
+            // UI scale, shell radius) and rebuild immediately when it changes, so
+            // the line width follows the view the player is actually looking at
+            // and the lines stay on the same shell as the stars.
             ConstellationViewKey key = ConstellationWidthPolicy.Capture(
-                SextantController.IsOpen, SextantController.CurrentFovDivisor, SextantController.UiScale());
+                SextantController.IsOpen, SextantController.CurrentFovDivisor, SextantController.UiScale(),
+                CameraResolver.SafeRadius(cam));
             bool keyChanged = ConstellationWidthPolicy.KeyChanged(key, lastViewKey);
 
             // Rebuild mesh only if camera/position/LST changed significantly

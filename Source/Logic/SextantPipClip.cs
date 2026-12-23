@@ -27,15 +27,15 @@ namespace UBOAT.Mods.RadioNavigation
         /// lines and the bezel in one measurement.
         ///
         /// The value must clear both the sea horizon and the celestial shell: the
-        /// star layer reports radius 3825 (CameraResolver.WorldRadiusM is 3900)
+        /// shell stays at 3900 while the sextant is open (CameraResolver.SafeRadius)
         /// and the main camera sits at far 4500.
         /// </summary>
         public const double FarPlane = 9000.0;
 
         /// <summary>
-        /// Radius of the celestial shell, from CameraResolver.WorldRadiusM (3900)
-        /// after the safety factor StarsMesh applies. Recorded here so the test
-        /// that bounds <see cref="FarPlane"/> cites a number rather than a story.
+        /// Radius of the celestial shell while the sextant is open, the same as
+        /// CameraResolver.WorldRadiusM. Recorded here so the test that bounds
+        /// <see cref="FarPlane"/> cites a number rather than a story.
         /// </summary>
         public const double CelestialShellRadius = 3900.0;
 

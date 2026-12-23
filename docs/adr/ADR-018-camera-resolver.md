@@ -12,6 +12,7 @@
 ## Решение
 
 - Новый `Source/Logic/CameraResolver.cs` — `TryResolve(out Camera)`, `SafeRadius(cam)=Min(3900, farClip*0.85)`, `IsMapMode()`, `InstallOnce()`, `ResetForReload()`.
+- Дополнение 2026-12-23: пока секстант открыт, `SafeRadius` = 3900 м при любом `farClip`. Камеры окуляра видят дальше (`SextantPipClip.FarPlane` = 9000 м), а `farClip` главной камеры при выходе на мостик прыгает с 40 на 4500 м: раньше радиус замораживался при открытии, и внутри лодки это давало 34 м.
 - Приоритет как у `BeamGlow:361`: `Camera.main → Periscope device → hook → FindScreenCamera` + `IsUtility` по имени.
 - `CameraMode` сравниваем строкой `ToString()=="Generic"/"Map"` чтобы не зависеть от точного enum в `com.uboat.game`.
 - `LighthouseBeamGlow.ResolveCamera:361` делегирует в `CameraResolver.TryResolve` + `renderingCamera = cam`; `InstallRenderHook:476` → `Resolver.InstallOnce()`; `ResetStatics:490` → `Resolver.ResetForReload()` + destroy tex.

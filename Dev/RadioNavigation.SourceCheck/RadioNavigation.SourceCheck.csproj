@@ -45,6 +45,7 @@
     <Compile Include="DocumentationTests.cs" />
     <Compile Include="TempProbeTests.cs" />
     <Compile Include="CurrentVectorsMapSourceTests.cs" />
+    <Compile Include="SkyShellRadiusTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

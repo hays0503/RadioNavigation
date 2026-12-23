@@ -37,9 +37,6 @@ namespace UBOAT.Mods.RadioNavigation
         // (AssemblyQualifiedName changes per load; FullName does not).
         private const string ResolverTypeFullName = "UBOAT.Mods.RadioNavigation.CameraResolver";
 
-        /// <summary>Sky-shell radius frozen while the sextant is open (P7).</summary>
-        private static float? frozenRadius;
-
         /// <summary>
         /// Резолвит камеру текущего вида. Приоритет:
         /// 1. Periscope/device camera (Generic mode) — она реально рисует
@@ -97,28 +94,18 @@ namespace UBOAT.Mods.RadioNavigation
             return cam != null;
         }
 
+        /// <summary>
+        /// Sky-shell radius. It must fit the view camera's far clip, which the
+        /// game keeps at 40 m inside the boat and at 4500 m outside. While the
+        /// sextant is open it is constant: the ocular cameras see past the whole
+        /// shell anywhere (SextantPipClip.FarPlane), so a sextant opened inside
+        /// and carried to the bridge cannot leave a sky layer on a 34 m shell.
+        /// </summary>
         public static float SafeRadius(Camera cam)
         {
-            // Frozen while the sextant is open (P7): the PIP mirrors its far
-            // clip per frame, so a live radius would breathe and make the star
-            // shell jump mid-sight.
-            if (frozenRadius.HasValue)
-                return frozenRadius.Value;
-            if (cam == null) return WorldRadiusM;
+            if (cam == null || SextantController.IsOpen)
+                return WorldRadiusM;
             return Mathf.Min(WorldRadiusM, cam.farClipPlane * 0.85f);
-        }
-
-        /// <summary>Freezes the sky-shell radius at the current view camera's
-        /// value (sextant open).</summary>
-        public static void FreezeRadius(Camera cam)
-        {
-            frozenRadius = SafeRadius(cam);
-        }
-
-        /// <summary>Releases the frozen radius (sextant closed).</summary>
-        public static void UnfreezeRadius()
-        {
-            frozenRadius = null;
         }
 
         /// <summary>
@@ -202,7 +189,6 @@ namespace UBOAT.Mods.RadioNavigation
             mainCameraProbeFrame = -1;
             genericModeResolved = false;
             genericModeValue = null;
-            frozenRadius = null;
         }
 
         private static Camera ResolveDeviceCamera()
@@ -278,8 +264,8 @@ namespace UBOAT.Mods.RadioNavigation
         {
             if (cam == null || !cam.isActiveAndEnabled || cam.orthographic || cam.targetTexture != null || IsUtilityCamera(cam)) return;
             // Never anchor the sky to a sextant PIP camera (P7): its pose is
-            // yaw-only and its far clip is mirrored per frame, so a frame that
-            // resolves to it would snap the whole star shell.
+            // not the view's, so a frame that resolves to it would snap the
+            // whole star shell.
             if (SextantController.IsPipCamera(cam)) return;
             renderingCamera = cam;
         }

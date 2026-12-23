@@ -539,7 +539,6 @@ public sealed class FakeBloom { public void Hide() {} }
 public sealed class FakeInput { public void RemoveBlockade(object owner) {} }
 public static class SunDiscRenderer { public static bool Active; public static void RandomizeDisc() {} public static void ResetDirection() {} }
 public static class StarsMesh { public static bool Shielded; }
-public static class CameraResolver { public static void UnfreezeRadius() {} }
 public static class SextantPipPose { public static void ClearTestAim() { ProbeState.ClearAimCalls++; } public static void RestoreProbeViewCamera(object cam) {} }
 public static class RadioNavProbeJson { public static string Escape(string value) { return value; } }
 public sealed class SextantController {

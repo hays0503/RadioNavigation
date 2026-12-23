@@ -3,14 +3,15 @@ using System;
 namespace UBOAT.Mods.RadioNavigation
 {
     /// <summary>
-    /// View state that determines the constellation line width: whether the
-    /// sextant is open, its zoom divisor and the game's UI scale.
+    /// View state the constellation mesh is built for: whether the sextant is
+    /// open, its zoom divisor, the game's UI scale and the sky-shell radius.
     /// </summary>
     public struct ConstellationViewKey
     {
         public bool Open;
         public float FovDivisor;
         public float UiScale;
+        public float ShellRadiusM;
     }
 
     /// <summary>
@@ -37,19 +38,25 @@ namespace UBOAT.Mods.RadioNavigation
         /// userSettings and may differ by ulps; the divisor is exact).</summary>
         public const float Epsilon = 1e-3f;
 
+        /// <summary>Radius tolerance, the same as in StarsMesh: the lines and
+        /// the stars must move to a new shell together.</summary>
+        public const float RadiusToleranceM = 1f;
+
         /// <summary>Captures the key, normalising invalid inputs to the defaults
         /// (divisor 1, scale 1) so the mesh never computes a degenerate width.</summary>
-        public static ConstellationViewKey Capture(bool open, float fovDivisor, float uiScale)
+        public static ConstellationViewKey Capture(bool open, float fovDivisor, float uiScale,
+            float shellRadiusM)
         {
             var key = new ConstellationViewKey();
             key.Open = open;
             key.FovDivisor = fovDivisor > 0f && !float.IsNaN(fovDivisor) ? fovDivisor : 1f;
             key.UiScale = uiScale > 0f && !float.IsNaN(uiScale) ? uiScale : 1f;
+            key.ShellRadiusM = shellRadiusM;
             return key;
         }
 
-        /// <summary>True when the width inputs changed (open edge, zoom step,
-        /// UI scale) — the caller then rebuilds immediately, bypassing the
+        /// <summary>True when the key changed (open edge, zoom step, UI scale,
+        /// shell radius) — the caller then rebuilds immediately, bypassing the
         /// drift throttle so closing the sextant restores the main view in the
         /// same frame.</summary>
         public static bool KeyChanged(ConstellationViewKey current, ConstellationViewKey previous)
@@ -57,6 +64,8 @@ namespace UBOAT.Mods.RadioNavigation
             if (current.Open != previous.Open)
                 return true;
             if (Math.Abs(current.FovDivisor - previous.FovDivisor) > Epsilon)
+                return true;
+            if (Math.Abs(current.ShellRadiusM - previous.ShellRadiusM) > RadiusToleranceM)
                 return true;
             return Math.Abs(current.UiScale - previous.UiScale) > Epsilon;
         }
