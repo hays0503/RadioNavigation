@@ -14,8 +14,8 @@
   "p1.edition": "Seven-year edition 1939–1945",
   "p1.authority": "DEUTSCHE SEEWARTE · HAMBURG",
   "p1.title": "NAUTICAL ALMANAC",
-  "p1.subtitle": "SUN · MOON · FIRST POINT OF ARIES γ · NAUTICAL TWILIGHT",
-  "p1.desc": "Greenwich hour angle of Aries, Greenwich hour angle and declination of the Sun at four-hour intervals, the Moon’s place and horizontal parallax every six hours, and the beginning and end of nautical twilight for northern and southern latitudes.",
+  "p1.subtitle": "SUN · MOON · PLANETS · FIRST POINT OF ARIES γ · TWILIGHT",
+  "p1.desc": "Greenwich hour angle of Aries, Greenwich hour angle and declination of the Sun at four-hour intervals, the Moon’s place and horizontal parallax every six hours, the places of Venus, Mars, Jupiter and Saturn every twelve hours, and the beginning and end of nautical twilight for northern and southern latitudes.",
   "p1.footer": "HAMBURG · DEUTSCHE SEEWARTE · 1939",
   "toc.heading": "CONTENTS",
   "toc.hint": "Click a chapter to open it · Click left/right page to turn · Esc closes the book",
@@ -31,7 +31,7 @@
   "p5.title": "III. Moon",
   "p5.s1": "Hour angle, declination and horizontal parallax",
   "p5.n6": "**Moon** (pp. 76–112): GHA and declination δ at 00, 06, 12 and 18 h GMT, one column for each year 1939–1945, with the day's horizontal parallax **HP** below. The Moon moves unevenly (14°19′ to 14°33′ per hour), so do not use an increment table: interpolate linearly between the two rows around the sight. **GHA = GHA₀ + f × (GHA₁ − GHA₀)**, f = time since the row / 6 h; the same for δ.",
-  "p5.n7": "Measure the **centre of the Moon’s disc** on the horizon. Ho = Hs + IE/60 − dip (F-Tafel); no refraction or semi-diameter is applied. The table gives the Moon’s place for the Earth’s centre, so add the **parallax P = HP × cos Ho** to Ho and compare that altitude with Hc.",
+  "p5.n7": "Measure the **centre of the Moon’s disc** on the horizon. Ho = Hs + (IE − 1.93′ × √e) / 60: only the dip is subtracted, e is the eye height in metres (M.Dv. Nr. 655, p. 13); no refraction or semi-diameter is applied. The table gives the Moon’s place for the Earth’s centre, so add the **parallax P = HP × cos Ho** to Ho and compare that altitude with Hc.",
   "p5.n8": "Find Hc and azimuth as for the Sun with Table A/B, M.Dv. Nr. 655, pp. 26–29: LHA = GHA + λ E (− λ W). Intercept **a = (Ho + P) − Hc**.",
   "p5.ex_title": "Example: Moon on 1 March 1942, 22h30m GMT, DR 47°00′ N 20°00′ W (p. 82)",
   "p5.ex_rows": [
@@ -64,7 +64,7 @@
       "44°42.3′ · 132.0°"
     ],
     [
-      "Hs 43°59.3′ − dip 5 m 3.9′ (IE 0) = Ho",
+      "Hs 43°59.7′ − dip 5 m 4.3′ (IE 0) = Ho",
       "43°55.4′"
     ],
     [
@@ -181,6 +181,11 @@
       "GHA, δ every 6 h, HP · 10 days per page"
     ],
     [
+      "Planets",
+      "113–160",
+      "GHA, δ every 12 h, HP · one month per page"
+    ],
+    [
       "Twilight N",
       "161–180",
       "AM/PM LMT · 0° – 65° N"
@@ -214,7 +219,7 @@
   "p6.title": "IV. Planets",
   "p6.s1": "Venus, Mars, Jupiter and Saturn",
   "p6.n9": "The planet tables (pp. 113–160) give **GHA and declination δ at 00h and 12h GMT** for every day, one page per planet and month, seven years side by side. The last row repeats 00h of the next month's 1st. In between: **f = τ / 12h**, GHA = GHA₀ + f × (GHA₁ − GHA₀), adding 360° when GHA₁ is smaller; δ likewise.",
-  "p6.n10": "A planet is brought down to the horizon as a point, like a star. Ho = Hs + IC − dip (F-Tafel), no refraction, no semi-diameter. Venus and Mars are close to the Earth: add **P = HP × cos Ho** (HP at the foot of the page, for the 1st and 16th) to Ho. For Jupiter and Saturn HP < 0.1′, P is dropped.",
+  "p6.n10": "A planet is brought down to the horizon like a star, as a point or a streak. Ho = Hs + (IE − 1.93′ × √e) / 60 as for the Moon: subtract the dip, no refraction, no semi-diameter. Venus and Mars are close to the Earth: add **P = HP × cos Ho** (HP at the foot of the page, for the 1st and 16th) to Ho. For Jupiter and Saturn HP < 0.1′, P is dropped.",
   "p6.n11": "Hc and azimuth as for the Sun: LHA = GHA + λ East (− λ West), tables A/B after M.Dv. No. 655. **a = (Ho + P) − Hc**. At twilight Venus is often the first body after the Sun and crosses its line well.",
   "p6.ex_title": "Example: Venus, 20 April 1940, 21h15m GMT, DR 47°30′ N 18°15′ W (p. 116)",
   "p6.ex_rows": [
@@ -247,8 +252,8 @@
       "29°06.0′ · 278.2°"
     ],
     [
-      "Hs · dip 5 m · IC 0",
-      "29°09.8′ · −3.9′"
+      "Hs · dip 5 m · IE 0",
+      "29°10.2′ · −4.3′"
     ],
     [
       "Ho · P = 0.2′ × cos Ho",

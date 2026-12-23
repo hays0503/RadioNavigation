@@ -122,7 +122,7 @@
     [
       "Mond",
       "Scheibenmitte (±0,1°)",
-      "Jahrbuch S. 75–111: GHA, δ alle 6 h und HP; Handrechnung — Jahrbuch S. 5"
+      "Jahrbuch S. 76–112: GHA, δ alle 6 h und HP; Handrechnung — Jahrbuch S. 5"
     ],
     [
       "57 Sterne",
@@ -130,9 +130,9 @@
       "SHA und δ der Drucktafel für J1942.0"
     ],
     [
-      "Planeten",
       "Venus, Mars, Jupiter, Saturn",
-      "Am Himmel sichtbar; nicht im Rechenfix"
+      "Punkt / Lichtstrich wie beim Stern",
+      "Jahrbuch S. 113–160: GHA, δ alle 12 h und HP; Handrechnung — Jahrbuch S. 6"
     ]
   ],
   "p4.callout": "Vor dem Wechsel einer älteren Sonnenreihe zur Jahrbuchrechnung benötigte Beobachtungen abschreiben. Mit O eine neue Reihe beginnen.",
@@ -291,6 +291,11 @@
       "Indexberichtigung IB",
       "±5.0′ (Schritt 0.1′)",
       "Einmalig anbringen: h = Hs + IB / 60"
+    ],
+    [
+      "Dip für Sterne, Planeten und Mond",
+      "1.93′ × √e (5 m: 4.3′)",
+      "Von h abziehen, ohne Strahlenbrechung (S. 13)"
     ]
   ],
   "p13.title": "F-Tafel-Rechenblatt & Logbuch",
@@ -360,7 +365,7 @@
   "p13.s2": "Automatisches Rechenbuch sight-book.txt",
   "p13.n14": "Mit I die gültige Beobachtung festhalten. In sight-book.txt lassen sich F-VIII-Felder, Jahrbuchzeit und Versegelung der Standlinien nachprüfen.",
   "p13.n15": "Zuerst Hc, Az und die Standlinie mit S. 26–27 bestimmen. Anschließend im Beobachtungsbuch nach GMT und Gestirn vergleichen.",
-  "p13.callout": "Für Sterne und Mond entfällt F VIII, Kimmtiefe und Strahlenbrechung werden nicht angebracht: **Ho = Hs + IB/60**. So rechnet die Bordauswertung; für den Vergleich mit dem Beobachtungsbuch nur die Indexberichtigung anbringen.",
+  "p13.callout": "**Sterne, Planeten und Mond:** F VIII entfällt, Strahlenbrechung wird nicht angebracht, die Kimmtiefe aber abgezogen: **Ho = Hs + (IB − 1,93′ × √e) / 60**, e = Augeshöhe in Metern („Auge“ in der Sextantenanzeige). Auf der Brücke, bei e = 5 m, sind das 4,3′. Die Tafel auf S. 12 enthält die irdische Strahlenbrechung und gibt etwa 0,4′ weniger. Bei Mond, Venus und Mars zu Ho noch P = HP × cos Ho addieren (Jahrbuch S. 5–6). So rechnet auch die Bordauswertung, nur steckt P dort in Hc: mit dem Beobachtungsbuch den Höhenunterschied a vergleichen.",
   "p14.title": "Sternkarte — Nordhimmel",
   "p14.fig3_caption": "Abb. 3 — Zirkumpolarhimmel Epoche 1942.0 (δ ≥ +18°). Rote Kreise = 57 Navigationssterne.",
   "p14.callout": "Auffinden des Polarsterns: Die Hinterräder des Großen Wagens (Merak → Dubhe) um das Fünffache verlängern — man trifft unmittelbar auf Polaris.",
@@ -549,7 +554,7 @@
   "inc.d_hr": "d-Beschickung für Stunden",
   "inc.ms": "Min",
   "inc.d_min": "d-Beschickung für Minuten",
-  "inc.note": "GHA = GHA₀ (Jahrbuch) + Zuwachs für volle Stunden + Zuwachs für Minuten. Vorzeichen von d nach dem Gang der Deklination im Jahrbuch.",
+  "inc.note": "GHA = GHA₀ (Jahrbuch) + Zuwachs für volle Stunden + Zuwachs für Minuten + g-Beschickung (nur Sonne; g = GHA-Änderung in 4 h über 15° je Stunde hinaus). Die g-Beschickung in den d-Spalten aufsuchen, Eingang mit g statt d. Die im Jahrbuch gedruckten Vorzeichen von d und g mitnehmen.",
   "p22.title": "Beschickung Δh der Polarsternhöhe",
   "p22.sub": "φ = Ho − Δh (LHA I/IV) · φ = Ho + Δh (LHA II/III) · p = 60,7′ · J1942.0",
   "p23.title": "Minuten des LHA und Meridianhöhe",
@@ -688,11 +693,11 @@
       "________________________"
     ],
     [
-      "h, F VIII (Sonne), Ho",
+      "h, F VIII (Sonne) oder Dip und P (S. 13), Ho",
       "________________________"
     ],
     [
-      "Zeilenzeit GMT, GHA₀, δ₀, d, τ",
+      "Zeilenzeit GMT, GHA₀, δ₀, d, g, τ",
       "________________________"
     ],
     [
@@ -718,7 +723,7 @@
   "ab.title2": "Tafel A/B · 45°–90°",
   "ab.sub": "A = 100 000 · log cosec x · B = 100 000 · log sec x · Spalten alle 10′",
   "ab.note": "Eingang mit Winkel: Gradzeile und nächste Minutenspalten aufsuchen, dazwischen linear einschalten. Eingang mit Tafelwert: die beiden benachbarten A-Werte suchen, zwischen denen er liegt, und den Winkel einschalten. Rechengang auf S. 26.",
-  "ab.note2": "Nahe 90° sind die A-Werte fast gleich, ein Winkel aus A(K) < 300 ist daher ungenau. B ist bei 90° unendlich (—). Beispiel A, S. 26: A(23°00′) = 40812, B(8°09,3′) = 442.",
+  "ab.note2": "Nahe 90° sind die A-Werte fast gleich, ein Winkel aus A(K) < 300 ist daher ungenau. B ist bei 90° unendlich (—). Beispiel A, S. 26: A(22°59,6′) = 40824, B(8°11,1′) = 445.",
   "hdr.ftafel": "ANLAGE VIII — TAFELN F I – F XI",
   "toc.ft": "18. Gebrauch der F-Tafel: Gang und Beispiel",
   "toc.f1": "19. F I: U, V, Gr. δ und P (0°–90°)",
@@ -772,5 +777,5 @@
       "39°04,8′ − 9,6′ − 7,2′ = 38°48,0′ (direkt 38°48,1′)"
     ]
   ],
-  "ft.callout": "Die Tafeln F I–F XI (S. 31–99) sind nach den Formeln der Ausgabe 1941 neu berechnet und mit dem Faksimile verglichen. **Mit dem Sextanten dieses Bootes** brauchen Sterne und Mond keine Kimmtiefe und Strahlenbrechung (S. 13); F VI, F VII, F IX und F X stehen der Vollständigkeit halber da, für die Sonne gilt F VIII. Tafel A/B (S. 26–29) bleibt Gegenprobe."
+  "ft.callout": "Die Tafeln F I–F XI (S. 31–99) sind nach den Formeln der Ausgabe 1941 neu berechnet und mit dem Faksimile verglichen. **Mit dem Sextanten dieses Bootes** F VI, F VII, F IX und F X nicht benutzen: sie enthalten die Strahlenbrechung, die hier nicht angebracht wird. Stern-, Planeten- und Mondhöhen nach S. 13 beschicken, Sonnenhöhen nach F VIII. Tafel A/B (S. 26–29) bleibt Gegenprobe."
 }

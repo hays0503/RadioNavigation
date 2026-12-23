@@ -116,7 +116,7 @@ def planet_example():
                                  - math.cos(dec * r) * math.sin(lat * r) * math.cos(lha * r))) % 360
     hp = data["hp"]["venus"][yi][(4 - 1) * 2 + 1] / 10.0
     ho_t = 29 * 600 + 59  # 29°05.9', DE421 topocentric 29°05.91'
-    dip = 1.76 * math.sqrt(5.0)
+    dip = 1.93 * math.sqrt(5.0)  # geometric, without terrestrial refraction: what the mod subtracts
     hs_t = ho_t + round(dip * 10)
     p_corr = hp * math.cos(ho_t / 600 * r)
     hc_t = round(hc * 600)
@@ -281,8 +281,8 @@ def locales(ex, ranges):
         "p1.edition": "Siebenjahresausgabe 1939–1945",
         "p1.authority": "DEUTSCHE SEEWARTE · HAMBURG",
         "p1.title": "NAUTISCHES JAHRBUCH",
-        "p1.subtitle": "SONNE · MOND · FRÜHLINGSPUNKT γ · NAUTISCHE DÄMMERUNG",
-        "p1.desc": "Greenwicher Stundenwinkel des Frühlingspunktes, Greenwicher Stundenwinkel und Abweichung der Sonne in vierstündigen Abständen, Ort und Horizontalparallaxe des Mondes alle sechs Stunden sowie Beginn und Ende der nautischen Dämmerung für nördliche und südliche Breiten.",
+        "p1.subtitle": "SONNE · MOND · PLANETEN · FRÜHLINGSPUNKT γ · DÄMMERUNG",
+        "p1.desc": "Greenwicher Stundenwinkel des Frühlingspunktes, Greenwicher Stundenwinkel und Abweichung der Sonne in vierstündigen Abständen, Ort und Horizontalparallaxe des Mondes alle sechs Stunden, Ort von Venus, Mars, Jupiter und Saturn alle zwölf Stunden sowie Beginn und Ende der nautischen Dämmerung für nördliche und südliche Breiten.",
         "p1.footer": "HAMBURG · DEUTSCHE SEEWARTE · 1939",
         "toc.heading": "INHALTSVERZEICHNIS",
         "toc.hint": "Kapitel anklicken zum Aufschlagen · Linke/Rechte Seite blättern · Esc schließt das Buch",
@@ -298,7 +298,7 @@ def locales(ex, ranges):
         "p5.title": "III. Mond",
         "p5.s1": "Stundenwinkel, Abweichung und Horizontalparallaxe",
         "p5.n6": f"**Mond** (S. {ranges['moon']}): GHA und Abweichung δ um 00, 06, 12 und 18 Uhr GMT, je eine Spalte für 1939 bis 1945, darunter die Horizontalparallaxe **HP** des Tages. Der Mond läuft ungleichmäßig (14°19′ bis 14°33′ je Stunde), darum keine Zuwachstafel benutzen, sondern zwischen den beiden Zeilen um die Beobachtung linear einschalten: **GHA = GHA₀ + f × (GHA₁ − GHA₀)**, f = Zeit seit der Zeile / 6 h, ebenso δ.",
-        "p5.n7": "Gemessen wird die **Mitte der Mondscheibe** an der Kimm. Ho = Hs + IB/60 − Kimmtiefe (F-Tafel); Strahlenbrechung und Halbmesser werden nicht angebracht. Die Tafel gibt den Mondort für den Erdmittelpunkt; deshalb die **Parallaxe P = HP × cos Ho** zu Ho addieren und mit dieser Höhe gegen Hc rechnen.",
+        "p5.n7": "Gemessen wird die **Mitte der Mondscheibe** an der Kimm. Ho = Hs + (IB − 1,93′ × √e) / 60: nur die Kimmtiefe wird abgezogen, e = Augeshöhe in Metern (M.Dv. Nr. 655, S. 13); Strahlenbrechung und Halbmesser werden nicht angebracht. Die Tafel gibt den Mondort für den Erdmittelpunkt; deshalb die **Parallaxe P = HP × cos Ho** zu Ho addieren und mit dieser Höhe gegen Hc rechnen.",
         "p5.n8": "Hc und Azimut wie bei der Sonne mit Tafel A/B nach M.Dv. Nr. 655, S. 26–29: LHA = GHA + λ Ost (− λ West). Höhenunterschied **a = (Ho + P) − Hc**.",
         "p5.ex_title": f"Beispiel: Mond am 1. März 1942, 22h30m GMT, Koppelort 47°00′ N 20°00′ W (S. {ranges['moon_ex']})",
         "p5.ex_rows": [
@@ -309,7 +309,7 @@ def locales(ex, ranges):
             ["δ ☾ = 11°36,5′ − 37,7′", "+10°58,8′"],
             ["LHA = 347°25,3′ − 20° W", "327°25,3′"],
             ["Hc · Az (Tafel A/B)", "44°42,3′ · 132,0°"],
-            ["Hs 43°59,3′ − Kimmtiefe 5 m 3,9′ (IB 0) = Ho", "43°55,4′"],
+            ["Hs 43°59,7′ − Kimmtiefe 5 m 4,3′ (IB 0) = Ho", "43°55,4′"],
             ["P = 56,7′ × cos Ho", "+40,8′"],
             ["a = (Ho + P) − Hc", "44°36,3′ − 44°42,3′ = −6,0 sm (vom Mond weg)"],
         ],
@@ -350,6 +350,7 @@ def locales(ex, ranges):
             ["Frühlingspunkt γ", ranges["aries"], "GHA γ · 16 Tage je Seite"],
             ["Sonne", ranges["sun"], "GHA, δ, d, SD · 8 Tage je Seite"],
             ["Mond", ranges["moon"], "GHA, δ alle 6 h, HP · 10 Tage je Seite"],
+            ["Planeten", ranges["planets"], "GHA, δ alle 12 h, HP · ein Monat je Seite"],
             ["Dämmerung N", ranges["twn"], "AM/PM LMT · 0° – 65° N"],
             ["Dämmerung S", ranges["tws"], "AM/PM LMT · 0° – 65° S"],
         ],
@@ -373,8 +374,8 @@ def locales(ex, ranges):
         "p1.edition": "Семилетнее издание 1939–1945",
         "p1.authority": "DEUTSCHE SEEWARTE · ГАМБУРГ",
         "p1.title": "МОРСКОЙ ЕЖЕГОДНИК",
-        "p1.subtitle": "СОЛНЦЕ · ЛУНА · ТОЧКА ОВНА γ · НАВИГАЦИОННЫЕ СУМЕРКИ",
-        "p1.desc": "Гринвичский часовой угол точки Овна, гринвичский часовой угол и склонение Солнца через 4 часа, место и горизонтальный параллакс Луны через 6 часов, начало и конец навигационных сумерек для северных и южных широт.",
+        "p1.subtitle": "СОЛНЦЕ · ЛУНА · ПЛАНЕТЫ · ТОЧКА ОВНА γ · СУМЕРКИ",
+        "p1.desc": "Гринвичский часовой угол точки Овна, гринвичский часовой угол и склонение Солнца через 4 часа, место и горизонтальный параллакс Луны через 6 часов, место Венеры, Марса, Юпитера и Сатурна через 12 часов, начало и конец навигационных сумерек для северных и южных широт.",
         "p1.footer": "ГАМБУРГ · ГЕРМАНСКАЯ МОРСКАЯ ОБСЕРВАТОРИЯ · 1939",
         "toc.heading": "ОГЛАВЛЕНИЕ",
         "toc.hint": "Нажмите на главу для перехода · Клик по левой/правой странице — листать · Esc — закрыть книгу",
@@ -390,7 +391,7 @@ def locales(ex, ranges):
         "p5.title": "III. Луна",
         "p5.s1": "Часовой угол, склонение и горизонтальный параллакс",
         "p5.n6": f"**Луна** (с. {ranges['moon']}): GHA и склонение δ на 00, 06, 12 и 18 ч GMT, по столбцу на каждый год 1939–1945, под ними горизонтальный параллакс **HP** на сутки. Луна движется неравномерно (от 14°19′ до 14°33′ в час), поэтому таблицу приращений не применяйте: интерполируйте линейно между двумя строками вокруг замера. **GHA = GHA₀ + f × (GHA₁ − GHA₀)**, f = время от строки / 6 ч; так же для δ.",
-        "p5.n7": "Измеряется **центр диска Луны** над горизонтом. Ho = Hs + ИП/60 − наклонение горизонта (F-Tafel); рефракция и полудиаметр не вносятся. Таблица даёт место Луны для центра Земли, поэтому к Ho прибавьте **параллакс P = HP × cos Ho** и сравнивайте с Hc уже эту высоту.",
+        "p5.n7": "Измеряется **центр диска Луны** над горизонтом. Ho = Hs + (ИП − 1,93′ × √e) / 60: вычитают только наклонение горизонта, e — высота глаза в метрах (M.Dv. Nr. 655, с. 13); рефракция и полудиаметр не вносятся. Таблица даёт место Луны для центра Земли, поэтому к Ho прибавьте **параллакс P = HP × cos Ho** и сравнивайте с Hc уже эту высоту.",
         "p5.n8": "Hc и азимут — как для Солнца, по таблице A/B (M.Dv. Nr. 655, с. 26–29): LHA = GHA + λ E (− λ W). Интерцепт **a = (Ho + P) − Hc**.",
         "p5.ex_title": f"Пример: Луна 1 марта 1942 г., 22ч30м GMT, счислимое место 47°00′ N 20°00′ W (с. {ranges['moon_ex']})",
         "p5.ex_rows": [
@@ -401,7 +402,7 @@ def locales(ex, ranges):
             ["δ ☾ = 11°36.5′ − 37.7′", "+10°58.8′"],
             ["LHA = 347°25.3′ − 20° W", "327°25.3′"],
             ["Hc · Az (таблица A/B)", "44°42.3′ · 132.0°"],
-            ["Hs 43°59.3′ − наклонение 5 м 3.9′ (ИП 0) = Ho", "43°55.4′"],
+            ["Hs 43°59.7′ − наклонение 5 м 4.3′ (ИП 0) = Ho", "43°55.4′"],
             ["P = 56.7′ × cos Ho", "+40.8′"],
             ["a = (Ho + P) − Hc", "44°36.3′ − 44°42.3′ = −6.0 мили (ОТ Луны)"],
         ],
@@ -442,6 +443,7 @@ def locales(ex, ranges):
             ["Точка Овна γ", ranges["aries"], "GHA γ · 16 дней на странице"],
             ["Солнце", ranges["sun"], "GHA, δ, d, SD · 8 дней на странице"],
             ["Луна", ranges["moon"], "GHA, δ через 6 ч, HP · 10 дней на странице"],
+            ["Планеты", ranges["planets"], "GHA, δ через 12 ч, HP · месяц на странице"],
             ["Сумерки N", ranges["twn"], "AM/PM LMT · 0° – 65° N"],
             ["Сумерки S", ranges["tws"], "AM/PM LMT · 0° – 65° S"],
         ],
@@ -465,8 +467,8 @@ def locales(ex, ranges):
         "p1.edition": "Seven-year edition 1939–1945",
         "p1.authority": "DEUTSCHE SEEWARTE · HAMBURG",
         "p1.title": "NAUTICAL ALMANAC",
-        "p1.subtitle": "SUN · MOON · FIRST POINT OF ARIES γ · NAUTICAL TWILIGHT",
-        "p1.desc": "Greenwich hour angle of Aries, Greenwich hour angle and declination of the Sun at four-hour intervals, the Moon’s place and horizontal parallax every six hours, and the beginning and end of nautical twilight for northern and southern latitudes.",
+        "p1.subtitle": "SUN · MOON · PLANETS · FIRST POINT OF ARIES γ · TWILIGHT",
+        "p1.desc": "Greenwich hour angle of Aries, Greenwich hour angle and declination of the Sun at four-hour intervals, the Moon’s place and horizontal parallax every six hours, the places of Venus, Mars, Jupiter and Saturn every twelve hours, and the beginning and end of nautical twilight for northern and southern latitudes.",
         "p1.footer": "HAMBURG · DEUTSCHE SEEWARTE · 1939",
         "toc.heading": "CONTENTS",
         "toc.hint": "Click a chapter to open it · Click left/right page to turn · Esc closes the book",
@@ -482,7 +484,7 @@ def locales(ex, ranges):
         "p5.title": "III. Moon",
         "p5.s1": "Hour angle, declination and horizontal parallax",
         "p5.n6": f"**Moon** (pp. {ranges['moon']}): GHA and declination δ at 00, 06, 12 and 18 h GMT, one column for each year 1939–1945, with the day's horizontal parallax **HP** below. The Moon moves unevenly (14°19′ to 14°33′ per hour), so do not use an increment table: interpolate linearly between the two rows around the sight. **GHA = GHA₀ + f × (GHA₁ − GHA₀)**, f = time since the row / 6 h; the same for δ.",
-        "p5.n7": "Measure the **centre of the Moon’s disc** on the horizon. Ho = Hs + IE/60 − dip (F-Tafel); no refraction or semi-diameter is applied. The table gives the Moon’s place for the Earth’s centre, so add the **parallax P = HP × cos Ho** to Ho and compare that altitude with Hc.",
+        "p5.n7": "Measure the **centre of the Moon’s disc** on the horizon. Ho = Hs + (IE − 1.93′ × √e) / 60: only the dip is subtracted, e is the eye height in metres (M.Dv. Nr. 655, p. 13); no refraction or semi-diameter is applied. The table gives the Moon’s place for the Earth’s centre, so add the **parallax P = HP × cos Ho** to Ho and compare that altitude with Hc.",
         "p5.n8": "Find Hc and azimuth as for the Sun with Table A/B, M.Dv. Nr. 655, pp. 26–29: LHA = GHA + λ E (− λ W). Intercept **a = (Ho + P) − Hc**.",
         "p5.ex_title": f"Example: Moon on 1 March 1942, 22h30m GMT, DR 47°00′ N 20°00′ W (p. {ranges['moon_ex']})",
         "p5.ex_rows": [
@@ -493,7 +495,7 @@ def locales(ex, ranges):
             ["δ ☾ = 11°36.5′ − 37.7′", "+10°58.8′"],
             ["LHA = 347°25.3′ − 20° W", "327°25.3′"],
             ["Hc · Az (Table A/B)", "44°42.3′ · 132.0°"],
-            ["Hs 43°59.3′ − dip 5 m 3.9′ (IE 0) = Ho", "43°55.4′"],
+            ["Hs 43°59.7′ − dip 5 m 4.3′ (IE 0) = Ho", "43°55.4′"],
             ["P = 56.7′ × cos Ho", "+40.8′"],
             ["a = (Ho + P) − Hc", "44°36.3′ − 44°42.3′ = −6.0 NM (AWAY)"],
         ],
@@ -534,6 +536,7 @@ def locales(ex, ranges):
             ["Aries γ", ranges["aries"], "GHA γ · 16 days per page"],
             ["Sun", ranges["sun"], "GHA, δ, d, SD · 8 days per page"],
             ["Moon", ranges["moon"], "GHA, δ every 6 h, HP · 10 days per page"],
+            ["Planets", ranges["planets"], "GHA, δ every 12 h, HP · one month per page"],
             ["Twilight N", ranges["twn"], "AM/PM LMT · 0° – 65° N"],
             ["Twilight S", ranges["tws"], "AM/PM LMT · 0° – 65° S"],
         ],
@@ -563,7 +566,7 @@ def _add_planet_locales(L, pe, ranges):
         "p6.title": "IV. Planeten",
         "p6.s1": "Venus, Mars, Jupiter und Saturn",
         "p6.n9": f"Die Planetentafeln (S. {ranges['planets']}) geben **GHA und Abweichung δ um 00h und 12h GMT** für jeden Tag, je eine Seite für Planet und Monat, sieben Jahrgänge nebeneinander. Die letzte Zeile wiederholt 00h des Monatsersten danach. Zwischenwerte: **f = τ / 12h**, GHA = GHA₀ + f × (GHA₁ − GHA₀), dabei 360° addieren, wenn GHA₁ kleiner ist; δ ebenso.",
-        "p6.n10": "Der Planet wird wie ein Stern als Punkt auf die Kimm gesetzt. Ho = Hs + IB − Kimmtiefe (F-Tafel), keine Strahlenbrechung, kein Halbmesser. Venus und Mars stehen der Erde nahe: **P = HP × cos Ho** (HP am Fuß der Seite, für den 1. und 16.) zu Ho addieren. Bei Jupiter und Saturn ist HP < 0,1′, P entfällt.",
+        "p6.n10": "Der Planet wird wie ein Stern als Punkt oder Lichtstrich auf die Kimm gesetzt. Ho = Hs + (IB − 1,93′ × √e) / 60 wie beim Mond: Kimmtiefe abziehen, keine Strahlenbrechung, kein Halbmesser. Venus und Mars stehen der Erde nahe: **P = HP × cos Ho** (HP am Fuß der Seite, für den 1. und 16.) zu Ho addieren. Bei Jupiter und Saturn ist HP < 0,1′, P entfällt.",
         "p6.n11": "Hc und Azimut wie bei der Sonne: LHA = GHA + λ Ost (− λ West), Tafel A/B nach M.Dv. Nr. 655. **a = (Ho + P) − Hc**. Venus ist in der Dämmerung oft das erste Gestirn neben der Sonne und gibt mit ihr zusammen einen Schnitt.",
         "p6.ex_title": f"Beispiel: Venus am 20. April 1940, 21h15m GMT, Koppelort 47°30′ N 18°15′ W (S. {ranges['planet_ex']})",
         "p6.ex_rows": [
@@ -590,7 +593,7 @@ def _add_planet_locales(L, pe, ranges):
         "p6.title": "IV. Планеты",
         "p6.s1": "Венера, Марс, Юпитер и Сатурн",
         "p6.n9": f"Таблицы планет (с. {ranges['planets']}) дают **GHA и склонение δ на 00h и 12h GMT** каждого дня: одна страница на планету и месяц, семь лет рядом. Последняя строка повторяет 00h первого числа следующего месяца. Промежуточные значения: **f = τ / 12h**, GHA = GHA₀ + f × (GHA₁ − GHA₀), прибавив 360°, если GHA₁ меньше; δ так же.",
-        "p6.n10": "Планету, как звезду, сажают точкой на горизонт. Ho = Hs + ИП − наклонение горизонта (F-Tafel), рефракции и полудиаметра нет. Венера и Марс близки к Земле: **P = HP × cos Ho** (HP внизу страницы, на 1-е и 16-е) прибавить к Ho. У Юпитера и Сатурна HP < 0,1′, P не нужен.",
+        "p6.n10": "Планету, как звезду, сажают на горизонт точкой или штрихом. Ho = Hs + (ИП − 1,93′ × √e) / 60, как у Луны: вычитают наклонение горизонта, рефракции и полудиаметра нет. Венера и Марс близки к Земле: **P = HP × cos Ho** (HP внизу страницы, на 1-е и 16-е) прибавить к Ho. У Юпитера и Сатурна HP < 0,1′, P не нужен.",
         "p6.n11": "Hc и азимут как для Солнца: LHA = GHA + λ Ост (− λ Вест), таблицы A/B по M.Dv. № 655. **a = (Ho + P) − Hc**. В сумерках Венера часто первое светило после Солнца и вместе с ним даёт пересечение.",
         "p6.ex_title": f"Пример: Венера 20 апреля 1940 г., 21h15m GMT, счислимое место 47°30′ N 18°15′ W (с. {ranges['planet_ex']})",
         "p6.ex_rows": [
@@ -617,7 +620,7 @@ def _add_planet_locales(L, pe, ranges):
         "p6.title": "IV. Planets",
         "p6.s1": "Venus, Mars, Jupiter and Saturn",
         "p6.n9": f"The planet tables (pp. {ranges['planets']}) give **GHA and declination δ at 00h and 12h GMT** for every day, one page per planet and month, seven years side by side. The last row repeats 00h of the next month's 1st. In between: **f = τ / 12h**, GHA = GHA₀ + f × (GHA₁ − GHA₀), adding 360° when GHA₁ is smaller; δ likewise.",
-        "p6.n10": "A planet is brought down to the horizon as a point, like a star. Ho = Hs + IC − dip (F-Tafel), no refraction, no semi-diameter. Venus and Mars are close to the Earth: add **P = HP × cos Ho** (HP at the foot of the page, for the 1st and 16th) to Ho. For Jupiter and Saturn HP < 0.1′, P is dropped.",
+        "p6.n10": "A planet is brought down to the horizon like a star, as a point or a streak. Ho = Hs + (IE − 1.93′ × √e) / 60 as for the Moon: subtract the dip, no refraction, no semi-diameter. Venus and Mars are close to the Earth: add **P = HP × cos Ho** (HP at the foot of the page, for the 1st and 16th) to Ho. For Jupiter and Saturn HP < 0.1′, P is dropped.",
         "p6.n11": "Hc and azimuth as for the Sun: LHA = GHA + λ East (− λ West), tables A/B after M.Dv. No. 655. **a = (Ho + P) − Hc**. At twilight Venus is often the first body after the Sun and crosses its line well.",
         "p6.ex_title": f"Example: Venus, 20 April 1940, 21h15m GMT, DR 47°30′ N 18°15′ W (p. {ranges['planet_ex']})",
         "p6.ex_rows": [
@@ -628,7 +631,7 @@ def _add_planet_locales(L, pe, ranges):
             ["δ ♀", pe["dec"]],
             ["LHA = GHA − 18°15′ W", pe["lha"]],
             ["Hc · azimuth", f"{pe['hc']} · {pe['az']}"],
-            ["Hs · dip 5 m · IC 0", f"{pe['hs']} · −{pe['dip']}"],
+            ["Hs · dip 5 m · IE 0", f"{pe['hs']} · −{pe['dip']}"],
             [f"Ho · P = {pe['hp']} × cos Ho", f"{pe['ho']} · {pe['p']}"],
             ["a = (Ho + P) − Hc", f"{pe['hop']} − {pe['hc']} = {pe['a']} nm"],
         ],

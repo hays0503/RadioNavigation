@@ -14,8 +14,8 @@
   "p1.edition": "Siebenjahresausgabe 1939–1945",
   "p1.authority": "DEUTSCHE SEEWARTE · HAMBURG",
   "p1.title": "NAUTISCHES JAHRBUCH",
-  "p1.subtitle": "SONNE · MOND · FRÜHLINGSPUNKT γ · NAUTISCHE DÄMMERUNG",
-  "p1.desc": "Greenwicher Stundenwinkel des Frühlingspunktes, Greenwicher Stundenwinkel und Abweichung der Sonne in vierstündigen Abständen, Ort und Horizontalparallaxe des Mondes alle sechs Stunden sowie Beginn und Ende der nautischen Dämmerung für nördliche und südliche Breiten.",
+  "p1.subtitle": "SONNE · MOND · PLANETEN · FRÜHLINGSPUNKT γ · DÄMMERUNG",
+  "p1.desc": "Greenwicher Stundenwinkel des Frühlingspunktes, Greenwicher Stundenwinkel und Abweichung der Sonne in vierstündigen Abständen, Ort und Horizontalparallaxe des Mondes alle sechs Stunden, Ort von Venus, Mars, Jupiter und Saturn alle zwölf Stunden sowie Beginn und Ende der nautischen Dämmerung für nördliche und südliche Breiten.",
   "p1.footer": "HAMBURG · DEUTSCHE SEEWARTE · 1939",
   "toc.heading": "INHALTSVERZEICHNIS",
   "toc.hint": "Kapitel anklicken zum Aufschlagen · Linke/Rechte Seite blättern · Esc schließt das Buch",
@@ -31,7 +31,7 @@
   "p5.title": "III. Mond",
   "p5.s1": "Stundenwinkel, Abweichung und Horizontalparallaxe",
   "p5.n6": "**Mond** (S. 76–112): GHA und Abweichung δ um 00, 06, 12 und 18 Uhr GMT, je eine Spalte für 1939 bis 1945, darunter die Horizontalparallaxe **HP** des Tages. Der Mond läuft ungleichmäßig (14°19′ bis 14°33′ je Stunde), darum keine Zuwachstafel benutzen, sondern zwischen den beiden Zeilen um die Beobachtung linear einschalten: **GHA = GHA₀ + f × (GHA₁ − GHA₀)**, f = Zeit seit der Zeile / 6 h, ebenso δ.",
-  "p5.n7": "Gemessen wird die **Mitte der Mondscheibe** an der Kimm. Ho = Hs + IB/60 − Kimmtiefe (F-Tafel); Strahlenbrechung und Halbmesser werden nicht angebracht. Die Tafel gibt den Mondort für den Erdmittelpunkt; deshalb die **Parallaxe P = HP × cos Ho** zu Ho addieren und mit dieser Höhe gegen Hc rechnen.",
+  "p5.n7": "Gemessen wird die **Mitte der Mondscheibe** an der Kimm. Ho = Hs + (IB − 1,93′ × √e) / 60: nur die Kimmtiefe wird abgezogen, e = Augeshöhe in Metern (M.Dv. Nr. 655, S. 13); Strahlenbrechung und Halbmesser werden nicht angebracht. Die Tafel gibt den Mondort für den Erdmittelpunkt; deshalb die **Parallaxe P = HP × cos Ho** zu Ho addieren und mit dieser Höhe gegen Hc rechnen.",
   "p5.n8": "Hc und Azimut wie bei der Sonne mit Tafel A/B nach M.Dv. Nr. 655, S. 26–29: LHA = GHA + λ Ost (− λ West). Höhenunterschied **a = (Ho + P) − Hc**.",
   "p5.ex_title": "Beispiel: Mond am 1. März 1942, 22h30m GMT, Koppelort 47°00′ N 20°00′ W (S. 82)",
   "p5.ex_rows": [
@@ -64,7 +64,7 @@
       "44°42,3′ · 132,0°"
     ],
     [
-      "Hs 43°59,3′ − Kimmtiefe 5 m 3,9′ (IB 0) = Ho",
+      "Hs 43°59,7′ − Kimmtiefe 5 m 4,3′ (IB 0) = Ho",
       "43°55,4′"
     ],
     [
@@ -181,6 +181,11 @@
       "GHA, δ alle 6 h, HP · 10 Tage je Seite"
     ],
     [
+      "Planeten",
+      "113–160",
+      "GHA, δ alle 12 h, HP · ein Monat je Seite"
+    ],
+    [
       "Dämmerung N",
       "161–180",
       "AM/PM LMT · 0° – 65° N"
@@ -214,7 +219,7 @@
   "p6.title": "IV. Planeten",
   "p6.s1": "Venus, Mars, Jupiter und Saturn",
   "p6.n9": "Die Planetentafeln (S. 113–160) geben **GHA und Abweichung δ um 00h und 12h GMT** für jeden Tag, je eine Seite für Planet und Monat, sieben Jahrgänge nebeneinander. Die letzte Zeile wiederholt 00h des Monatsersten danach. Zwischenwerte: **f = τ / 12h**, GHA = GHA₀ + f × (GHA₁ − GHA₀), dabei 360° addieren, wenn GHA₁ kleiner ist; δ ebenso.",
-  "p6.n10": "Der Planet wird wie ein Stern als Punkt auf die Kimm gesetzt. Ho = Hs + IB − Kimmtiefe (F-Tafel), keine Strahlenbrechung, kein Halbmesser. Venus und Mars stehen der Erde nahe: **P = HP × cos Ho** (HP am Fuß der Seite, für den 1. und 16.) zu Ho addieren. Bei Jupiter und Saturn ist HP < 0,1′, P entfällt.",
+  "p6.n10": "Der Planet wird wie ein Stern als Punkt oder Lichtstrich auf die Kimm gesetzt. Ho = Hs + (IB − 1,93′ × √e) / 60 wie beim Mond: Kimmtiefe abziehen, keine Strahlenbrechung, kein Halbmesser. Venus und Mars stehen der Erde nahe: **P = HP × cos Ho** (HP am Fuß der Seite, für den 1. und 16.) zu Ho addieren. Bei Jupiter und Saturn ist HP < 0,1′, P entfällt.",
   "p6.n11": "Hc und Azimut wie bei der Sonne: LHA = GHA + λ Ost (− λ West), Tafel A/B nach M.Dv. Nr. 655. **a = (Ho + P) − Hc**. Venus ist in der Dämmerung oft das erste Gestirn neben der Sonne und gibt mit ihr zusammen einen Schnitt.",
   "p6.ex_title": "Beispiel: Venus am 20. April 1940, 21h15m GMT, Koppelort 47°30′ N 18°15′ W (S. 116)",
   "p6.ex_rows": [
@@ -248,7 +253,7 @@
     ],
     [
       "Hs · Kimmtiefe 5 m · IB 0",
-      "29°09,8′ · −3,9′"
+      "29°10,2′ · −4,3′"
     ],
     [
       "Ho · P = 0,2′ × cos Ho",

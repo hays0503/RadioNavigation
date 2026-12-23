@@ -122,7 +122,7 @@
     [
       "Moon",
       "Disc center (±0.1°)",
-      "Almanac pp. 75–111: GHA, δ every 6 h and HP; by hand — almanac p. 5"
+      "Almanac pp. 76–112: GHA, δ every 6 h and HP; by hand — almanac p. 5"
     ],
     [
       "57 Stars",
@@ -130,9 +130,9 @@
       "Printed SHA and δ at J1942.0"
     ],
     [
-      "Planets",
       "Venus, Mars, Jupiter, Saturn",
-      "Visible in sky as visual aids; not in fixes"
+      "Point / streak, as for a star",
+      "Almanac pp. 113–160: GHA, δ every 12 h and HP; by hand — almanac p. 6"
     ]
   ],
   "p4.callout": "Copy any observations you wish to keep before switching an older solar series to the almanac method. Press O to begin a new series.",
@@ -291,6 +291,11 @@
       "Index Error IE",
       "±5.0′ (0.1′ steps)",
       "Applied once: h = Hs + IE / 60"
+    ],
+    [
+      "Dip for stars, planets and Moon",
+      "1.93′ × √e (5 m: 4.3′)",
+      "Subtract from h, no refraction (p. 13)"
     ]
   ],
   "p13.title": "F-Tafel Worksheet & Sight Book",
@@ -360,7 +365,7 @@
   "p13.s2": "Automatic Calculation Export (sight-book.txt)",
   "p13.n14": "Press I to record an accepted sight. Use sight-book.txt to check the F VIII cells, almanac row time and advancement of the position lines.",
   "p13.n15": "First work out Hc, Az and the position line on pp. 26–27. Then find the matching GMT and body in the logbook.",
-  "p13.callout": "For stars and the Moon, F VIII is not used and neither dip nor refraction is applied: **Ho = Hs + IE/60**. This is how the ship’s reduction works, so apply only the index correction when you compare with the logbook.",
+  "p13.callout": "**Stars, planets and the Moon:** F VIII is not used and no refraction is applied, but the dip is subtracted: **Ho = Hs + (IE − 1.93′ × √e) / 60**, where e is the eye height in meters (“Eye” on the sextant display). On the bridge, at e = 5 m, this is 4.3′. The table on p. 12 includes terrestrial refraction and gives about 0.4′ less. For the Moon, Venus and Mars, also add P = HP × cos Ho to Ho (almanac, pp. 5–6). The ship’s reduction works the same way but puts P into Hc, so compare the intercept a with the logbook.",
   "p14.title": "Star Chart — Northern Sky",
   "p14.fig3_caption": "Fig. 3 — Northern Circumpolar Sky J1942.0 (δ ≥ +18°). Red rings mark the 57 navigational stars.",
   "p14.callout": "Finding Polaris: extend the line through the two pointer stars of the Big Dipper (Merak → Dubhe) five times upward to hit Polaris directly.",
@@ -549,7 +554,7 @@
   "inc.d_hr": "d-correction for hours",
   "inc.ms": "Min",
   "inc.d_min": "d-correction for minutes",
-  "inc.note": "GHA = GHA₀ (almanac) + increment for whole hours + increment for minutes. Sign of d follows the trend of declination in the almanac.",
+  "inc.note": "GHA = GHA₀ (almanac) + increment for whole hours + increment for minutes + g-correction (for the Sun only; g = change of GHA in 4 h beyond 15° per hour). Find the g-correction in the d columns, entering with g instead of d. Keep the signs of d and g as printed in the almanac.",
   "p22.title": "Polaris Altitude Correction Δh",
   "p22.sub": "φ = Ho − Δh (LHA I/IV) · φ = Ho + Δh (LHA II/III) · p = 60.7′ · J1942.0",
   "p23.title": "Minutes of LHA and Meridian Altitude",
@@ -688,11 +693,11 @@
       "________________________"
     ],
     [
-      "h, F VIII (Sun), Ho",
+      "h, F VIII (Sun) or dip and P (p. 13), Ho",
       "________________________"
     ],
     [
-      "Row GMT, GHA₀, δ₀, d, τ",
+      "Row GMT, GHA₀, δ₀, d, g, τ",
       "________________________"
     ],
     [
@@ -718,7 +723,7 @@
   "ab.title2": "Table A/B · 45°–90°",
   "ab.sub": "A = 100,000 · log cosec x · B = 100,000 · log sec x · columns every 10′",
   "ab.note": "Entering with an angle: find the degree row and the nearest minute columns, then interpolate linearly. Entering with a value: find the two neighbouring A values that bracket it and interpolate the angle. Procedure on p. 26.",
-  "ab.note2": "Near 90° the A values are almost constant, so an angle from A(K) < 300 is coarse. B is infinite at 90° (—). Example A, p. 26: A(23°00′) = 40812, B(8°09.3′) = 442.",
+  "ab.note2": "Near 90° the A values are almost constant, so an angle from A(K) < 300 is coarse. B is infinite at 90° (—). Example A, p. 26: A(22°59.6′) = 40824, B(8°11.1′) = 445.",
   "hdr.ftafel": "APPENDIX VIII — TABLES F I – F XI",
   "toc.ft": "18. Using the F-Tafel: Procedure & Example",
   "toc.f1": "19. F I: U, V, Gr. δ and P (0°–90°)",
@@ -772,5 +777,5 @@
       "39°04.8′ − 9.6′ − 7.2′ = 38°48.0′ (direct 38°48.1′)"
     ]
   ],
-  "ft.callout": "Tables F I–F XI (pp. 31–99) are recomputed from the formulas of the 1941 original and checked against the facsimile. **With this boat's sextant** stars and the Moon need no dip or refraction (p. 13), so F VI, F VII, F IX and F X are given for completeness; use F VIII for the Sun. Table A/B (pp. 26–29) remains a cross-check."
+  "ft.callout": "Tables F I–F XI (pp. 31–99) are recomputed from the formulas of the 1941 original and checked against the facsimile. **With this boat's sextant**, do not use F VI, F VII, F IX or F X: they include refraction, which is not applied here. Correct star, planet and Moon altitudes as on p. 13, and Sun altitudes with F VIII. Table A/B (pp. 26–29) remains a cross-check."
 }

@@ -394,7 +394,7 @@ def render_f11(page, w, h, common_css):
     az = "".join(f'<td class="gl">{i * T_STEP_MIN // 4}°</td>' for i in cols)
     body = f"""<table class="ft"><thead><tr><th>δ oder h \\ t</th>{head}</tr></thead>
       <tbody>{''.join(trs)}</tbody><tfoot><tr><td>Azimut:</td>{az}</tr></tfoot></table>
-      <div class="ft-note">Kleine Zahl: Änderung von P für 1′ in δ oder h (Schaltwerte Seite 88).
+      <div class="ft-note">Kleine Zahl: Änderung von P für 1′ in δ oder h (Schaltwerte Seite 99).
       Azimutregel: 1) t &gt; 6<sup>h</sup>: vom oberen Pol; 2) t &lt; 6<sup>h</sup>: δ, φ gleichnamig und δ &gt; Gr. δ
       vom oberen, δ &lt; Gr. δ vom unteren Pol; δ, φ ungleichnamig vom unteren Pol.</div>"""
     return _page(common_css, w, h, page, body, "Tafel F XI",
