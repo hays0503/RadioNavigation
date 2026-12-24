@@ -41,19 +41,20 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         }
 
         [Fact]
-        public void MiddleSegments_AreContinuousAtTheirSeams()
+        public void Colour_NeverJumps()
         {
-            FromBv(0.5f, out float r50, out float g50, out float b50);
-            FromBv(0.4999f, out float r49, out float g49, out float b49);
-            Assert.Equal(r50, r49, 3);
-            Assert.Equal(g50, g49, 3);
-            Assert.Equal(b50, b49, 3);
-
-            FromBv(1.0f, out float r10, out float g10, out float b10);
-            FromBv(0.9999f, out float r09, out float g09, out float b09);
-            Assert.Equal(r10, r09, 3);
-            Assert.Equal(g10, g09, 3);
-            Assert.Equal(b10, b09, 3);
+            // A star reddens as it sinks, so it crosses every seam of the map.
+            FromBv(-0.6f, out float r0, out float g0, out float b0);
+            for (int i = -599; i <= 2000; i++)
+            {
+                FromBv(i * 0.001f, out float r, out float g, out float b);
+                Assert.InRange(r - r0, -0.002f, 0.002f);
+                Assert.InRange(g - g0, -0.002f, 0.002f);
+                Assert.InRange(b - b0, -0.002f, 0.002f);
+                r0 = r;
+                g0 = g;
+                b0 = b;
+            }
         }
 
         [Fact]

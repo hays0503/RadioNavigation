@@ -10,7 +10,7 @@ namespace UBOAT.Mods.RadioNavigation
     {
         /// <summary>
         /// B-V index → RGB. B-V &lt; 0: blue, 0: white, 0.5: yellow-white,
-        /// 1.0: orange, 1.5+: red.
+        /// 1.0: orange, 1.5: red, 1.7+: deep red. Continuous.
         /// </summary>
         public static void FromBv(float bv, out float r, out float g, out float b)
         {
@@ -48,7 +48,11 @@ namespace UBOAT.Mods.RadioNavigation
             }
             else
             {
-                r = 1.0f; g = 0.3f; b = 0.1f; // deep red
+                // Reddening carries Mars across 1.5 as it sinks: no step here.
+                float t = InverseLerp(1.5f, 1.7f, bv);
+                r = 1.0f;
+                g = Lerp(0.4f, 0.3f, t);
+                b = Lerp(0.2f, 0.1f, t);
             }
         }
 
