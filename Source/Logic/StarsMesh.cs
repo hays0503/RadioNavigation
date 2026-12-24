@@ -43,12 +43,18 @@ namespace UBOAT.Mods.RadioNavigation
         /// Set by SextantController while any filter is down.</summary>
         public static bool Shielded { get; set; }
 
-        /// <summary>Current dark-adaptation factor of the point-star layer
-        /// (1 = fully adapted). The Sternspreiz streak field applies the same
-        /// value so lines and points fade together.</summary>
-        public static float CurrentAdaptation
+        /// <summary>The star layer while it is drawn, otherwise null. Its
+        /// rotation brings <see cref="Points"/> to the present sky.</summary>
+        internal static StarsMesh Shown
         {
-            get { return instance != null ? (float)instance.adaptation.Value : 1f; }
+            get { return instance != null && instance.meshRenderer.enabled ? instance : null; }
+        }
+
+        /// <summary>What the layer draws, in the sky of the last rebuild: the
+        /// planets, then the stars by brightness.</summary>
+        internal List<SkyPoint> Points
+        {
+            get { return points; }
         }
 
         /// <summary>White flash / sun glare resets dark adaptation (P4).
@@ -84,12 +90,12 @@ namespace UBOAT.Mods.RadioNavigation
         private readonly List<int> triangles = new List<int>();
         private readonly List<Color> colors = new List<Color>();
         private readonly List<Vector2> uvs = new List<Vector2>();
-        // Per-star direction at the rebuild + intended rendered pixel diameter.
-        private readonly List<Vector4> points = new List<Vector4>();
-        // The same with the world center of this frame, once per vertex. The
-        // bundled PointSky shader uses this stream to rebuild the sprite in clip
-        // space for the camera currently drawing it (main view or either sextant
-        // PIP) and ignores the vertices, which remain for stock shaders.
+        private readonly List<SkyPoint> points = new List<SkyPoint>();
+        // Per-star world center of this frame + intended rendered pixel diameter,
+        // once per vertex. The bundled PointSky shader uses this stream to
+        // rebuild the sprite in clip space for the camera currently drawing it
+        // (main view or either sextant PIP) and ignores the vertices, which
+        // remain for stock shaders.
         private readonly List<Vector4> screenSizeData = new List<Vector4>();
 
         private void Awake()
@@ -330,15 +336,13 @@ namespace UBOAT.Mods.RadioNavigation
                 || cam.pixelHeight != lastPixelHeight)
                 return true;
 
-            bool timeDrift = Math.Abs(MeshRebuildPolicy.AngularDifferenceDeg(lstDeg, lastLstDeg))
-                    > MeshRebuildPolicy.MaxLstDriftDeg
-                || Math.Abs(lat - lastLat) > MeshRebuildPolicy.MaxLatitudeDriftDeg
+            bool timeDrift = RebuildDrift.LstLatDrifted(lstDeg, lastLstDeg, lat, lastLat)
                 || double.IsNaN(lastLimitingMag)
                 || Math.Abs(limitingMag - lastLimitingMag) > MaxLimitingDriftMag
                 || float.IsNaN(lastFogginess)
                 || Math.Abs(fogginess - lastFogginess) > MaxFogDrift
                 || adapting;
-            return timeDrift && MeshRebuildPolicy.RebuildIntervalElapsed(
+            return timeDrift && RebuildDrift.RebuildIntervalElapsed(
                 lastRebuildRealtime, Time.realtimeSinceStartup);
         }
 
@@ -392,6 +396,9 @@ namespace UBOAT.Mods.RadioNavigation
             uvs.Clear();
             points.Clear();
 
+            // The brightest first: the Sternspreiz lens takes as many as it can.
+            AddPlanets(view, unitsPerPixel);
+            int planetCount = points.Count;
             StarEntry[] stars = StarCatalog.Stars;
             EnsurePrecessed(stars, AstroMath.ToJulianDay(view.Utc));
             for (int i = 0; i < stars.Length; i++)
@@ -408,9 +415,7 @@ namespace UBOAT.Mods.RadioNavigation
                         star.IsNav, view, out SkyPoint point))
                     AddPoint(point, unitsPerPixel);
             }
-            int starCount = points.Count;
-            AddPlanets(view, unitsPerPixel);
-            int planetCount = points.Count - starCount;
+            int starCount = points.Count - planetCount;
 
             // Build mesh
             Mesh mesh = meshFilter.mesh;
@@ -462,12 +467,21 @@ namespace UBOAT.Mods.RadioNavigation
         /// <summary>Adds the quad of one star or planet on the unit sphere.</summary>
         private void AddPoint(SkyPoint point, float unitsPerPixel)
         {
-            // Convert ENU to world direction (Unity: X=east, Y=up, Z=north)
-            Vector3 dir = new Vector3((float)point.East, (float)point.Up, (float)point.North).normalized;
-            float quadPx = point.SizePx * StarSpriteMath.OpticalQuadScale;
+            Vector3 dir = Direction(point);
             BillboardQuadBuilder.AddQuad(vertices, triangles, colors, uvs, dir, dir,
-                quadPx * unitsPerPixel, new Color(point.R, point.G, point.B, point.Alpha));
-            points.Add(new Vector4(dir.x, dir.y, dir.z, quadPx));
+                QuadPx(point) * unitsPerPixel, new Color(point.R, point.G, point.B, point.Alpha));
+            points.Add(point);
+        }
+
+        // ENU to Unity axes: X=east, Y=up, Z=north.
+        private static Vector3 Direction(SkyPoint point)
+        {
+            return new Vector3((float)point.East, (float)point.Up, (float)point.North);
+        }
+
+        private static float QuadPx(SkyPoint point)
+        {
+            return point.SizePx * StarSpriteMath.OpticalQuadScale;
         }
 
         /// <summary>PointSky reads world centers and not the transform, so the
@@ -478,8 +492,9 @@ namespace UBOAT.Mods.RadioNavigation
             screenSizeData.Clear();
             for (int i = 0; i < points.Count; i++)
             {
-                Vector4 centerAndPixelSize = toWorld.MultiplyPoint3x4(points[i]);
-                centerAndPixelSize.w = points[i].w;
+                SkyPoint point = points[i];
+                Vector4 centerAndPixelSize = toWorld.MultiplyPoint3x4(Direction(point));
+                centerAndPixelSize.w = QuadPx(point);
                 screenSizeData.Add(centerAndPixelSize);
                 screenSizeData.Add(centerAndPixelSize);
                 screenSizeData.Add(centerAndPixelSize);

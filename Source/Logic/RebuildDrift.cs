@@ -1,9 +1,9 @@
 namespace UBOAT.Mods.RadioNavigation
 {
     /// <summary>
-    /// Unity-free rebuild-drift math (CELESTIAL_REALISM_PLAN P7): the wrapped
-    /// angular difference and the realtime throttle. Kept out of
-    /// MeshRebuildPolicy so the math is unit-tested without Unity stubs.
+    /// Rebuild thresholds of the star and constellation meshes
+    /// (CELESTIAL_REALISM_PLAN P7): how old their light and horizon cut may
+    /// get. Their places do not depend on it (SkyTurn). No Unity.
     /// </summary>
     public static class RebuildDrift
     {

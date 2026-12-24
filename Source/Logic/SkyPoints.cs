@@ -23,9 +23,8 @@ namespace UBOAT.Mods.RadioNavigation
     }
 
     /// <summary>
-    /// Light of the stars and planets as the observer sees it. StarsMesh and the
-    /// Sternspreiz streaks both draw from here, so they show the same bodies
-    /// with the same light. No Unity.
+    /// Light of the stars and planets as the observer sees it. StarsMesh draws
+    /// these points and the Sternspreiz lens spreads the same ones. No Unity.
     /// </summary>
     public static class SkyPoints
     {

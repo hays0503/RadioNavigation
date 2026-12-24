@@ -197,12 +197,10 @@ namespace UBOAT.Mods.RadioNavigation
 
             // The lines keep their places without a rebuild; LST/latitude drift
             // refreshes only the horizon cut.
-            bool timeDrift = Math.Abs(MeshRebuildPolicy.AngularDifferenceDeg(lstDeg, lastLstDeg))
-                    > MeshRebuildPolicy.MaxLstDriftDeg
-                || Math.Abs(lat - lastLat) > MeshRebuildPolicy.MaxLatitudeDriftDeg;
+            bool timeDrift = RebuildDrift.LstLatDrifted(lstDeg, lastLstDeg, lat, lastLat);
             bool needsRebuild = !hasViewKey || ConstellationWidthPolicy.NeedsRebuild(
                 keyChanged, timeDrift,
-                MeshRebuildPolicy.RebuildIntervalElapsed(lastRebuildRealtime, Time.realtimeSinceStartup));
+                RebuildDrift.RebuildIntervalElapsed(lastRebuildRealtime, Time.realtimeSinceStartup));
 
             if (needsRebuild)
             {

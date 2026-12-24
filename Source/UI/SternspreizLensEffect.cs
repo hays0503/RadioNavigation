@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using UBOAT.Game.Scene.Camera;
 using UBOAT.Game.Scene.Rendering;
@@ -18,9 +19,10 @@ namespace UBOAT.Mods.RadioNavigation
     ///
     /// Rendering: one batched mesh of thin quads per visible star, drawn into
     /// each sextant PIP through the proven IOpaqueImageEffect callback (the same
-    /// path the Phase-0 sentinel proved writes pixels). The star field comes
-    /// from the mod's own catalog, not from the star mesh: no per-frame rebuild
-    /// of the 5049-star mesh, no global blur, Main Camera untouched.
+    /// path the Phase-0 sentinel proved writes pixels). It spreads the points
+    /// StarsMesh draws, anew in every frame, so each star in the field has its
+    /// streak and the streak lies across the present view. No global blur, Main
+    /// Camera untouched.
     ///
     /// PlayerPrefs RadioNav.SternspreizLens: 1 = lens swung in (default 0).
     /// PlayerPrefs RadioNav.SternspreizLengthDeg: angular line length (baseline
@@ -79,11 +81,9 @@ namespace UBOAT.Mods.RadioNavigation
         private Material interiorMaterial;
         private Texture2D profileTexture;
         private CommandBuffer commandBuffer;
-        private IPlayerPositionProvider positionProvider;
         private bool interiorMaterialResolved;
         private float interiorLogTimer;
 
-        private readonly LensStar[] stars = new LensStar[MaxStars];
         private float[] positions;
         private float[] colors;
         private float[] uvs;
@@ -92,20 +92,7 @@ namespace UBOAT.Mods.RadioNavigation
         private Color[] vertexColors;
         private Vector2[] vertexUvs;
 
-        private int lastStarCount;
         private int lastEmitted;
-        private int lastRebuildFrame = -1;
-        private Quaternion lastCamRot;
-        private double lastLstDeg = double.NaN;
-        private float lastLat = float.NaN;
-        private float lastFov = float.NaN;
-        private float lastLengthDeg = float.NaN;
-        private double lastLimitingMag = double.NaN;
-        private float lastFogginess = float.NaN;
-        private double lastAdaptation = double.NaN;
-        private float lastRebuildRealtime;
-        private float lastTiltRebuildRealtime = float.NegativeInfinity;
-        private float lastTiltDeg = float.NaN;
 
         private int callbackCount;
         private int lastCallbackFrame = -1;
@@ -139,16 +126,6 @@ namespace UBOAT.Mods.RadioNavigation
             get { return configured; }
         }
 
-        internal int LastStarCount
-        {
-            get { return lastStarCount; }
-        }
-
-        internal int LastEmitted
-        {
-            get { return lastEmitted; }
-        }
-
         /// <summary>Creates the mesh, the material (bundle first, built-in
         /// fallback) and the baked line profile. Returns false and records
         /// setupError on failure; the caller treats that as a non-fatal miss.</summary>
@@ -162,7 +139,6 @@ namespace UBOAT.Mods.RadioNavigation
             }
 
             rightEye = isRightEye;
-            positionProvider = new GamePlayerPositionProvider();
             EnsureBuffers();
             EnsureProfile();
             if (!EnsureMaterial())
@@ -198,7 +174,7 @@ namespace UBOAT.Mods.RadioNavigation
             lastMode = "off";
 
             if (!Enabled || !configured || !rightEye || disposed || !SextantController.IsOpen
-                || pipCamera == null || positionProvider == null)
+                || pipCamera == null)
                 return;
 
             if (CanSightSky())
@@ -215,18 +191,13 @@ namespace UBOAT.Mods.RadioNavigation
             RenderTargetIdentifier source, RenderTargetIdentifier destination,
             RenderTargetIdentifier zBuffer)
         {
-            if (streakMesh == null || !TryGetSky(out SkyView sky))
+            StarsMesh sky = StarsMesh.Shown;
+            if (streakMesh == null || sky == null)
                 return;
-            if (ShouldRebuild(sky))
-                RebuildField(sky);
-            // The stars keep the sky of their collection; this turn carries
-            // them, and the mesh made of them, to the present one.
-            Quaternion turn = SkyShell.Rotation(
-                SkyTurn.Between(lastLstDeg, lastLat, sky.LstDeg, sky.LatDeg));
-            float tilt = SternspreizLensTilt.AngleDeg(Time.unscaledTime);
-            if (SternspreizLensTilt.ShouldUpdate(lastTiltDeg, tilt,
-                    lastTiltRebuildRealtime, Time.realtimeSinceStartup))
-                RebuildStreakMesh(tilt, turn);
+            // The points keep the sky of their rebuild; this turn carries them,
+            // and the mesh made of them, to the present one.
+            Quaternion turn = sky.transform.rotation;
+            RebuildStreakMesh(sky.Points, turn);
             if (lastEmitted <= 0)
                 return;
 
@@ -243,90 +214,25 @@ namespace UBOAT.Mods.RadioNavigation
             return MainCamera.Instance.OrNull()?.IsInsideBoat == true;
         }
 
-        /// <summary>The sky over the player now; false while the ship has no
-        /// position, when the point stars are hidden too.</summary>
-        private bool TryGetSky(out SkyView sky)
+        /// <summary>Streaks for the stars in the field of this frame, across the
+        /// beam of this frame: nothing is kept from an earlier view.</summary>
+        private void RebuildStreakMesh(List<SkyPoint> sky, Quaternion turn)
         {
-            sky = default(SkyView);
-            if (!positionProvider.TryGetPosition(out float lat, out float lon))
-                return false;
-
-            DateTime utc = GameTimeResolver.GetUtcNow();
-            sky.Utc = utc;
-            sky.LatDeg = lat;
-            sky.LonDeg = lon;
-            sky.LstDeg = AstroMath.LstDeg(AstroMath.ToJulianDay(utc), lon);
-            sky.LimitingMag = StarSkyConditions.LimitingMagnitude(utc, lat, lon);
-            sky.Fogginess = SkyVisibilityResolver.GetFogginess();
-            sky.Adaptation = StarsMesh.CurrentAdaptation;
-            return true;
-        }
-
-        private bool ShouldRebuild(SkyView sky)
-        {
-            if (lastRebuildFrame < 0
-                || Math.Abs(pipCamera.fieldOfView - lastFov) > 0.01f
-                || Math.Abs(LengthDeg - lastLengthDeg) > 0.01f)
-                return true;
-
-            bool cameraOrSkyChanged = MeshRebuildPolicy.NeedsRebuild(
-                    pipCamera.transform.rotation, lastCamRot,
-                    sky.LstDeg, lastLstDeg, sky.LatDeg, lastLat)
-                || EnvironmentChanged(sky);
-            return cameraOrSkyChanged && MeshRebuildPolicy.RebuildIntervalElapsed(
-                lastRebuildRealtime, Time.realtimeSinceStartup);
-        }
-
-        private bool EnvironmentChanged(SkyView sky)
-        {
-            return Math.Abs(sky.LimitingMag - lastLimitingMag) > 0.05
-                || Math.Abs(sky.Fogginess - lastFogginess) > 0.02f
-                || Math.Abs(sky.Adaptation - lastAdaptation) > 0.02;
-        }
-
-        private void RebuildField(SkyView sky)
-        {
-            lastStarCount = SternspreizLensField.CollectVisibleStars(sky,
-                BuildCamera(Quaternion.identity), LengthDeg, BaselineThicknessDeg,
-                SternspreizLensTilt.AngleDeg(Time.unscaledTime), MaxStars, stars);
-            lastTiltDeg = float.NaN; // new stars: emit them whatever the roll
-
-            lastRebuildFrame = Time.frameCount;
-            lastCamRot = pipCamera.transform.rotation;
-            lastLstDeg = sky.LstDeg;
-            lastLat = sky.LatDeg;
-            lastFov = pipCamera.fieldOfView;
-            lastLengthDeg = LengthDeg;
-            lastLimitingMag = sky.LimitingMag;
-            lastFogginess = sky.Fogginess;
-            lastAdaptation = sky.Adaptation;
-            lastRebuildRealtime = Time.realtimeSinceStartup;
-        }
-
-        /// <summary>
-        /// Re-emits the capped streak mesh in the live instrument frame. When
-        /// only the small roll changes, the already-collected star set is
-        /// reused; the 5049-entry catalog is not rescanned for the wobble.
-        /// </summary>
-        private void RebuildStreakMesh(float tiltDeg, Quaternion turn)
-        {
-            LensCamera camera = SternspreizLensTilt.ApplyRoll(BuildCamera(turn), tiltDeg);
             LensOptics optics = new LensOptics
             {
                 LineLengthDeg = LengthDeg,
                 ThicknessDeg = BaselineThicknessDeg,
+                RollDeg = SternspreizLensTilt.AngleDeg(Time.unscaledTime),
                 DistanceM = CameraResolver.SafeRadius(pipCamera)
             };
-            lastEmitted = SternspreizLensField.BuildStreakMesh(stars, lastStarCount,
-                camera, optics, positions, colors, uvs, indices);
+            lastEmitted = SternspreizLensField.BuildStreakMesh(sky, BuildCamera(turn), optics,
+                positions, colors, uvs, indices);
             ApplySkyFade();
             UploadMesh();
-            lastTiltDeg = tiltDeg;
-            lastTiltRebuildRealtime = Time.realtimeSinceStartup;
         }
 
-        /// <summary>The live ocular camera, seen from the sky of the collected
-        /// stars: turned back by the turn since then.</summary>
+        /// <summary>The live ocular camera, seen from the sky of the star
+        /// layer's rebuild: turned back by the turn since then.</summary>
         private LensCamera BuildCamera(Quaternion turn)
         {
             Quaternion toStars = Quaternion.Inverse(turn) * pipCamera.transform.rotation;
@@ -682,17 +588,16 @@ namespace UBOAT.Mods.RadioNavigation
         {
             return string.Format(CultureInfo.InvariantCulture,
                 "{{\"enabled\":{0},\"configured\":{1},\"material\":\"{2}\",\"mode\":\"{3}\",\"lengthDeg\":{4},\"thicknessDeg\":{5},\"tiltDeg\":{6},"
-                + "\"stars\":{7},\"emitted\":{8},\"draws\":{9},\"drew\":{10},\"rebuildFrame\":{11},"
-                + "\"callbackCount\":{12},\"lastFrame\":{13},\"setupError\":\"{14}\"}}",
+                + "\"emitted\":{7},\"draws\":{8},\"drew\":{9},"
+                + "\"callbackCount\":{10},\"lastFrame\":{11},\"setupError\":\"{12}\"}}",
                 Enabled ? "true" : "false", configured ? "true" : "false",
                 streakMaterial != null ? RadioNavProbeJson.Escape(streakMaterial.shader.name) : string.Empty,
                 RadioNavProbeJson.Escape(lastMode),
                 LengthDeg.ToString("F3", CultureInfo.InvariantCulture),
                 BaselineThicknessDeg.ToString("F3", CultureInfo.InvariantCulture),
-                (float.IsNaN(lastTiltDeg) || float.IsInfinity(lastTiltDeg) ? 0f : lastTiltDeg)
-                    .ToString("F3", CultureInfo.InvariantCulture),
-                lastStarCount, lastEmitted, drawCount, lastDrew ? "true" : "false",
-                lastRebuildFrame, callbackCount, lastCallbackFrame,
+                SternspreizLensTilt.AngleDeg(Time.unscaledTime).ToString("F3", CultureInfo.InvariantCulture),
+                lastEmitted, drawCount, lastDrew ? "true" : "false",
+                callbackCount, lastCallbackFrame,
                 RadioNavProbeJson.Escape(setupError ?? string.Empty));
         }
 
@@ -740,7 +645,6 @@ namespace UBOAT.Mods.RadioNavigation
                 UnityEngine.Object.Destroy(profileTexture);
                 profileTexture = null;
             }
-            positionProvider = null;
             configured = false;
         }
     }

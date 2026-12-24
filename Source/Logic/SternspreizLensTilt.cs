@@ -5,15 +5,12 @@ namespace UBOAT.Mods.RadioNavigation
     /// <summary>
     /// Very small, slow observer-frame roll of the Sternspreiz streaks. This is
     /// an author-requested visual motion (not a measured optical property); the
-    /// star centre and angular dimensions never move. The caller rebuilds only
-    /// the small capped lens mesh at the update cadence returned here.
+    /// star centre and angular dimensions never move.
     /// </summary>
     public static class SternspreizLensTilt
     {
         public const float AmplitudeDeg = 0.25f;
         public const float PeriodSeconds = 8f;
-        public const float MinAngleStepDeg = 0.015f;
-        public const float MinUpdateIntervalSeconds = 0.1f;
 
         public static float AngleDeg(double elapsedSeconds)
         {
@@ -21,18 +18,6 @@ namespace UBOAT.Mods.RadioNavigation
                 return 0f;
             double phase = elapsedSeconds * (2d * Math.PI / PeriodSeconds);
             return AmplitudeDeg * (float)Math.Sin(phase);
-        }
-
-        public static bool ShouldUpdate(float previousAngleDeg, float currentAngleDeg,
-            float previousRealtime, float nowRealtime)
-        {
-            if (float.IsNaN(currentAngleDeg) || float.IsInfinity(currentAngleDeg))
-                return false;
-            if (float.IsNaN(previousAngleDeg) || float.IsInfinity(previousAngleDeg))
-                return true;
-            if (Math.Abs(currentAngleDeg - previousAngleDeg) < MinAngleStepDeg)
-                return false;
-            return nowRealtime - previousRealtime >= MinUpdateIntervalSeconds;
         }
 
         /// <summary>Rotates only the camera's image-plane right/up basis.</summary>

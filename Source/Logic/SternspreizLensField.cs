@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace UBOAT.Mods.RadioNavigation
 {
@@ -21,18 +22,12 @@ namespace UBOAT.Mods.RadioNavigation
     {
         public float LineLengthDeg;
         public float ThicknessDeg;    // independent angular thickness of the optical line
+        public float RollDeg;         // small roll of the line, SternspreizLensTilt
         public float DistanceM;       // draw distance (same shell the star mesh uses)
     }
 
-    /// <summary>One visible star or planet ready for mesh emission. Unity-free.</summary>
-    public struct LensStar
-    {
-        public float DirX, DirY, DirZ;
-        public float R, G, B, Alpha;
-    }
-
     /// <summary>
-    /// Sternspreizglas streak field: planets and catalog → visible bodies → batched quads.
+    /// Sternspreizglas streak field: the points of the star layer → batched quads.
     ///
     /// Physics pinned here (Celestaire / instrument description):
     /// - the streak is horizontal *in the observer's frame*, not in world
@@ -41,11 +36,10 @@ namespace UBOAT.Mods.RadioNavigation
     /// - the length is angular (zoom independent), converted to world units at
     ///   the star's shell distance.
     ///
-    /// No per-frame mesh rebuild of the 5049-star catalog: the caller collects
-    /// a capped visible subset and emits a few dozen quads, throttled by
-    /// MeshRebuildPolicy on the runtime side. The quads stand round the eye in
-    /// the sky of the collection; the caller's draw matrix carries them to the
-    /// present eye and sky.
+    /// The caller hands over every point the star layer draws and gets a few
+    /// dozen quads in each frame, so no star in the field waits for its streak.
+    /// The quads stand round the eye in the sky of the points; the caller's draw
+    /// matrix carries them to the present eye and sky.
     /// </summary>
     public static class SternspreizLensField
     {
@@ -73,126 +67,19 @@ namespace UBOAT.Mods.RadioNavigation
         }
 
         /// <summary>
-        /// Collects the visible planets and stars for the given observer/time/sky
-        /// and PIP camera, capped at maxStars. The planets come first and the
-        /// catalog is brightness-sorted, so the cap keeps the brightest bodies
-        /// whose streaks actually intersect this camera's frustum. Returns the
-        /// number written to <paramref name="buffer"/>.
+        /// Emits one quad for each point whose streak reaches into the view, in
+        /// the order of the list (the brightest first) up to the capacity of the
+        /// caller-owned arrays. The eye is at the origin and the camera basis is
+        /// in the sky of the points. Vertices are ordered bottom-left,
+        /// bottom-right, top-right, top-left in the camera's (right, up) frame,
+        /// which is front-facing under Unity's clockwise winding rule; indices
+        /// are 0-3-2 and 0-2-1. Returns the number of streaks emitted.
         /// </summary>
-        public static int CollectVisibleStars(SkyView view, LensCamera camera,
-            float lineLengthDeg, float thicknessDeg, float rollDeg, int maxStars,
-            LensStar[] buffer)
-        {
-            if (buffer == null)
-                throw new ArgumentNullException("buffer");
-            if (maxStars < 0)
-                throw new ArgumentOutOfRangeException("maxStars");
-            if (maxStars > buffer.Length)
-                throw new ArgumentException("Buffer is smaller than maxStars.", "buffer");
-
-            int bodies = CelestialBody.PlanetCount + StarCatalog.Stars.Length;
-            double jd = AstroMath.ToJulianDay(view.Utc);
-            int count = 0;
-            for (int i = 0; i < bodies && count < maxStars; i++)
-            {
-                if (!TryProject(i, view, jd, out LensStar lensStar)
-                    || !StreakIntersectsFrustum(lensStar, camera, lineLengthDeg,
-                        thicknessDeg, rollDeg))
-                    continue;
-
-                buffer[count] = lensStar;
-                count++;
-            }
-            return count;
-        }
-
-        /// <summary>
-        /// Tests whether the screen-aligned streak quad intersects the camera
-        /// frustum. The angular half-size is divided by forward depth because
-        /// the streak is emitted on the spherical star shell; this also admits a
-        /// star just outside the view when its streak itself crosses the edge.
-        /// The rolled rectangle's projected half-extents are used so candidates
-        /// near a viewport edge are neither dropped nor admitted by a loose
-        /// circular padding approximation.
-        /// </summary>
-        public static bool StreakIntersectsFrustum(LensStar star, LensCamera camera,
-            float lineLengthDeg, float thicknessDeg, float rollDeg)
-        {
-            float forward = star.DirX * camera.Fx + star.DirY * camera.Fy + star.DirZ * camera.Fz;
-            if (!(forward > 0f)
-                || !(camera.TanHalfFovX >= 0f)
-                || !(camera.TanHalfFovY >= 0f)
-                || !(lineLengthDeg >= 0f)
-                || !(thicknessDeg >= 0f)
-                || float.IsNaN(rollDeg)
-                || float.IsInfinity(rollDeg))
-                return false;
-
-            float screenX = (star.DirX * camera.Rx + star.DirY * camera.Ry
-                + star.DirZ * camera.Rz) / forward;
-            float screenY = (star.DirX * camera.Ux + star.DirY * camera.Uy
-                + star.DirZ * camera.Uz) / forward;
-            float halfLength = (float)Math.Tan(lineLengthDeg * Math.PI / 360d) / forward;
-            float halfThickness = (float)Math.Tan(thicknessDeg * Math.PI / 360d) / forward;
-            double rollRadians = rollDeg * Math.PI / 180d;
-            float cosRoll = (float)Math.Abs(Math.Cos(rollRadians));
-            float sinRoll = (float)Math.Abs(Math.Sin(rollRadians));
-            float extentX = halfLength * cosRoll + halfThickness * sinRoll;
-            float extentY = halfLength * sinRoll + halfThickness * cosRoll;
-
-            return Math.Abs(screenX) <= camera.TanHalfFovX + extentX
-                && Math.Abs(screenY) <= camera.TanHalfFovY + extentY;
-        }
-
-        // Bodies are numbered planets first, then the catalog rows.
-        private static bool TryProject(int body, SkyView view, double jd, out LensStar result)
-        {
-            result = default(LensStar);
-            if (!TryPoint(body, view, jd, out SkyPoint point) || point.Alpha <= 0f)
-                return false;
-
-            double length = Math.Sqrt(point.East * point.East + point.North * point.North
-                + point.Up * point.Up);
-            if (length <= 0d)
-                return false;
-
-            result.DirX = (float)(point.East / length);
-            result.DirY = (float)(point.Up / length);
-            result.DirZ = (float)(point.North / length);
-            result.R = point.R;
-            result.G = point.G;
-            result.B = point.B;
-            result.Alpha = point.Alpha;
-            return true;
-        }
-
-        private static bool TryPoint(int body, SkyView view, double jd, out SkyPoint point)
-        {
-            if (body < CelestialBody.PlanetCount)
-                return SkyPoints.TryPlanet(body, view, out point);
-
-            point = default(SkyPoint);
-            StarEntry star = StarCatalog.Stars[body - CelestialBody.PlanetCount];
-            if (star.Hip == 0)
-                return false; // no-HIP sentinel: never sightable
-            CelestialEphemeris.PrecessCatalog(star.RaDeg, star.DecDeg, jd,
-                out double raRad, out double decRad);
-            return SkyPoints.TryProject(raRad, decRad, star.Vmag, star.Bv, star.IsNav, view, out point);
-        }
-
-        /// <summary>
-        /// Emits one quad per star into caller-owned arrays, with the eye at the
-        /// origin and the camera basis in the sky of the stars. Vertices are
-        /// ordered bottom-left, bottom-right, top-right, top-left in the
-        /// camera's (right, up) frame, which is front-facing under Unity's
-        /// clockwise winding rule; indices are 0-3-2 and 0-2-1. Returns the
-        /// number of streaks emitted.
-        /// </summary>
-        public static int BuildStreakMesh(LensStar[] stars, int starCount, LensCamera camera,
+        public static int BuildStreakMesh(List<SkyPoint> sky, LensCamera camera,
             LensOptics optics, float[] positions, float[] colors, float[] uvs, int[] indices)
         {
-            if (stars == null)
-                throw new ArgumentNullException("stars");
+            if (sky == null)
+                throw new ArgumentNullException("sky");
             if (positions == null)
                 throw new ArgumentNullException("positions");
             if (colors == null)
@@ -201,39 +88,60 @@ namespace UBOAT.Mods.RadioNavigation
                 throw new ArgumentNullException("uvs");
             if (indices == null)
                 throw new ArgumentNullException("indices");
-            if (starCount < 0 || starCount > stars.Length)
-                throw new ArgumentOutOfRangeException("starCount");
 
-            float fullWidth = SternspreizLineProfile.AngularWidthMeters(
-                optics.LineLengthDeg, optics.DistanceM);
-            float fullThickness = SternspreizLineProfile.AngularWidthMeters(
-                optics.ThicknessDeg, optics.DistanceM);
-            if (fullWidth <= 0f)
+            float halfLength = SternspreizLineProfile.AngularWidthMeters(
+                optics.LineLengthDeg, optics.DistanceM) * 0.5f;
+            float halfThickness = SternspreizLineProfile.AngularWidthMeters(
+                optics.ThicknessDeg, optics.DistanceM) * 0.5f;
+            if (halfLength <= 0f)
                 return 0;
 
-            float halfLength = fullWidth * 0.5f;
-            float halfThickness = fullThickness * 0.5f;
+            // How far the rolled streak reaches along the camera's right and up,
+            // at unit distance.
+            double roll = optics.RollDeg * Math.PI / 180d;
+            float cos = (float)Math.Abs(Math.Cos(roll));
+            float sin = (float)Math.Abs(Math.Sin(roll));
+            float reachX = (halfLength * cos + halfThickness * sin) / optics.DistanceM;
+            float reachY = (halfLength * sin + halfThickness * cos) / optics.DistanceM;
+            LensCamera rolled = SternspreizLensTilt.ApplyRoll(camera, optics.RollDeg);
             int maxEmittable = Math.Min(
                 Math.Min(positions.Length / (VerticesPerStreak * 3), colors.Length / (VerticesPerStreak * 4)),
                 Math.Min(uvs.Length / (VerticesPerStreak * 2), indices.Length / IndicesPerStreak));
 
             int emitted = 0;
-            for (int s = 0; s < starCount && emitted < maxEmittable; s++)
+            for (int i = 0; i < sky.Count && emitted < maxEmittable; i++)
             {
-                LensStar star = stars[s];
-                float facing = star.DirX * camera.Fx + star.DirY * camera.Fy + star.DirZ * camera.Fz;
-                if (facing <= 0f)
-                    continue; // behind the camera: the projection would invert
+                SkyPoint star = sky[i];
+                float x = (float)star.East;
+                float y = (float)star.Up;
+                float z = (float)star.North;
+                if (!StreakIntersectsFrustum(x, y, z, camera, reachX, reachY))
+                    continue;
 
-                EmitStreak(star, camera, star.DirX * optics.DistanceM,
-                    star.DirY * optics.DistanceM, star.DirZ * optics.DistanceM,
+                EmitStreak(star, rolled, x * optics.DistanceM, y * optics.DistanceM, z * optics.DistanceM,
                     halfLength, halfThickness, emitted, positions, colors, uvs, indices);
                 emitted++;
             }
             return emitted;
         }
 
-        private static void EmitStreak(LensStar star, LensCamera camera,
+        /// <summary>
+        /// A star just outside the view still shows the end of its streak. The
+        /// projection divides by the forward depth; the inequality is multiplied
+        /// by it here, because the streak lies on the spherical star shell.
+        /// </summary>
+        private static bool StreakIntersectsFrustum(float x, float y, float z, LensCamera camera,
+            float reachX, float reachY)
+        {
+            float forward = x * camera.Fx + y * camera.Fy + z * camera.Fz;
+            return forward > 0f
+                && Math.Abs(x * camera.Rx + y * camera.Ry + z * camera.Rz)
+                    <= camera.TanHalfFovX * forward + reachX
+                && Math.Abs(x * camera.Ux + y * camera.Uy + z * camera.Uz)
+                    <= camera.TanHalfFovY * forward + reachY;
+        }
+
+        private static void EmitStreak(SkyPoint star, LensCamera camera,
             float cx, float cy, float cz, float halfLength, float halfThickness,
             int slot, float[] positions, float[] colors, float[] uvs, int[] indices)
         {
@@ -255,7 +163,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static void EmitVertex(LensCamera camera,
             float cx, float cy, float cz, float alongLength, float alongThickness,
-            int vertex, LensStar star, float[] positions, float[] colors, float[] uvs)
+            int vertex, SkyPoint star, float[] positions, float[] colors, float[] uvs)
         {
             int p = vertex * 3;
             positions[p + 0] = cx + camera.Rx * alongLength + camera.Ux * alongThickness;

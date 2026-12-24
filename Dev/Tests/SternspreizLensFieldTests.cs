@@ -1,10 +1,11 @@
 using System;
+using System.Collections.Generic;
 using Xunit;
 
 namespace UBOAT.Mods.RadioNavigation.Tests
 {
     /// <summary>
-    /// Pins the Sternspreiz streak field: visibility gates, camera-frame
+    /// Pins the Sternspreiz streak field: choice of the stars in view, camera-frame
     /// orientation (the line must be horizontal in the OBSERVER's frame, not in
     /// world space), angular sizing, front-facing winding and energy-carried
     /// colour. The line length stays a caller-supplied baseline parameter.
@@ -35,37 +36,6 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             };
         }
 
-        private static LensCamera CameraLookingAt(LensStar target, float tanHalfFov)
-        {
-            float forwardLength = (float)Math.Sqrt(target.DirX * target.DirX
-                + target.DirY * target.DirY + target.DirZ * target.DirZ);
-            float fx = target.DirX / forwardLength;
-            float fy = target.DirY / forwardLength;
-            float fz = target.DirZ / forwardLength;
-            const float upRefX = 0f;
-            float upRefY = Math.Abs(fy) > 0.99f ? 0f : 1f;
-            float upRefZ = Math.Abs(fy) > 0.99f ? 1f : 0f;
-
-            float rx = upRefY * fz - upRefZ * fy;
-            float ry = upRefZ * fx - upRefX * fz;
-            float rz = upRefX * fy - upRefY * fx;
-            float rightLength = (float)Math.Sqrt(rx * rx + ry * ry + rz * rz);
-            rx /= rightLength;
-            ry /= rightLength;
-            rz /= rightLength;
-
-            return new LensCamera
-            {
-                Rx = rx, Ry = ry, Rz = rz,
-                Ux = fy * rz - fz * ry,
-                Uy = fz * rx - fx * rz,
-                Uz = fx * ry - fy * rx,
-                Fx = fx, Fy = fy, Fz = fz,
-                TanHalfFovX = tanHalfFov,
-                TanHalfFovY = tanHalfFov
-            };
-        }
-
         private static SkyView Sky(double lstDeg, double limitingMag)
         {
             return new SkyView
@@ -88,160 +58,65 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             };
         }
 
-        private static LensStar Star(float x, float y, float z)
+        private static SkyPoint Star(float x, float y, float z)
         {
-            return new LensStar
+            return new SkyPoint
             {
-                DirX = x, DirY = y, DirZ = z,
+                East = x, Up = y, North = z,
                 R = 1f, G = 0.5f, B = 0.25f, Alpha = 0.75f
             };
         }
 
         [Fact]
-        public void CollectVisibleStars_FillsBufferWithGatedStars()
+        public void BuildStreakMesh_GivesItsStreaksToTheFirstStarsInView()
         {
-            // Equinox, 48 N, midnight UTC: a real sky must yield some stars.
-            var buffer = new LensStar[32];
-            int count = SternspreizLensField.CollectVisibleStars(Sky(180d, 6.5d),
-                WideSkyCamera(), 1.5f, 0.189f, 0f, buffer.Length, buffer);
-
-            Assert.True(count > 0);
-            for (int i = 0; i < count; i++)
+            // The list is sorted by brightness and the arrays hold two streaks.
+            var sky = new List<SkyPoint>
             {
-                double length = Math.Sqrt(buffer[i].DirX * buffer[i].DirX
-                    + buffer[i].DirY * buffer[i].DirY + buffer[i].DirZ * buffer[i].DirZ);
-                Assert.Equal(1d, length, 4);
-                Assert.True(buffer[i].Alpha > 0f);
-                Assert.InRange(buffer[i].R, 0f, 1f);
-            }
-        }
-
-        [Fact]
-        public void CollectVisibleStars_RespectsTheCap()
-        {
-            var buffer = new LensStar[4];
-            int count = SternspreizLensField.CollectVisibleStars(Sky(180d, 6.5d),
-                WideSkyCamera(), 1.5f, 0.189f, 0f, 4, buffer);
-            Assert.True(count <= 4);
-        }
-
-        [Fact]
-        public void CollectVisibleStars_StreaksThePlanetsFirst()
-        {
-            // 20 December 1941, 18:00 UT, 48.26 N 15.75 W: all four planets are up.
-            var utc = new DateTime(1941, 12, 20, 18, 0, 0, DateTimeKind.Utc);
-            var view = new SkyView
-            {
-                Utc = utc,
-                LatDeg = 48.26f,
-                LonDeg = -15.75f,
-                LstDeg = AstroMath.LstDeg(AstroMath.ToJulianDay(utc), -15.75),
-                LimitingMag = 6d,
-                Adaptation = 1f
+                Star(0f, 0f, -1f), Star(0.7f, 0f, 1f), Star(0f, 0.7f, 1f),
+                Star(0.1f, 0f, 1f), Star(0.2f, 0f, 1f), Star(0.3f, 0f, 1f)
             };
-            var buffer = new LensStar[CelestialBody.PlanetCount];
-            Assert.Equal(buffer.Length, SternspreizLensField.CollectVisibleStars(view,
-                WideSkyCamera(), 1.5f, 0.189f, 0f, buffer.Length, buffer));
 
-            for (int planetId = 0; planetId < buffer.Length; planetId++)
-            {
-                Assert.True(SkyPoints.TryPlanet(planetId, view, out SkyPoint planet));
-                Assert.Equal(planet.East, buffer[planetId].DirX, 5);
-                Assert.Equal(planet.Up, buffer[planetId].DirY, 5);
-                Assert.Equal(planet.North, buffer[planetId].DirZ, 5);
-                Assert.Equal(planet.Alpha, buffer[planetId].Alpha);
-                Assert.Equal(planet.B, buffer[planetId].B);
-            }
+            float[] positions = Streaks(sky, IdentityCamera(0f), 2);
+
+            Assert.Equal(100f, (positions[0] + positions[3]) * 0.5f, 3);
+            Assert.Equal(200f, (positions[12] + positions[15]) * 0.5f, 3);
         }
 
-        [Fact]
-        public void CollectVisibleStars_AppliesTheCapAfterFrustumFiltering()
-        {
-            SkyView view = Sky(180d, 6.5d);
-            var allVisible = new LensStar[StarCatalog.Stars.Length];
-            int allCount = SternspreizLensField.CollectVisibleStars(view, WideSkyCamera(),
-                0.02f, 0.01f, 0f, allVisible.Length, allVisible);
-
-            Assert.True(allCount > 64, "The deterministic sky must contain candidates beyond the cap.");
-
-            // Choose a catalog candidate below the old global top-48 cutoff and
-            // away from every other visible star. A narrow camera around it must
-            // still select that star before the one-slot cap is applied.
-            LensStar target = default(LensStar);
-            bool foundIsolatedTarget = false;
-            double isolationCos = Math.Cos(0.05d * Math.PI / 180d);
-            for (int i = 48; i < allCount && !foundIsolatedTarget; i++)
-            {
-                bool isolated = true;
-                for (int j = 0; j < allCount; j++)
-                {
-                    if (i == j)
-                        continue;
-                    double dot = allVisible[i].DirX * allVisible[j].DirX
-                        + allVisible[i].DirY * allVisible[j].DirY
-                        + allVisible[i].DirZ * allVisible[j].DirZ;
-                    if (dot > isolationCos)
-                    {
-                        isolated = false;
-                        break;
-                    }
-                }
-
-                if (isolated)
-                {
-                    target = allVisible[i];
-                    foundIsolatedTarget = true;
-                }
-            }
-            Assert.True(foundIsolatedTarget, "Expected an isolated candidate beyond catalog slot 48.");
-
-            var selected = new LensStar[1];
-            int selectedCount = SternspreizLensField.CollectVisibleStars(view,
-                CameraLookingAt(target, 0.00001f), 0.02f, 0.01f, 0f, 1, selected);
-
-            Assert.Equal(1, selectedCount);
-            Assert.Equal(target.DirX, selected[0].DirX, 5);
-            Assert.Equal(target.DirY, selected[0].DirY, 5);
-            Assert.Equal(target.DirZ, selected[0].DirZ, 5);
-        }
-
-        [Fact]
-        public void StreakIntersectsFrustum_IncludesQuadOverhangButRejectsDistantStars()
+        [Theory]
+        [InlineData(0.505f, 0f, 0f, 1)]  // the end of the streak reaches in
+        [InlineData(0.52f, 0f, 0f, 0)]
+        [InlineData(0f, 0.405f, 0f, 0)]  // the line is thin
+        [InlineData(0f, 0.405f, 90f, 1)] // rolled upright it reaches down
+        [InlineData(0.505f, 0f, 90f, 0)]
+        public void BuildStreakMesh_KeepsAStreakThatReachesIntoTheView(float x, float y, float rollDeg,
+            int expected)
         {
             LensCamera camera = IdentityCamera(0f);
             camera.TanHalfFovX = 0.5f;
             camera.TanHalfFovY = 0.4f;
+            LensOptics optics = Optics(1f, 0.2f, 1000f);
+            optics.RollDeg = rollDeg;
 
-            Assert.True(SternspreizLensField.StreakIntersectsFrustum(
-                Star(0.505f, 0f, 1f), camera, 1f, 0.2f, 0f));
-            Assert.False(SternspreizLensField.StreakIntersectsFrustum(
-                Star(0.52f, 0f, 1f), camera, 1f, 0.2f, 0f));
-            Assert.False(SternspreizLensField.StreakIntersectsFrustum(
-                Star(0f, 0f, -1f), camera, 1f, 0.2f, 0f));
-        }
-
-        [Fact]
-        public void CollectVisibleStars_RejectsBadBuffer()
-        {
-            Assert.Throws<ArgumentNullException>(() =>
-                SternspreizLensField.CollectVisibleStars(Sky(0d, 6d),
-                    WideSkyCamera(), 1f, 0.2f, 0f, 1, null));
-            Assert.Throws<ArgumentException>(() =>
-                SternspreizLensField.CollectVisibleStars(Sky(0d, 6d),
-                    WideSkyCamera(), 1f, 0.2f, 0f, 8, new LensStar[2]));
+            Assert.Equal(expected, SternspreizLensField.BuildStreakMesh(
+                new List<SkyPoint> { Star(x, y, 1f) }, camera, optics,
+                new float[SternspreizLensField.PositionFloatCount(1)],
+                new float[SternspreizLensField.ColorFloatCount(1)],
+                new float[SternspreizLensField.UvFloatCount(1)],
+                new int[SternspreizLensField.IndexCount(1)]));
         }
 
         [Fact]
         public void BuildStreakMesh_EmitsOneCentredScreenHorizontalQuad()
         {
-            var stars = new[] { Star(0f, 0f, 1f) };
+            var stars = new List<SkyPoint> { Star(0f, 0f, 1f) };
             var optics = Optics(1f, 0.25f, 1000f);
             var positions = new float[SternspreizLensField.PositionFloatCount(1)];
             var colors = new float[SternspreizLensField.ColorFloatCount(1)];
             var uvs = new float[SternspreizLensField.UvFloatCount(1)];
             var indices = new int[SternspreizLensField.IndexCount(1)];
 
-            int emitted = SternspreizLensField.BuildStreakMesh(stars, 1, IdentityCamera(0f),
+            int emitted = SternspreizLensField.BuildStreakMesh(stars, IdentityCamera(0f),
                 optics, positions, colors, uvs, indices);
 
             Assert.Equal(1, emitted);
@@ -290,12 +165,12 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         [Fact]
         public void BuildStreakMesh_IndicesFaceTheCameraUnderUnitysClockwiseRule()
         {
-            var stars = new[] { Star(0f, 0f, 1f) };
+            var stars = new List<SkyPoint> { Star(0f, 0f, 1f) };
             var positions = new float[SternspreizLensField.PositionFloatCount(1)];
             var colors = new float[SternspreizLensField.ColorFloatCount(1)];
             var uvs = new float[SternspreizLensField.UvFloatCount(1)];
             var indices = new int[SternspreizLensField.IndexCount(1)];
-            SternspreizLensField.BuildStreakMesh(stars, 1, IdentityCamera(0f),
+            SternspreizLensField.BuildStreakMesh(stars, IdentityCamera(0f),
                 Optics(1f, 0.5f, 500f), positions, colors, uvs, indices);
 
             Assert.Equal(new[] { 0, 3, 2, 0, 2, 1 }, indices);
@@ -326,13 +201,13 @@ namespace UBOAT.Mods.RadioNavigation.Tests
                 Fx = 0f, Fy = 0f, Fz = 1f,
                 TanHalfFovY = 0.6f
             };
-            var stars = new[] { Star(0f, 0f, 1f) };
+            var stars = new List<SkyPoint> { Star(0f, 0f, 1f) };
             var positions = new float[SternspreizLensField.PositionFloatCount(1)];
             var colors = new float[SternspreizLensField.ColorFloatCount(1)];
             var uvs = new float[SternspreizLensField.UvFloatCount(1)];
             var indices = new int[SternspreizLensField.IndexCount(1)];
 
-            SternspreizLensField.BuildStreakMesh(stars, 1, rolled,
+            SternspreizLensField.BuildStreakMesh(stars, rolled,
                 Optics(1f, 0.2f, 1000f), positions, colors, uvs, indices);
 
             float expectedWidth = SternspreizLineProfile.AngularWidthMeters(1f, 1000f);
@@ -350,10 +225,11 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         }
 
         [Fact]
-        public void BuildStreakMesh_TurnedToThePresentSkyMatchesAFreshCollection()
+        public void BuildStreakMesh_TurnedToThePresentSkyMatchesAFreshOne()
         {
-            // Between collections the lens looks at the stored stars with the
-            // camera turned back, and draws the finished mesh turned forward.
+            // Between two rebuilds of the star layer the lens looks at its points
+            // with the camera turned back, and draws the finished mesh turned
+            // forward.
             SkyView then = Sky(359.95, 6.0);
             SkyView now = Sky(0.05, 6.0);
             now.LatDeg += 0.01f;
@@ -361,10 +237,9 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             SkyTurn back = SkyTurn.Between(now.LstDeg, now.LatDeg, then.LstDeg, then.LatDeg);
             SkyTurn forward = SkyTurn.Between(then.LstDeg, then.LatDeg, now.LstDeg, now.LatDeg);
 
-            float[] kept = Streaks(then, camera, Turned(camera, back));
-            float[] fresh = Streaks(now, camera, camera);
+            float[] kept = Streaks(Drawn(then), Turned(camera, back), 48);
+            float[] fresh = Streaks(Drawn(now), camera, 48);
 
-            Assert.Equal(fresh.Length, kept.Length);
             for (int p = 0; p < fresh.Length; p += 3)
             {
                 double[] drawn = SkyTurnTests.Apply(forward, kept[p], kept[p + 1], kept[p + 2]);
@@ -374,17 +249,28 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             }
         }
 
-        // Streak vertices of the stars collected by one camera, seen by another.
-        private static float[] Streaks(SkyView sky, LensCamera collecting, LensCamera camera)
+        // The catalog as StarsMesh draws it.
+        private static List<SkyPoint> Drawn(SkyView view)
         {
-            const int capacity = 48;
-            var stars = new LensStar[capacity];
-            int count = SternspreizLensField.CollectVisibleStars(sky, collecting, 1.5f, 0.2f, 0f,
-                capacity, stars);
-            Assert.Equal(capacity, count);
+            var sky = new List<SkyPoint>();
+            double jd = AstroMath.ToJulianDay(view.Utc);
+            foreach (StarEntry star in StarCatalog.Stars)
+            {
+                CelestialEphemeris.PrecessCatalog(star.RaDeg, star.DecDeg, jd,
+                    out double raRad, out double decRad);
+                if (star.Hip != 0 && SkyPoints.TryProject(raRad, decRad, star.Vmag, star.Bv,
+                        star.IsNav, view, out SkyPoint point))
+                    sky.Add(point);
+            }
+            return sky;
+        }
+
+        // Vertices of exactly as many streaks as the arrays hold.
+        private static float[] Streaks(List<SkyPoint> sky, LensCamera camera, int capacity)
+        {
             var positions = new float[SternspreizLensField.PositionFloatCount(capacity)];
-            Assert.Equal(capacity, SternspreizLensField.BuildStreakMesh(stars, count, camera,
-                Optics(1.5f, 0.2f, 3900f), positions,
+            Assert.Equal(capacity, SternspreizLensField.BuildStreakMesh(sky, camera,
+                Optics(1.5f, 0.2f, 1000f), positions,
                 new float[SternspreizLensField.ColorFloatCount(capacity)],
                 new float[SternspreizLensField.UvFloatCount(capacity)],
                 new int[SternspreizLensField.IndexCount(capacity)]));
@@ -405,13 +291,13 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         [Fact]
         public void BuildStreakMesh_SkipsStarsBehindTheCamera()
         {
-            var stars = new[] { Star(0f, 0f, -1f), Star(0f, 0f, 1f) };
+            var stars = new List<SkyPoint> { Star(0f, 0f, -1f), Star(0f, 0f, 1f) };
             var positions = new float[SternspreizLensField.PositionFloatCount(2)];
             var colors = new float[SternspreizLensField.ColorFloatCount(2)];
             var uvs = new float[SternspreizLensField.UvFloatCount(2)];
             var indices = new int[SternspreizLensField.IndexCount(2)];
 
-            int emitted = SternspreizLensField.BuildStreakMesh(stars, 2, IdentityCamera(0f),
+            int emitted = SternspreizLensField.BuildStreakMesh(stars, IdentityCamera(0f),
                 Optics(1f, 0.2f, 1000f), positions, colors, uvs, indices);
 
             Assert.Equal(1, emitted);
@@ -421,17 +307,17 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         [Fact]
         public void BuildStreakMesh_AngularLengthKeepsScreenSizeAcrossDistance()
         {
-            var stars = new[] { Star(0f, 0f, 1f) };
+            var stars = new List<SkyPoint> { Star(0f, 0f, 1f) };
             var positions = new float[SternspreizLensField.PositionFloatCount(1)];
             var colors = new float[SternspreizLensField.ColorFloatCount(1)];
             var uvs = new float[SternspreizLensField.UvFloatCount(1)];
             var indices = new int[SternspreizLensField.IndexCount(1)];
 
-            SternspreizLensField.BuildStreakMesh(stars, 1, IdentityCamera(0f),
+            SternspreizLensField.BuildStreakMesh(stars, IdentityCamera(0f),
                 Optics(0.5f, 0.1f, 1000f), positions, colors, uvs, indices);
             float near = positions[3] - positions[0];
 
-            SternspreizLensField.BuildStreakMesh(stars, 1, IdentityCamera(0f),
+            SternspreizLensField.BuildStreakMesh(stars, IdentityCamera(0f),
                 Optics(0.5f, 0.1f, 2000f), positions, colors, uvs, indices);
             float far = positions[3] - positions[0];
 
@@ -449,18 +335,18 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             const float longLengthDeg = 1.5f;
             const float thicknessDeg = 0.189f;
 
-            var stars = new[] { Star(0f, 0f, 1f) };
+            var stars = new List<SkyPoint> { Star(0f, 0f, 1f) };
             var positions = new float[SternspreizLensField.PositionFloatCount(1)];
             var colors = new float[SternspreizLensField.ColorFloatCount(1)];
             var uvs = new float[SternspreizLensField.UvFloatCount(1)];
             var indices = new int[SternspreizLensField.IndexCount(1)];
 
-            SternspreizLensField.BuildStreakMesh(stars, 1, IdentityCamera(0f),
+            SternspreizLensField.BuildStreakMesh(stars, IdentityCamera(0f),
                 Optics(shortLengthDeg, thicknessDeg, 1000f), positions, colors, uvs, indices);
             float shortWorldLength = positions[3] - positions[0];     // bottom-right - bottom-left
             float shortWorldThickness = positions[10] - positions[1]; // top-left - bottom-left
 
-            SternspreizLensField.BuildStreakMesh(stars, 1, IdentityCamera(0f),
+            SternspreizLensField.BuildStreakMesh(stars, IdentityCamera(0f),
                 Optics(longLengthDeg, thicknessDeg, 1000f), positions, colors, uvs, indices);
             float longWorldLength = positions[3] - positions[0];
             float longWorldThickness = positions[10] - positions[1];
@@ -472,13 +358,13 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         [Fact]
         public void BuildStreakMesh_ZeroLengthEmitsNothing()
         {
-            var stars = new[] { Star(0f, 0f, 1f) };
+            var stars = new List<SkyPoint> { Star(0f, 0f, 1f) };
             var positions = new float[SternspreizLensField.PositionFloatCount(1)];
             var colors = new float[SternspreizLensField.ColorFloatCount(1)];
             var uvs = new float[SternspreizLensField.UvFloatCount(1)];
             var indices = new int[SternspreizLensField.IndexCount(1)];
 
-            int emitted = SternspreizLensField.BuildStreakMesh(stars, 1, IdentityCamera(0f),
+            int emitted = SternspreizLensField.BuildStreakMesh(stars, IdentityCamera(0f),
                 Optics(0f, 0.2f, 1000f), positions, colors, uvs, indices);
             Assert.Equal(0, emitted);
         }
@@ -487,18 +373,15 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         public void BuildStreakMesh_RejectsBadInput()
         {
             Assert.Throws<ArgumentNullException>(() => SternspreizLensField.BuildStreakMesh(
-                null, 0, IdentityCamera(0f), Optics(1f, 0.2f, 100f),
-                new float[12], new float[16], new float[8], new int[6]));
-            Assert.Throws<ArgumentOutOfRangeException>(() => SternspreizLensField.BuildStreakMesh(
-                new[] { Star(0f, 0f, 1f) }, 5, IdentityCamera(0f), Optics(1f, 0.2f, 100f),
+                null, IdentityCamera(0f), Optics(1f, 0.2f, 100f),
                 new float[12], new float[16], new float[8], new int[6]));
         }
 
         [Fact]
         public void BuildStreakMesh_ClampsToShortestOutputBuffer()
         {
-            var stars = new[] { Star(0f, 0f, 1f), Star(0.05f, 0f, 1f) };
-            int emitted = SternspreizLensField.BuildStreakMesh(stars, 2, IdentityCamera(0f),
+            var stars = new List<SkyPoint> { Star(0f, 0f, 1f), Star(0.05f, 0f, 1f) };
+            int emitted = SternspreizLensField.BuildStreakMesh(stars, IdentityCamera(0f),
                 Optics(1f, 0.2f, 100f),
                 new float[SternspreizLensField.PositionFloatCount(2)],
                 new float[SternspreizLensField.ColorFloatCount(1)],

@@ -23,19 +23,6 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         }
 
         [Fact]
-        public void UpdateGateThrottlesSmallAngleChanges()
-        {
-            float amplitude = SternspreizLensTilt.AmplitudeDeg;
-            Assert.True(SternspreizLensTilt.ShouldUpdate(float.NaN, 0f, 0f, 0f));
-            Assert.False(SternspreizLensTilt.ShouldUpdate(0f,
-                SternspreizLensTilt.MinAngleStepDeg * 0.5f, 0f, 1f));
-            Assert.False(SternspreizLensTilt.ShouldUpdate(0f, amplitude, 0f,
-                SternspreizLensTilt.MinUpdateIntervalSeconds * 0.5f));
-            Assert.True(SternspreizLensTilt.ShouldUpdate(0f, amplitude, 0f,
-                SternspreizLensTilt.MinUpdateIntervalSeconds));
-        }
-
-        [Fact]
         public void ApplyRollRotatesOnlyTheImagePlaneBasis()
         {
             var camera = new LensCamera

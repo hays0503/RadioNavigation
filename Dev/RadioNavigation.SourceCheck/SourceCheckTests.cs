@@ -1140,9 +1140,11 @@ namespace RadioNavigation.SourceCheck
 
         /// <summary>
         /// Planet gate (2026-12-24, ADR-023): StarsMesh is the only thing that
-        /// draws Venus, Mars, Jupiter and Saturn, and no unit test runs it.
-        /// Mutations: drop the AddPlanets or AddPoint call, or leave a planet
-        /// out of the loop -> FAIL.
+        /// draws Venus, Mars, Jupiter and Saturn, and no unit test runs it. They
+        /// come before the stars: the Sternspreiz lens has a limited number of
+        /// streaks and gives them out in this order.
+        /// Mutations: drop the AddPlanets or AddPoint call, leave a planet out of
+        /// the loop, or add the planets after the stars -> FAIL.
         /// </summary>
         [Fact]
         public void StarsMesh_DrawsEveryPlanet()
@@ -1152,7 +1154,10 @@ namespace RadioNavigation.SourceCheck
             var stars = FindSourceType(ParseAllSources(), "StarsMesh");
             var rebuild = FindMethod(stars, "RebuildMesh");
             var addPlanets = FindMethod(stars, "AddPlanets");
-            bool drawn = rebuild != null && InvokesName(rebuild, "AddPlanets") && addPlanets != null
+            string rebuildText = rebuild == null ? string.Empty : rebuild.Body.ToString();
+            int planets = rebuildText.IndexOf("AddPlanets(", StringComparison.Ordinal);
+            bool drawn = planets >= 0 && addPlanets != null
+                && planets < rebuildText.IndexOf("SkyPoints.TryProject(", StringComparison.Ordinal)
                 && addPlanets.DescendantNodes().OfType<ForStatementSyntax>().Any(loop =>
                     loop.Declaration?.ToString() == "int planetId = 0"
                     && loop.Condition?.ToString() == "planetId < CelestialBody.PlanetCount"
@@ -1163,7 +1168,7 @@ namespace RadioNavigation.SourceCheck
                             .Any(call => CalledName(call) == "AddPoint")));
             Assert.True(drawn,
                 "StarsMesh.RebuildMesh must add a point for every planet of CelestialBody.PlanetCount "
-                + "that SkyPoints.TryPlanet finds in the sky");
+                + "that SkyPoints.TryPlanet finds in the sky, before the stars");
         }
 
         [Fact]
@@ -4599,11 +4604,11 @@ namespace RadioNavigation.SourceCheck
         }
 
         /// <summary>
-        /// The Sternspreiz lens must stay an opt-in PIP-only feature: catalog
-        /// streaks drawn through the proven IOpaqueImageEffect path, gated by
-        /// the sky state, sized in angles (not pixels), loaded through the
-        /// bundle ladder with a built-in fallback, and never touching the star
-        /// mesh, Main Camera or a per-frame catalog rebuild.
+        /// The Sternspreiz lens must stay an opt-in PIP-only feature: streaks of
+        /// the points StarsMesh draws, made anew in every frame through the proven
+        /// IOpaqueImageEffect path, gated by the sky state, sized in angles (not
+        /// pixels), loaded through the bundle ladder with a built-in fallback, and
+        /// never touching the star mesh itself or Main Camera.
         /// </summary>
         [Fact]
         public void Sternspreiz_LensIsOptInPipOnlyAndGated()
@@ -4746,14 +4751,21 @@ namespace RadioNavigation.SourceCheck
                             || inv.ArgumentList.Arguments[4].Expression.ToString() != "0"))
                     problems.Add("Lens must explicitly draw pass 0: the 2-D baked profile owns the live streak shape");
 
+                // A choice of stars kept from an earlier view left a star that
+                // came into the field without its streak for up to 24 s.
+                var starField = FindMethod(lens, "RenderStarField");
+                if (starField == null
+                    || starField.ToString().IndexOf("StarsMesh sky = StarsMesh.Shown;", StringComparison.Ordinal) < 0
+                    || !starField.Body.Statements.Any(step => SyntaxFactory.AreEquivalent(step,
+                        SyntaxFactory.ParseStatement("RebuildStreakMesh(sky.Points, turn);"))))
+                    problems.Add("Lens must spread the points StarsMesh draws anew in every frame, outside any branch");
+
                 var rebuildStreak = FindMethod(lens, "RebuildStreakMesh");
                 if (rebuildStreak == null
-                    || !InvokesName(rebuildStreak, "ApplyRoll")
+                    || !InvokesName(rebuildStreak, "BuildCamera")
+                    || rebuildStreak.ToString().IndexOf("RollDeg = SternspreizLensTilt.AngleDeg(Time.unscaledTime)", StringComparison.Ordinal) < 0
                     || rebuildStreak.ToString().IndexOf("ThicknessDeg = BaselineThicknessDeg", StringComparison.Ordinal) < 0)
-                    problems.Add("Lens mesh must apply the tiny observer-frame roll and fixed angular thickness");
-                if (lensText.IndexOf("SternspreizLensTilt.AngleDeg(Time.unscaledTime)", StringComparison.Ordinal) < 0
-                    || lensText.IndexOf("SternspreizLensTilt.ShouldUpdate", StringComparison.Ordinal) < 0)
-                    problems.Add("Lens must animate its small roll through the throttled pure tilt policy");
+                    problems.Add("Lens mesh must use the live PIP camera, the tiny observer-frame roll and fixed angular thickness");
 
                 var ensureMaterial = FindMethod(lens, "EnsureMaterial");
                 if (ensureMaterial == null
@@ -4795,31 +4807,6 @@ namespace RadioNavigation.SourceCheck
                 if (field.ToString().IndexOf("AngularWidthMeters", StringComparison.Ordinal) < 0
                     || field.ToString().IndexOf("LineLengthDeg", StringComparison.Ordinal) < 0)
                     problems.Add("Lens field must size streaks by angular length, not by pixels");
-
-                var collect = FindMethod(field, "CollectVisibleStars");
-                string collectText = collect == null ? string.Empty : collect.ToString();
-                if (collect == null
-                    || !InvokesName(collect, "TryProject")
-                    || !InvokesName(collect, "StreakIntersectsFrustum")
-                    || collectText.IndexOf("StreakIntersectsFrustum", StringComparison.Ordinal)
-                        > collectText.IndexOf("buffer[count]", StringComparison.Ordinal))
-                    problems.Add("Lens candidates must pass the PIP streak-frustum test before consuming the star cap");
-
-                var frustum = FindMethod(field, "StreakIntersectsFrustum");
-                if (frustum == null
-                    || frustum.ToString().IndexOf("TanHalfFovX", StringComparison.Ordinal) < 0
-                    || frustum.ToString().IndexOf("TanHalfFovY", StringComparison.Ordinal) < 0
-                    || frustum.ToString().IndexOf("lineLengthDeg", StringComparison.Ordinal) < 0
-                    || frustum.ToString().IndexOf("thicknessDeg", StringComparison.Ordinal) < 0
-                    || frustum.ToString().IndexOf("rollDeg", StringComparison.Ordinal) < 0)
-                    problems.Add("Frustum admission must account for the viewport and the rolled streak's angular footprint");
-
-                var rebuildField = lens == null ? null : FindMethod(lens, "RebuildField");
-                if (rebuildField == null
-                    || !InvokesName(rebuildField, "CollectVisibleStars")
-                    || !InvokesName(rebuildField, "BuildCamera")
-                    || rebuildField.ToString().IndexOf("BaselineThicknessDeg", StringComparison.Ordinal) < 0)
-                    problems.Add("Lens rebuild must filter against its live PIP camera and configured streak dimensions");
             }
 
             if (factory == null)
