@@ -11,6 +11,8 @@ namespace UBOAT.Mods.RadioNavigation
     /// the topocentric Moon position, so a crescent looks like a crescent and
     /// the dark limb still hides the stars behind it.
     /// </summary>
+    // After the view camera has moved for the last time, like StarsMesh.
+    [DefaultExecutionOrder(6000)]
     [RequireComponent(typeof(MeshFilter))]
     [RequireComponent(typeof(MeshRenderer))]
     public sealed class MoonDiscRenderer : MonoBehaviour

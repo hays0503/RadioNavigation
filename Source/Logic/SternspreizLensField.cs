@@ -5,7 +5,6 @@ namespace UBOAT.Mods.RadioNavigation
     /// <summary>Camera basis and projection for the lens field. Unity-free.</summary>
     public struct LensCamera
     {
-        public float Px, Py, Pz;   // camera position
         public float Rx, Ry, Rz;   // camera right (screen +x)
         public float Ux, Uy, Uz;   // camera up (screen +y)
         public float Fx, Fy, Fz;   // camera forward
@@ -44,7 +43,9 @@ namespace UBOAT.Mods.RadioNavigation
     ///
     /// No per-frame mesh rebuild of the 5049-star catalog: the caller collects
     /// a capped visible subset and emits a few dozen quads, throttled by
-    /// MeshRebuildPolicy on the runtime side.
+    /// MeshRebuildPolicy on the runtime side. The quads stand round the eye in
+    /// the sky of the collection; the caller's draw matrix carries them to the
+    /// present eye and sky.
     /// </summary>
     public static class SternspreizLensField
     {
@@ -180,7 +181,8 @@ namespace UBOAT.Mods.RadioNavigation
         }
 
         /// <summary>
-        /// Emits one quad per star into caller-owned arrays. Vertices are
+        /// Emits one quad per star into caller-owned arrays, with the eye at the
+        /// origin and the camera basis in the sky of the stars. Vertices are
         /// ordered bottom-left, bottom-right, top-right, top-left in the
         /// camera's (right, up) frame, which is front-facing under Unity's
         /// clockwise winding rule; indices are 0-3-2 and 0-2-1. Returns the
@@ -223,12 +225,9 @@ namespace UBOAT.Mods.RadioNavigation
                 if (facing <= 0f)
                     continue; // behind the camera: the projection would invert
 
-                float cx = camera.Px + star.DirX * optics.DistanceM;
-                float cy = camera.Py + star.DirY * optics.DistanceM;
-                float cz = camera.Pz + star.DirZ * optics.DistanceM;
-
-                EmitStreak(star, camera, cx, cy, cz, halfLength, halfThickness,
-                    emitted, positions, colors, uvs, indices);
+                EmitStreak(star, camera, star.DirX * optics.DistanceM,
+                    star.DirY * optics.DistanceM, star.DirZ * optics.DistanceM,
+                    halfLength, halfThickness, emitted, positions, colors, uvs, indices);
                 emitted++;
             }
             return emitted;

@@ -128,6 +128,7 @@
     <Compile Include="SextantBurstSamplerTests.cs" />
     <Compile Include="CockedHatTests.cs" />
     <Compile Include="RebuildDriftTests.cs" />
+    <Compile Include="SkyTurnTests.cs" />
     <Compile Include="FixCardBurstTests.cs" />
     <Compile Include="ConstellationLineMathTests.cs" />
     <Compile Include="IndexErrorCorrectionTests.cs" />
@@ -330,6 +331,7 @@
     <Compile Include="..\..\Source\Logic\BodyRowFormatter.cs" Link="Source\Logic\BodyRowFormatter.cs" />
     <Compile Include="..\..\Source\Logic\SextantBurstSampler.cs" Link="Source\Logic\SextantBurstSampler.cs" />
     <Compile Include="..\..\Source\Logic\RebuildDrift.cs" Link="Source\Logic\RebuildDrift.cs" />
+    <Compile Include="..\..\Source\Logic\SkyTurn.cs" Link="Source\Logic\SkyTurn.cs" />
     <Compile Include="..\..\Source\Logic\ConstellationLineMath.cs" Link="Source\Logic\ConstellationLineMath.cs" />
     <Compile Include="..\..\Source\Logic\IndexErrorCorrection.cs" Link="Source\Logic\IndexErrorCorrection.cs" />
     <Compile Include="..\..\Source\Logic\HeldKeyEdge.cs" Link="Source\Logic\HeldKeyEdge.cs" />

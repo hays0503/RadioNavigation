@@ -40,7 +40,6 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         {
             var camera = new LensCamera
             {
-                Px = 12f, Py = 34f, Pz = 56f,
                 Rx = 1f, Ry = 0f, Rz = 0f,
                 Ux = 0f, Uy = 1f, Uz = 0f,
                 Fx = 0f, Fy = 0f, Fz = 1f,
@@ -49,9 +48,6 @@ namespace UBOAT.Mods.RadioNavigation.Tests
 
             LensCamera rolled = SternspreizLensTilt.ApplyRoll(camera, 90f);
 
-            Assert.Equal(camera.Px, rolled.Px);
-            Assert.Equal(camera.Py, rolled.Py);
-            Assert.Equal(camera.Pz, rolled.Pz);
             Assert.Equal(0f, rolled.Rx, 5);
             Assert.Equal(1f, rolled.Ry, 5);
             Assert.Equal(-1f, rolled.Ux, 5);

@@ -3,14 +3,12 @@ using UnityEngine;
 namespace UBOAT.Mods.RadioNavigation
 {
     /// <summary>
-    /// Shared rebuild thresholds for the procedural sky meshes (SRP/dedup:
-    /// StarsMesh and ConstellationMesh carried the same
-    /// distance/LST/latitude comparisons). Rotation check is opt-in:
-    /// constellation lines skip it, like before. Pure mesh math.
+    /// Shared rebuild thresholds for the procedural sky meshes: how old the
+    /// light, the horizon cut or the choice of bodies may get. Their places do
+    /// not depend on it (SkyTurn). Pure mesh math.
     /// </summary>
     public static class MeshRebuildPolicy
     {
-        public const float MaxCameraMoveM = 10f;
         public const float MaxCameraRotationDeg = 5f;
         public const double MaxLstDriftDeg = RebuildDrift.MaxLstDriftDeg;
         public const float MaxLatitudeDriftDeg = RebuildDrift.MaxLatitudeDriftDeg;
@@ -33,31 +31,13 @@ namespace UBOAT.Mods.RadioNavigation
             return RebuildDrift.AngularDifferenceDeg(a, b);
         }
 
-        public static bool NeedsRebuild(Vector3 camPos, Vector3 lastCamPos,
-            Quaternion camRot, Quaternion lastCamRot,
-            double lstDeg, double lastLstDeg, float lat, float lastLat,
-            bool checkRotation)
-        {
-            if (Vector3.Distance(camPos, lastCamPos) > MaxCameraMoveM)
-                return true;
-            if (checkRotation && Quaternion.Angle(camRot, lastCamRot) > MaxCameraRotationDeg)
-                return true;
-            return LstLatDrifted(lstDeg, lastLstDeg, lat, lastLat);
-        }
-
-        /// <summary>Position/LST/latitude drift without the rotation check
-        /// (constellation lines do not track camera roll).</summary>
-        public static bool NeedsRebuild(Vector3 camPos, Vector3 lastCamPos,
+        /// <summary>View direction or LST/latitude drift, for a set of bodies
+        /// chosen by the view (the Sternspreiz streaks).</summary>
+        public static bool NeedsRebuild(Quaternion camRot, Quaternion lastCamRot,
             double lstDeg, double lastLstDeg, float lat, float lastLat)
         {
-            if (Vector3.Distance(camPos, lastCamPos) > MaxCameraMoveM)
-                return true;
-            return LstLatDrifted(lstDeg, lastLstDeg, lat, lastLat);
-        }
-
-        private static bool LstLatDrifted(double lstDeg, double lastLstDeg, float lat, float lastLat)
-        {
-            return RebuildDrift.LstLatDrifted(lstDeg, lastLstDeg, lat, lastLat);
+            return Quaternion.Angle(camRot, lastCamRot) > MaxCameraRotationDeg
+                || RebuildDrift.LstLatDrifted(lstDeg, lastLstDeg, lat, lastLat);
         }
     }
 }

@@ -9,17 +9,15 @@ namespace UBOAT.Mods.RadioNavigation.Tests
     /// </summary>
     public sealed class ConstellationWidthPolicyTests
     {
-        private const float Shell = 3900f;
-
         [Fact]
         public void Capture_NormalisesInvalidInputs()
         {
-            ConstellationViewKey zero = ConstellationWidthPolicy.Capture(true, 0f, 0f, Shell);
+            ConstellationViewKey zero = ConstellationWidthPolicy.Capture(true, 0f, 0f);
             Assert.Equal(1f, zero.FovDivisor);
             Assert.Equal(1f, zero.UiScale);
             Assert.True(zero.Open);
 
-            ConstellationViewKey nan = ConstellationWidthPolicy.Capture(false, float.NaN, float.NaN, Shell);
+            ConstellationViewKey nan = ConstellationWidthPolicy.Capture(false, float.NaN, float.NaN);
             Assert.Equal(1f, nan.FovDivisor);
             Assert.Equal(1f, nan.UiScale);
             Assert.False(nan.Open);
@@ -28,8 +26,8 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         [Fact]
         public void KeyChanged_OpenEdgeBothWays()
         {
-            ConstellationViewKey closed = ConstellationWidthPolicy.Capture(false, 1f, 1f, Shell);
-            ConstellationViewKey open = ConstellationWidthPolicy.Capture(true, 1f, 1f, Shell);
+            ConstellationViewKey closed = ConstellationWidthPolicy.Capture(false, 1f, 1f);
+            ConstellationViewKey open = ConstellationWidthPolicy.Capture(true, 1f, 1f);
             Assert.True(ConstellationWidthPolicy.KeyChanged(open, closed));
             Assert.True(ConstellationWidthPolicy.KeyChanged(closed, open));
         }
@@ -37,40 +35,29 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         [Fact]
         public void KeyChanged_ZoomStepAndUiScale()
         {
-            ConstellationViewKey one = ConstellationWidthPolicy.Capture(true, 1f, 1f, Shell);
-            ConstellationViewKey six = ConstellationWidthPolicy.Capture(true, 6f, 1f, Shell);
+            ConstellationViewKey one = ConstellationWidthPolicy.Capture(true, 1f, 1f);
+            ConstellationViewKey six = ConstellationWidthPolicy.Capture(true, 6f, 1f);
             Assert.True(ConstellationWidthPolicy.KeyChanged(six, one));
 
-            ConstellationViewKey scaled = ConstellationWidthPolicy.Capture(true, 1f, 1.15f, Shell);
+            ConstellationViewKey scaled = ConstellationWidthPolicy.Capture(true, 1f, 1.15f);
             Assert.True(ConstellationWidthPolicy.KeyChanged(scaled, one));
         }
 
         [Fact]
         public void KeyChanged_IdenticalAndSubEpsilon_AreStable()
         {
-            ConstellationViewKey a = ConstellationWidthPolicy.Capture(true, 4.5f, 1.15f, Shell);
-            ConstellationViewKey b = ConstellationWidthPolicy.Capture(true, 4.5f, 1.1500001f, Shell + 0.5f);
+            ConstellationViewKey a = ConstellationWidthPolicy.Capture(true, 4.5f, 1.15f);
+            ConstellationViewKey b = ConstellationWidthPolicy.Capture(true, 4.5f, 1.1500001f);
             Assert.False(ConstellationWidthPolicy.KeyChanged(a, b));
         }
 
         [Fact]
-        public void KeyChanged_ShellRadiusAlone()
+        public void NeedsRebuild_KeyWinsTheThrottle()
         {
-            // Stepping out of the boat: the camera has hardly moved, but the
-            // shell grows from 34 m to 3825 m and the lines must follow it.
-            ConstellationViewKey inside = ConstellationWidthPolicy.Capture(false, 1f, 1f, 34f);
-            ConstellationViewKey outside = ConstellationWidthPolicy.Capture(false, 1f, 1f, 3825f);
-            Assert.True(ConstellationWidthPolicy.KeyChanged(outside, inside));
-        }
-
-        [Fact]
-        public void NeedsRebuild_KeyAndCameraWinTheThrottle()
-        {
-            Assert.True(ConstellationWidthPolicy.NeedsRebuild(true, false, false, false));
-            Assert.True(ConstellationWidthPolicy.NeedsRebuild(false, true, false, false));
-            Assert.False(ConstellationWidthPolicy.NeedsRebuild(false, false, true, false));
-            Assert.True(ConstellationWidthPolicy.NeedsRebuild(false, false, true, true));
-            Assert.False(ConstellationWidthPolicy.NeedsRebuild(false, false, false, false));
+            Assert.True(ConstellationWidthPolicy.NeedsRebuild(true, false, false));
+            Assert.False(ConstellationWidthPolicy.NeedsRebuild(false, true, false));
+            Assert.True(ConstellationWidthPolicy.NeedsRebuild(false, true, true));
+            Assert.False(ConstellationWidthPolicy.NeedsRebuild(false, false, true));
         }
 
         [Fact]

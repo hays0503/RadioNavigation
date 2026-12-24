@@ -385,7 +385,7 @@ namespace UBOAT.Mods.RadioNavigation
                 commandBuffer.SetRenderTarget(destination);
             commandBuffer.SetViewProjectionMatrices(
                 pipCamera.worldToCameraMatrix, pipCamera.projectionMatrix);
-            commandBuffer.DrawMesh(starsMesh, Matrix4x4.identity,
+            commandBuffer.DrawMesh(starsMesh, starsMeshFilter.transform.localToWorldMatrix,
                 starRedrawMaterial, 0, VisibleDrawPass);
             return true;
         }

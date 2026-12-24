@@ -95,7 +95,6 @@ namespace UBOAT.Mods.RadioNavigation
         private int lastStarCount;
         private int lastEmitted;
         private int lastRebuildFrame = -1;
-        private Vector3 lastCamPos;
         private Quaternion lastCamRot;
         private double lastLstDeg = double.NaN;
         private float lastLat = float.NaN;
@@ -216,21 +215,22 @@ namespace UBOAT.Mods.RadioNavigation
             RenderTargetIdentifier source, RenderTargetIdentifier destination,
             RenderTargetIdentifier zBuffer)
         {
-            if (streakMesh == null)
+            if (streakMesh == null || !TryGetSky(out SkyView sky))
                 return;
-            if (ShouldRebuild())
-                RebuildField();
-            else
-            {
-                float tilt = SternspreizLensTilt.AngleDeg(Time.unscaledTime);
-                if (SternspreizLensTilt.ShouldUpdate(lastTiltDeg, tilt,
-                        lastTiltRebuildRealtime, Time.realtimeSinceStartup))
-                    RebuildStreakMesh(tilt);
-            }
+            if (ShouldRebuild(sky))
+                RebuildField(sky);
+            // The stars keep the sky of their collection; this turn carries
+            // them, and the mesh made of them, to the present one.
+            Quaternion turn = SkyShell.Rotation(
+                SkyTurn.Between(lastLstDeg, lastLat, sky.LstDeg, sky.LatDeg));
+            float tilt = SternspreizLensTilt.AngleDeg(Time.unscaledTime);
+            if (SternspreizLensTilt.ShouldUpdate(lastTiltDeg, tilt,
+                    lastTiltRebuildRealtime, Time.realtimeSinceStartup))
+                RebuildStreakMesh(tilt, turn);
             if (lastEmitted <= 0)
                 return;
 
-            DrawStreaks(context, source, destination, zBuffer);
+            DrawStreaks(context, source, destination, zBuffer, turn);
         }
 
         private static bool CanSightSky()
@@ -243,74 +243,63 @@ namespace UBOAT.Mods.RadioNavigation
             return MainCamera.Instance.OrNull()?.IsInsideBoat == true;
         }
 
-        private bool ShouldRebuild()
+        /// <summary>The sky over the player now; false while the ship has no
+        /// position, when the point stars are hidden too.</summary>
+        private bool TryGetSky(out SkyView sky)
         {
-            if (lastRebuildFrame < 0)
-                return true;
+            sky = default(SkyView);
             if (!positionProvider.TryGetPosition(out float lat, out float lon))
                 return false;
 
-            if (Math.Abs(pipCamera.fieldOfView - lastFov) > 0.01f
+            DateTime utc = GameTimeResolver.GetUtcNow();
+            sky.Utc = utc;
+            sky.LatDeg = lat;
+            sky.LonDeg = lon;
+            sky.LstDeg = AstroMath.LstDeg(AstroMath.ToJulianDay(utc), lon);
+            sky.LimitingMag = StarSkyConditions.LimitingMagnitude(utc, lat, lon);
+            sky.Fogginess = SkyVisibilityResolver.GetFogginess();
+            sky.Adaptation = StarsMesh.CurrentAdaptation;
+            return true;
+        }
+
+        private bool ShouldRebuild(SkyView sky)
+        {
+            if (lastRebuildFrame < 0
+                || Math.Abs(pipCamera.fieldOfView - lastFov) > 0.01f
                 || Math.Abs(LengthDeg - lastLengthDeg) > 0.01f)
                 return true;
 
-            DateTime utc = GameTimeResolver.GetUtcNow();
-            double lstDeg = AstroMath.LstDeg(AstroMath.ToJulianDay(utc), lon);
             bool cameraOrSkyChanged = MeshRebuildPolicy.NeedsRebuild(
-                    pipCamera.transform.position, lastCamPos,
                     pipCamera.transform.rotation, lastCamRot,
-                    lstDeg, lastLstDeg, lat, lastLat, true)
-                || EnvironmentChanged(utc, lat, lon);
-            if (!cameraOrSkyChanged)
-                return false;
-            return MeshRebuildPolicy.RebuildIntervalElapsed(
+                    sky.LstDeg, lastLstDeg, sky.LatDeg, lastLat)
+                || EnvironmentChanged(sky);
+            return cameraOrSkyChanged && MeshRebuildPolicy.RebuildIntervalElapsed(
                 lastRebuildRealtime, Time.realtimeSinceStartup);
         }
 
-        private bool EnvironmentChanged(DateTime utc, float lat, float lon)
+        private bool EnvironmentChanged(SkyView sky)
         {
-            float fogginess = SkyVisibilityResolver.GetFogginess();
-            double limitingMag = StarSkyConditions.LimitingMagnitude(utc, lat, lon);
-            double adaptation = StarsMesh.CurrentAdaptation;
-            return Math.Abs(limitingMag - lastLimitingMag) > 0.05
-                || Math.Abs(fogginess - lastFogginess) > 0.02f
-                || Math.Abs(adaptation - lastAdaptation) > 0.02;
+            return Math.Abs(sky.LimitingMag - lastLimitingMag) > 0.05
+                || Math.Abs(sky.Fogginess - lastFogginess) > 0.02f
+                || Math.Abs(sky.Adaptation - lastAdaptation) > 0.02;
         }
 
-        private void RebuildField()
+        private void RebuildField(SkyView sky)
         {
-            if (!positionProvider.TryGetPosition(out float lat, out float lon))
-                return;
-
-            DateTime utc = GameTimeResolver.GetUtcNow();
-            var view = new SkyView
-            {
-                Utc = utc,
-                LatDeg = lat,
-                LonDeg = lon,
-                LstDeg = AstroMath.LstDeg(AstroMath.ToJulianDay(utc), lon),
-                LimitingMag = StarSkyConditions.LimitingMagnitude(utc, lat, lon),
-                Fogginess = SkyVisibilityResolver.GetFogginess(),
-                Adaptation = StarsMesh.CurrentAdaptation
-            };
-
-            LensCamera camera = BuildCamera();
-            float tiltDeg = SternspreizLensTilt.AngleDeg(Time.unscaledTime);
-            lastStarCount = SternspreizLensField.CollectVisibleStars(view, camera, LengthDeg,
-                BaselineThicknessDeg, tiltDeg, MaxStars, stars);
-
-            RebuildStreakMesh(tiltDeg);
+            lastStarCount = SternspreizLensField.CollectVisibleStars(sky,
+                BuildCamera(Quaternion.identity), LengthDeg, BaselineThicknessDeg,
+                SternspreizLensTilt.AngleDeg(Time.unscaledTime), MaxStars, stars);
+            lastTiltDeg = float.NaN; // new stars: emit them whatever the roll
 
             lastRebuildFrame = Time.frameCount;
-            lastCamPos = pipCamera.transform.position;
             lastCamRot = pipCamera.transform.rotation;
-            lastLstDeg = view.LstDeg;
-            lastLat = lat;
+            lastLstDeg = sky.LstDeg;
+            lastLat = sky.LatDeg;
             lastFov = pipCamera.fieldOfView;
             lastLengthDeg = LengthDeg;
-            lastLimitingMag = view.LimitingMag;
-            lastFogginess = view.Fogginess;
-            lastAdaptation = view.Adaptation;
+            lastLimitingMag = sky.LimitingMag;
+            lastFogginess = sky.Fogginess;
+            lastAdaptation = sky.Adaptation;
             lastRebuildRealtime = Time.realtimeSinceStartup;
         }
 
@@ -319,9 +308,9 @@ namespace UBOAT.Mods.RadioNavigation
         /// only the small roll changes, the already-collected star set is
         /// reused; the 5049-entry catalog is not rescanned for the wobble.
         /// </summary>
-        private void RebuildStreakMesh(float tiltDeg)
+        private void RebuildStreakMesh(float tiltDeg, Quaternion turn)
         {
-            LensCamera camera = SternspreizLensTilt.ApplyRoll(BuildCamera(), tiltDeg);
+            LensCamera camera = SternspreizLensTilt.ApplyRoll(BuildCamera(turn), tiltDeg);
             LensOptics optics = new LensOptics
             {
                 LineLengthDeg = LengthDeg,
@@ -336,15 +325,19 @@ namespace UBOAT.Mods.RadioNavigation
             lastTiltRebuildRealtime = Time.realtimeSinceStartup;
         }
 
-        private LensCamera BuildCamera()
+        /// <summary>The live ocular camera, seen from the sky of the collected
+        /// stars: turned back by the turn since then.</summary>
+        private LensCamera BuildCamera(Quaternion turn)
         {
-            Transform t = pipCamera.transform;
+            Quaternion toStars = Quaternion.Inverse(turn) * pipCamera.transform.rotation;
+            Vector3 right = toStars * Vector3.right;
+            Vector3 up = toStars * Vector3.up;
+            Vector3 forward = toStars * Vector3.forward;
             return new LensCamera
             {
-                Px = t.position.x, Py = t.position.y, Pz = t.position.z,
-                Rx = t.right.x, Ry = t.right.y, Rz = t.right.z,
-                Ux = t.up.x, Uy = t.up.y, Uz = t.up.z,
-                Fx = t.forward.x, Fy = t.forward.y, Fz = t.forward.z,
+                Rx = right.x, Ry = right.y, Rz = right.z,
+                Ux = up.x, Uy = up.y, Uz = up.z,
+                Fx = forward.x, Fy = forward.y, Fz = forward.z,
                 TanHalfFovX = Mathf.Tan(pipCamera.fieldOfView * 0.5f * Mathf.Deg2Rad)
                     * pipCamera.aspect,
                 TanHalfFovY = Mathf.Tan(pipCamera.fieldOfView * 0.5f * Mathf.Deg2Rad)
@@ -393,7 +386,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         private void DrawStreaks(ScriptableRenderContext context,
             RenderTargetIdentifier source, RenderTargetIdentifier destination,
-            RenderTargetIdentifier zBuffer)
+            RenderTargetIdentifier zBuffer, Quaternion turn)
         {
             if (commandBuffer == null)
             {
@@ -406,7 +399,9 @@ namespace UBOAT.Mods.RadioNavigation
             commandBuffer.SetRenderTarget(destination, zBuffer);
             commandBuffer.SetViewProjectionMatrices(
                 pipCamera.worldToCameraMatrix, pipCamera.projectionMatrix);
-            commandBuffer.DrawMesh(streakMesh, Matrix4x4.identity, streakMaterial, 0, 0);
+            commandBuffer.DrawMesh(streakMesh,
+                Matrix4x4.TRS(pipCamera.transform.position, turn, Vector3.one),
+                streakMaterial, 0, 0);
             context.ExecuteCommandBuffer(commandBuffer);
 
             drawCount++;

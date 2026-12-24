@@ -7,9 +7,13 @@ namespace UBOAT.Mods.RadioNavigation
 {
     /// <summary>
     /// Renders the stars of StarCatalog and the four planets as billboards
-    /// (STAR_SKY_PLAN §9).
-    /// Best practice: rebuild mesh only when camera moves > threshold, no allocation in Update.
+    /// (STAR_SKY_PLAN §9). The mesh is rebuilt only when the light of the sky
+    /// or the projection changes; it follows the eye and the turning sky every
+    /// frame without a rebuild and without allocations.
     /// </summary>
+    // After the view camera has moved for the last time in the frame
+    // (MainCamera.LateUpdate 0, CameraShakeEffect 400).
+    [DefaultExecutionOrder(6000)]
     [RequireComponent(typeof(MeshFilter))]
     [RequireComponent(typeof(MeshRenderer))]
     public sealed class StarsMesh : MonoBehaviour
@@ -30,7 +34,6 @@ namespace UBOAT.Mods.RadioNavigation
         private const float AdaptationRebuildInterval = 0.2f; // 5 Hz while ramping
         private readonly DarkAdaptationState adaptation = new DarkAdaptationState();
         private const float MaxFogDrift = 0.02f;
-        private const float MaxRadiusDriftM = 1f;
         private double lastLimitingMag = double.NaN;
         private float lastAdaptationRebuildTime;
         private float lastRebuildRealtime;
@@ -56,10 +59,10 @@ namespace UBOAT.Mods.RadioNavigation
                 instance.adaptation.Reset();
         }
 
-        private Vector3 lastCamPos;
-        // The mesh does not depend on the view direction: quads face the star
-        // direction and the bundled shader rebuilds the sprite in clip space.
-        // Only a different camera or projection changes the fallback quad size.
+        // The mesh does not depend on the place or direction of the view: quads
+        // face the star direction and the bundled shader rebuilds the sprite in
+        // clip space. Only another camera or projection changes the fallback
+        // quad size.
         private int lastCamId;
         private float lastFov = float.NaN;
         private int lastPixelHeight;
@@ -73,7 +76,6 @@ namespace UBOAT.Mods.RadioNavigation
         private double precessedJd = double.NaN;
         private double lastLstDeg;
         private float lastLat;
-        private float lastSafeRadius = float.NaN;
         private float lastFogginess = float.NaN;
         private float lastLogTime;
         private bool hasBuiltMesh;
@@ -82,10 +84,12 @@ namespace UBOAT.Mods.RadioNavigation
         private readonly List<int> triangles = new List<int>();
         private readonly List<Color> colors = new List<Color>();
         private readonly List<Vector2> uvs = new List<Vector2>();
-        // Per-star world center + intended rendered pixel diameter. The bundled
-        // PointSky shader uses this stream to rebuild the sprite in clip space
-        // for the camera currently drawing it (main view or either sextant PIP).
-        // The expanded world vertices remain as a fallback for stock shaders.
+        // Per-star direction at the rebuild + intended rendered pixel diameter.
+        private readonly List<Vector4> points = new List<Vector4>();
+        // The same with the world center of this frame, once per vertex. The
+        // bundled PointSky shader uses this stream to rebuild the sprite in clip
+        // space for the camera currently drawing it (main view or either sextant
+        // PIP) and ignores the vertices, which remain for stock shaders.
         private readonly List<Vector4> screenSizeData = new List<Vector4>();
 
         private void Awake()
@@ -94,6 +98,7 @@ namespace UBOAT.Mods.RadioNavigation
             meshFilter = GetComponent<MeshFilter>();
             meshRenderer = GetComponent<MeshRenderer>();
             positionProvider = new GamePlayerPositionProvider();
+            meshFilter.mesh.MarkDynamic(); // the star centers change every frame
 
             material = CreateStarMaterial();
             if (material != null)
@@ -283,50 +288,46 @@ namespace UBOAT.Mods.RadioNavigation
             bool adapting = adaptation.IsRamping
                 && Time.unscaledTime - lastAdaptationRebuildTime > AdaptationRebuildInterval;
 
-            float safeRadius = CameraResolver.SafeRadius(cam);
-            if (!NeedsRebuild(cam, lstDeg, lat, limitingMag, fogginess, safeRadius, adapting)
-                && hasBuiltMesh && meshFilter.mesh != null)
-                return;
-
-            lastCamPos = cam.transform.position;
-            lastCamId = cam.GetInstanceID();
-            lastFov = cam.fieldOfView;
-            lastPixelHeight = cam.pixelHeight;
-            lastLstDeg = lstDeg;
-            lastLat = lat;
-            lastLimitingMag = limitingMag;
-            lastFogginess = fogginess;
-            lastSafeRadius = safeRadius;
-            lastRebuildRealtime = Time.realtimeSinceStartup;
-            if (adapting)
-                lastAdaptationRebuildTime = Time.unscaledTime;
-
-            RebuildMesh(cam, new SkyView
+            if (!hasBuiltMesh || NeedsRebuild(cam, lstDeg, lat, limitingMag, fogginess, adapting))
             {
-                Utc = utc,
-                LatDeg = lat,
-                LonDeg = lon,
-                LstDeg = lstDeg,
-                LimitingMag = limitingMag,
-                Fogginess = fogginess,
-                Adaptation = adapt
-            });
+                lastCamId = cam.GetInstanceID();
+                lastFov = cam.fieldOfView;
+                lastPixelHeight = cam.pixelHeight;
+                lastLstDeg = lstDeg;
+                lastLat = lat;
+                lastLimitingMag = limitingMag;
+                lastFogginess = fogginess;
+                lastRebuildRealtime = Time.realtimeSinceStartup;
+                if (adapting)
+                    lastAdaptationRebuildTime = Time.unscaledTime;
+
+                RebuildMesh(cam, new SkyView
+                {
+                    Utc = utc,
+                    LatDeg = lat,
+                    LonDeg = lon,
+                    LstDeg = lstDeg,
+                    LimitingMag = limitingMag,
+                    Fogginess = fogginess,
+                    Adaptation = adapt
+                });
+            }
+
+            SkyShell.Place(transform, cam, SkyTurn.Between(lastLstDeg, lastLat, lstDeg, lat));
+            PlaceStarCenters();
         }
 
-        /// <summary>Rebuild decision (P7): camera movement rebuilds at once,
-        /// while the time-driven drift (LST/latitude at ×32, moonwash, the
-        /// adaptation ramp) is throttled to MinRebuildIntervalSeconds so the
-        /// 5049-star mesh is not rebuilt ~1.3×/s per mesh.</summary>
+        /// <summary>Rebuild decision (P7): another projection rebuilds at once,
+        /// while the time-driven drift is throttled to MinRebuildIntervalSeconds
+        /// so the 5049-star mesh is not rebuilt ~1.3×/s at ×32. A rebuild
+        /// refreshes only the light and the horizon cut (LST/latitude, moonwash,
+        /// the adaptation ramp): the stars keep their places without it.</summary>
         private bool NeedsRebuild(Camera cam, double lstDeg, float lat,
-            double limitingMag, float fogginess, float safeRadius, bool adapting)
+            double limitingMag, float fogginess, bool adapting)
         {
-            if (Vector3.Distance(cam.transform.position, lastCamPos)
-                    > MeshRebuildPolicy.MaxCameraMoveM
-                || cam.GetInstanceID() != lastCamId
+            if (cam.GetInstanceID() != lastCamId
                 || cam.fieldOfView != lastFov
-                || cam.pixelHeight != lastPixelHeight
-                || float.IsNaN(lastSafeRadius)
-                || Math.Abs(safeRadius - lastSafeRadius) > MaxRadiusDriftM)
+                || cam.pixelHeight != lastPixelHeight)
                 return true;
 
             bool timeDrift = Math.Abs(MeshRebuildPolicy.AngularDifferenceDeg(lstDeg, lastLstDeg))
@@ -371,28 +372,25 @@ namespace UBOAT.Mods.RadioNavigation
 
         private void RebuildMesh(Camera cam, SkyView view)
         {
-            vertices.Clear();
-            triangles.Clear();
-            colors.Clear();
-            uvs.Clear();
-            screenSizeData.Clear();
-
-            float safeRadius = CameraResolver.SafeRadius(cam);
             // StarBrightness reports a SCREEN size in pixels; the quad lives on
-            // the sky shell, so the world size must come through the projection:
-            // worldPerPixel = 2*R*tan(fov/2)/viewportHeight. Without this the
+            // the unit sphere, so its size must come through the projection:
+            // unitsPerPixel = 2*tan(fov/2)/viewportHeight. Without this the
             // old "sizePx * 0.1" built quads of ~0.2-2 m at ~3825 m, i.e. ~0.05
             // screen pixels - the layer contributed no visible pixels at all
             // (measured live 2026-09-28, see docs/sternspreiz-lens-v1.md).
-            if (!(safeRadius > 0f) || cam.pixelHeight <= 0 || !(cam.fieldOfView > 0f) || cam.fieldOfView >= 179f)
+            if (cam.pixelHeight <= 0 || !(cam.fieldOfView > 0f) || cam.fieldOfView >= 179f)
             {
                 meshRenderer.enabled = false;
                 return;
             }
-            float worldPerPixel = StarQuadScale.WorldUnitsPerPixel(
-                safeRadius, cam.fieldOfView, cam.pixelHeight);
+            float unitsPerPixel = StarQuadScale.WorldUnitsPerPixel(
+                1.0, cam.fieldOfView, cam.pixelHeight);
 
-            Vector3 origin = cam.transform.position;
+            vertices.Clear();
+            triangles.Clear();
+            colors.Clear();
+            uvs.Clear();
+            points.Clear();
 
             StarEntry[] stars = StarCatalog.Stars;
             EnsurePrecessed(stars, AstroMath.ToJulianDay(view.Utc));
@@ -408,11 +406,11 @@ namespace UBOAT.Mods.RadioNavigation
                 // every row is precessed to the sight date (P1b), see EnsurePrecessed.
                 if (SkyPoints.TryProject(precessedRaRad[i], precessedDecRad[i], star.Vmag, star.Bv,
                         star.IsNav, view, out SkyPoint point))
-                    AddPoint(point, origin, safeRadius, worldPerPixel);
+                    AddPoint(point, unitsPerPixel);
             }
-            int starCount = vertices.Count / 4;
-            AddPlanets(view, origin, safeRadius, worldPerPixel);
-            int planetCount = vertices.Count / 4 - starCount;
+            int starCount = points.Count;
+            AddPlanets(view, unitsPerPixel);
+            int planetCount = points.Count - starCount;
 
             // Build mesh
             Mesh mesh = meshFilter.mesh;
@@ -424,26 +422,26 @@ namespace UBOAT.Mods.RadioNavigation
             mesh.SetTriangles(triangles, 0);
             mesh.SetColors(colors);
             mesh.SetUVs(0, uvs);
-            mesh.SetUVs(1, screenSizeData);
             mesh.RecalculateBounds();
             // The bundled shader expands the point in clip space. Keep a small
-            // world-space guard for frustum culling, covering PIP targets that
-            // are denser than the view camera used for the fallback quad.
+            // guard for frustum culling, covering PIP targets that are denser
+            // than the view camera used for the fallback quad.
             Bounds bounds = mesh.bounds;
-            bounds.Expand(worldPerPixel * StarBrightness.MaxSizePx * StarSpriteMath.OpticalQuadScale);
+            bounds.Expand(unitsPerPixel * StarBrightness.MaxSizePx * StarSpriteMath.OpticalQuadScale);
             mesh.bounds = bounds;
             hasBuiltMesh = true;
 
             if (vertices.Count > 0 && Time.time - lastLogTime > 5f)
             {
                 lastLogTime = Time.time;
+                float radius = CameraResolver.SafeRadius(cam);
                 Debug.Log("[RadioNav][StarsMesh] Rendered "
                     + starCount.ToString(CultureInfo.InvariantCulture) + "/"
                     + StarCatalog.Stars.Length.ToString(CultureInfo.InvariantCulture) + " stars "
                     + "planets=" + planetCount.ToString(CultureInfo.InvariantCulture) + " "
-                    + "pxScale=" + worldPerPixel.ToString("F2", CultureInfo.InvariantCulture) + " "
+                    + "pxScale=" + (unitsPerPixel * radius).ToString("F2", CultureInfo.InvariantCulture) + " "
                     + "verts=" + vertices.Count.ToString(CultureInfo.InvariantCulture) + " "
-                    + "radius=" + safeRadius.ToString("F0", CultureInfo.InvariantCulture) + " "
+                    + "radius=" + radius.ToString("F0", CultureInfo.InvariantCulture) + " "
                     + "fov=" + cam.fieldOfView.ToString("F1", CultureInfo.InvariantCulture) + " "
                     + "h=" + cam.pixelHeight.ToString(CultureInfo.InvariantCulture) + " "
                     + "adapt=" + view.Adaptation.ToString("F2", CultureInfo.InvariantCulture) + " "
@@ -452,29 +450,42 @@ namespace UBOAT.Mods.RadioNavigation
             }
         }
 
-        private void AddPlanets(SkyView view, Vector3 origin, float radius, float worldPerPixel)
+        private void AddPlanets(SkyView view, float unitsPerPixel)
         {
             for (int planetId = 0; planetId < CelestialBody.PlanetCount; planetId++)
             {
                 if (SkyPoints.TryPlanet(planetId, view, out SkyPoint point))
-                    AddPoint(point, origin, radius, worldPerPixel);
+                    AddPoint(point, unitsPerPixel);
             }
         }
 
-        /// <summary>Adds the quad of one star or planet on the sky shell.</summary>
-        private void AddPoint(SkyPoint point, Vector3 origin, float radius, float worldPerPixel)
+        /// <summary>Adds the quad of one star or planet on the unit sphere.</summary>
+        private void AddPoint(SkyPoint point, float unitsPerPixel)
         {
             // Convert ENU to world direction (Unity: X=east, Y=up, Z=north)
             Vector3 dir = new Vector3((float)point.East, (float)point.Up, (float)point.North).normalized;
-            Vector3 worldPos = origin + dir * radius;
             float quadPx = point.SizePx * StarSpriteMath.OpticalQuadScale;
-            BillboardQuadBuilder.AddQuad(vertices, triangles, colors, uvs, worldPos, dir,
-                quadPx * worldPerPixel, new Color(point.R, point.G, point.B, point.Alpha));
-            Vector4 centerAndPixelSize = new Vector4(worldPos.x, worldPos.y, worldPos.z, quadPx);
-            screenSizeData.Add(centerAndPixelSize);
-            screenSizeData.Add(centerAndPixelSize);
-            screenSizeData.Add(centerAndPixelSize);
-            screenSizeData.Add(centerAndPixelSize);
+            BillboardQuadBuilder.AddQuad(vertices, triangles, colors, uvs, dir, dir,
+                quadPx * unitsPerPixel, new Color(point.R, point.G, point.B, point.Alpha));
+            points.Add(new Vector4(dir.x, dir.y, dir.z, quadPx));
+        }
+
+        /// <summary>PointSky reads world centers and not the transform, so the
+        /// stars go through its matrix here.</summary>
+        private void PlaceStarCenters()
+        {
+            Matrix4x4 toWorld = transform.localToWorldMatrix;
+            screenSizeData.Clear();
+            for (int i = 0; i < points.Count; i++)
+            {
+                Vector4 centerAndPixelSize = toWorld.MultiplyPoint3x4(points[i]);
+                centerAndPixelSize.w = points[i].w;
+                screenSizeData.Add(centerAndPixelSize);
+                screenSizeData.Add(centerAndPixelSize);
+                screenSizeData.Add(centerAndPixelSize);
+                screenSizeData.Add(centerAndPixelSize);
+            }
+            meshFilter.mesh.SetUVs(1, screenSizeData);
         }
     }
 }

@@ -15,7 +15,6 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         {
             return new LensCamera
             {
-                Px = 0f, Py = 0f, Pz = 0f,
                 Rx = 1f, Ry = 0f, Rz = 0f,
                 Ux = 0f, Uy = 1f, Uz = 0f,
                 Fx = 0f, Fy = 0f, Fz = 1f,
@@ -322,7 +321,6 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             // streak would be wrong here; the line must follow the observer.
             var rolled = new LensCamera
             {
-                Px = 0f, Py = 0f, Pz = 0f,
                 Rx = 0f, Ry = 1f, Rz = 0f,
                 Ux = -1f, Uy = 0f, Uz = 0f,
                 Fx = 0f, Fy = 0f, Fz = 1f,
@@ -349,6 +347,59 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             }
             Assert.Equal(expectedWidth, maxY - minY, 3);          // long axis follows camera right (+Y)
             Assert.Equal(expectedWidth * 0.2f, maxX - minX, 3);
+        }
+
+        [Fact]
+        public void BuildStreakMesh_TurnedToThePresentSkyMatchesAFreshCollection()
+        {
+            // Between collections the lens looks at the stored stars with the
+            // camera turned back, and draws the finished mesh turned forward.
+            SkyView then = Sky(359.95, 6.0);
+            SkyView now = Sky(0.05, 6.0);
+            now.LatDeg += 0.01f;
+            LensCamera camera = WideSkyCamera();
+            SkyTurn back = SkyTurn.Between(now.LstDeg, now.LatDeg, then.LstDeg, then.LatDeg);
+            SkyTurn forward = SkyTurn.Between(then.LstDeg, then.LatDeg, now.LstDeg, now.LatDeg);
+
+            float[] kept = Streaks(then, camera, Turned(camera, back));
+            float[] fresh = Streaks(now, camera, camera);
+
+            Assert.Equal(fresh.Length, kept.Length);
+            for (int p = 0; p < fresh.Length; p += 3)
+            {
+                double[] drawn = SkyTurnTests.Apply(forward, kept[p], kept[p + 1], kept[p + 2]);
+                double error = SkyTurnTests.ErrorDeg(drawn,
+                    new double[] { fresh[p], fresh[p + 1], fresh[p + 2] });
+                Assert.True(error < 1e-4, "vertex " + p / 3 + " is " + error + " deg off");
+            }
+        }
+
+        // Streak vertices of the stars collected by one camera, seen by another.
+        private static float[] Streaks(SkyView sky, LensCamera collecting, LensCamera camera)
+        {
+            const int capacity = 48;
+            var stars = new LensStar[capacity];
+            int count = SternspreizLensField.CollectVisibleStars(sky, collecting, 1.5f, 0.2f, 0f,
+                capacity, stars);
+            Assert.Equal(capacity, count);
+            var positions = new float[SternspreizLensField.PositionFloatCount(capacity)];
+            Assert.Equal(capacity, SternspreizLensField.BuildStreakMesh(stars, count, camera,
+                Optics(1.5f, 0.2f, 3900f), positions,
+                new float[SternspreizLensField.ColorFloatCount(capacity)],
+                new float[SternspreizLensField.UvFloatCount(capacity)],
+                new int[SternspreizLensField.IndexCount(capacity)]));
+            return positions;
+        }
+
+        private static LensCamera Turned(LensCamera camera, SkyTurn turn)
+        {
+            double[] right = SkyTurnTests.Apply(turn, camera.Rx, camera.Ry, camera.Rz);
+            double[] up = SkyTurnTests.Apply(turn, camera.Ux, camera.Uy, camera.Uz);
+            double[] forward = SkyTurnTests.Apply(turn, camera.Fx, camera.Fy, camera.Fz);
+            camera.Rx = (float)right[0]; camera.Ry = (float)right[1]; camera.Rz = (float)right[2];
+            camera.Ux = (float)up[0]; camera.Uy = (float)up[1]; camera.Uz = (float)up[2];
+            camera.Fx = (float)forward[0]; camera.Fy = (float)forward[1]; camera.Fz = (float)forward[2];
+            return camera;
         }
 
         [Fact]

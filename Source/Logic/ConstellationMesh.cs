@@ -6,8 +6,12 @@ namespace UBOAT.Mods.RadioNavigation
 {
     /// <summary>
     /// Renders constellation lines as thin quads between stars (STAR_SKY_PLAN §9).
-    /// Best practice: rebuild mesh only when camera moves > threshold, no allocation in Update.
+    /// The mesh is rebuilt only for another line width or horizon cut; it follows
+    /// the eye and the turning sky every frame, together with the stars.
     /// </summary>
+    // After the view camera has moved for the last time in the frame, like
+    // StarsMesh.
+    [DefaultExecutionOrder(6000)]
     [RequireComponent(typeof(MeshFilter))]
     [RequireComponent(typeof(MeshRenderer))]
     public sealed class ConstellationMesh : MonoBehaviour
@@ -29,7 +33,6 @@ namespace UBOAT.Mods.RadioNavigation
         private Material material;
         private IPlayerPositionProvider positionProvider;
 
-        private Vector3 lastCamPos;
         private double lastLstDeg;
         private float lastLat;
         private ConstellationViewKey lastViewKey;
@@ -42,9 +45,8 @@ namespace UBOAT.Mods.RadioNavigation
         private readonly List<Color> colors = new List<Color>();
         // RebuildMesh scratch: one polyline at a time, reused across
         // rebuilds — no per-polyline List alloc (class contract above).
-        private readonly List<Vector3> worldPointsScratch = new List<Vector3>(64);
+        private readonly List<Vector3> directionScratch = new List<Vector3>(64);
         private readonly List<float> altitudeScratch = new List<float>(64);
-        private Vector3 rebuildCamPos;
 
         /// <summary>Base key of the constellation toggle combo; effective binding is Shift+Z (SEXTANT_PLAN v1.2 — plain Z opens the sextant). Z was absent from the effective game InputAxis dump; this does not describe unrelated hard-coded handlers.</summary>
         private const KeyCode ToggleKey = KeyCode.Z;
@@ -168,7 +170,10 @@ namespace UBOAT.Mods.RadioNavigation
 
             float lat, lon;
             if (!positionProvider.TryGetPosition(out lat, out lon))
+            {
+                meshRenderer.enabled = false;
                 return;
+            }
 
             if (material != null)
             {
@@ -184,35 +189,33 @@ namespace UBOAT.Mods.RadioNavigation
             double lstDeg = AstroMath.LstDeg(jd, lon);
 
             // Ocular-aware width: capture the view key (open edge, zoom step,
-            // UI scale, shell radius) and rebuild immediately when it changes, so
-            // the line width follows the view the player is actually looking at
-            // and the lines stay on the same shell as the stars.
+            // UI scale) and rebuild immediately when it changes, so the line
+            // width follows the view the player is actually looking at.
             ConstellationViewKey key = ConstellationWidthPolicy.Capture(
-                SextantController.IsOpen, SextantController.CurrentFovDivisor, SextantController.UiScale(),
-                CameraResolver.SafeRadius(cam));
+                SextantController.IsOpen, SextantController.CurrentFovDivisor, SextantController.UiScale());
             bool keyChanged = ConstellationWidthPolicy.KeyChanged(key, lastViewKey);
 
-            // Rebuild mesh only if camera/position/LST changed significantly
-            bool cameraMoved = Vector3.Distance(cam.transform.position, lastCamPos)
-                > MeshRebuildPolicy.MaxCameraMoveM;
+            // The lines keep their places without a rebuild; LST/latitude drift
+            // refreshes only the horizon cut.
             bool timeDrift = Math.Abs(MeshRebuildPolicy.AngularDifferenceDeg(lstDeg, lastLstDeg))
                     > MeshRebuildPolicy.MaxLstDriftDeg
                 || Math.Abs(lat - lastLat) > MeshRebuildPolicy.MaxLatitudeDriftDeg;
             bool needsRebuild = !hasViewKey || ConstellationWidthPolicy.NeedsRebuild(
-                cameraMoved, keyChanged, timeDrift,
+                keyChanged, timeDrift,
                 MeshRebuildPolicy.RebuildIntervalElapsed(lastRebuildRealtime, Time.realtimeSinceStartup));
 
-            if (!needsRebuild && meshFilter.mesh != null && meshFilter.mesh.vertexCount > 0)
-                return;
+            if (needsRebuild)
+            {
+                lastLstDeg = lstDeg;
+                lastLat = lat;
+                lastViewKey = key;
+                hasViewKey = true;
+                lastRebuildRealtime = Time.realtimeSinceStartup;
 
-            lastCamPos = cam.transform.position;
-            lastLstDeg = lstDeg;
-            lastLat = lat;
-            lastViewKey = key;
-            hasViewKey = true;
-            lastRebuildRealtime = Time.realtimeSinceStartup;
+                RebuildMesh(cam, lat, lstDeg, jd);
+            }
 
-            RebuildMesh(cam, lat, lstDeg, jd);
+            SkyShell.Place(transform, cam, SkyTurn.Between(lastLstDeg, lastLat, lstDeg, lat));
         }
 
         private void RebuildMesh(Camera cam, float latDeg, double lstDeg, double jd)
@@ -222,8 +225,6 @@ namespace UBOAT.Mods.RadioNavigation
             colors.Clear();
 
             int visibleSegments = 0;
-            float safeRadius = CameraResolver.SafeRadius(cam);
-            rebuildCamPos = cam.transform.position;
             // The width follows the view the player is looking at: ocular FOV
             // (main FOV / zoom divisor) + 600-unit on-screen height x uiScale
             // while the sextant is open, the main camera otherwise.
@@ -233,18 +234,19 @@ namespace UBOAT.Mods.RadioNavigation
                 out double fovRad, out double screenPixels);
             float lineWidthRad = LineWidthArcMin / 60f * Mathf.Deg2Rad; // convert arcmin to radians
             // Minimum on-screen width (P7): at 2′ the line is ~0.26 px in the
-            // 512² ocular at ×1 — invisible without this floor.
-            float lineWidth = ConstellationLineMath.WorldWidth(lineWidthRad, safeRadius,
+            // 512² ocular at ×1 — invisible without this floor. The mesh is a
+            // unit sphere round the eye, hence the distance of 1.
+            float lineWidth = ConstellationLineMath.WorldWidth(lineWidthRad, 1.0,
                 fovRad, screenPixels, MinLinePixels);
 
-            var points = worldPointsScratch;
+            var points = directionScratch;
             var alts = altitudeScratch;
 
             foreach (var polyline in ConstellationLines.Polylines)
             {
                 if (polyline.Length < 2) continue;
 
-                // Convert all points to world positions, keeping the altitude
+                // Convert all points to directions, keeping the altitude
                 // so the segments can be CLIPPED at the horizon instead of
                 // joined across it (P7).
                 points.Clear();
@@ -262,9 +264,7 @@ namespace UBOAT.Mods.RadioNavigation
                     AstroMath.RaDecToEnu(raRad, decRad, lstDeg, latDeg,
                         out double altRad, out _, out double e, out double n, out double u);
 
-                    Vector3 dir = new Vector3((float)e, (float)u, (float)n).normalized;
-                    Vector3 worldPos = cam.transform.position + dir * safeRadius;
-                    points.Add(worldPos);
+                    points.Add(new Vector3((float)e, (float)u, (float)n).normalized);
                     alts.Add((float)(altRad * Mathf.Rad2Deg));
                 }
 
@@ -309,11 +309,9 @@ namespace UBOAT.Mods.RadioNavigation
             float alpha0, float alpha1)
         {
             // Create quad between p0 and p1 with given width. The perpendicular
-            // is built against the VIEW direction (p0.normalized included the
-            // camera's world offset — P7).
+            // is built against the VIEW direction: the eye is the origin here.
             Vector3 direction = (p1 - p0).normalized;
-            Vector3 viewDir = (p0 - rebuildCamPos).normalized;
-            Vector3 perpendicular = Vector3.Cross(direction, viewDir).normalized;
+            Vector3 perpendicular = Vector3.Cross(direction, p0.normalized).normalized;
             if (perpendicular.sqrMagnitude < 0.001f)
                 perpendicular = Vector3.up;
 

@@ -1061,11 +1061,10 @@ namespace RadioNavigation.SourceCheck
             var problems = new List<string>();
             var roots = ParseAllSources();
             var stars = FindSourceType(roots, "StarsMesh");
-            var rebuild = FindMethod(stars, "RebuildMesh");
-            var addPoint = FindMethod(stars, "AddPoint");
-            if (rebuild == null || addPoint == null
-                || addPoint.ToString().IndexOf("screenSizeData.Add(centerAndPixelSize)", StringComparison.Ordinal) < 0
-                || rebuild.ToString().IndexOf("SetUVs(1, screenSizeData)", StringComparison.Ordinal) < 0)
+            var centers = FindMethod(stars, "PlaceStarCenters");
+            if (centers == null
+                || centers.ToString().IndexOf("screenSizeData.Add(centerAndPixelSize)", StringComparison.Ordinal) < 0
+                || centers.ToString().IndexOf("SetUVs(1, screenSizeData)", StringComparison.Ordinal) < 0)
                 problems.Add("StarsMesh must upload per-star center and target-pixel size for camera-local projection");
 
             string shaderPath = Path.Combine(ModCompiler.ModRoot, "Source", "Shaders", "RadioNavStarField.shader");
@@ -1081,6 +1080,62 @@ namespace RadioNavigation.SourceCheck
 
             Assert.True(problems.Count == 0,
                 $"{problems.Count} camera-local star projection violation(s):\n" + string.Join("\n", problems));
+        }
+
+        /// <summary>
+        /// Place gate (2026-12-24): stars and constellation lines follow the eye
+        /// and the turning sky in EVERY frame, not only in the frames that
+        /// rebuild a mesh, and no sky body is placed before the eye has moved.
+        /// A sight reads the drum straight off these places, and no unit test
+        /// runs a LateUpdate.
+        /// Mutations: return when no rebuild is needed, or place inside the
+        /// rebuild branch or before it -> FAIL; swap the built and the present
+        /// sky -> FAIL; drop the star centers or the execution order -> FAIL.
+        /// </summary>
+        [Fact]
+        public void SkyLayers_StandInPlaceEveryFrame()
+        {
+            if (!ModCompiler.HasModSource) return;
+
+            var problems = new List<string>();
+            var roots = ParseAllSources();
+            foreach (string name in new[] { "StarsMesh", "ConstellationMesh" })
+            {
+                var layer = FindSourceType(roots, name);
+                var late = FindMethod(layer, "LateUpdate");
+                if (late == null)
+                {
+                    problems.Add(name + ".LateUpdate not found");
+                    continue;
+                }
+
+                int decision = late.DescendantTokens()
+                    .Where(token => token.ValueText.EndsWith("eedsRebuild", StringComparison.Ordinal))
+                    .Select(token => token.SpanStart).DefaultIfEmpty(0).First();
+                // Statements of the method body itself: no branch around them.
+                bool Runs(string step) => late.Body.Statements.Any(statement => statement.SpanStart > decision
+                    && SyntaxFactory.AreEquivalent(statement, SyntaxFactory.ParseStatement(step)));
+                if (!Runs("SkyShell.Place(transform, cam, SkyTurn.Between(lastLstDeg, lastLat, lstDeg, lat));")
+                    || (name == "StarsMesh" && !Runs("PlaceStarCenters();")))
+                    problems.Add(name + ".LateUpdate must place the layer after the rebuild decision, outside any branch");
+
+                // Earlier returns belong to frames that hide the layer.
+                if (late.DescendantNodes().OfType<ReturnStatementSyntax>().Any(exit => exit.SpanStart > decision))
+                    problems.Add(name + ".LateUpdate must not return between the rebuild decision and the placement");
+            }
+
+            foreach (string name in new[] { "StarsMesh", "ConstellationMesh", "SunDiscRenderer", "MoonDiscRenderer" })
+            {
+                bool afterTheCamera = FindSourceType(roots, name).AttributeLists.SelectMany(list => list.Attributes)
+                    .Any(attribute => attribute.Name.ToString() == "DefaultExecutionOrder"
+                        && int.TryParse(attribute.ArgumentList.Arguments[0].ToString(), out int order)
+                        && order > 400);
+                if (!afterTheCamera)
+                    problems.Add(name + " must run after the view camera has moved (MainCamera 0, CameraShakeEffect 400)");
+            }
+
+            Assert.True(problems.Count == 0,
+                $"{problems.Count} sky place violation(s):\n" + string.Join("\n", problems));
         }
 
         /// <summary>
@@ -3525,10 +3580,10 @@ namespace RadioNavigation.SourceCheck
                     if (drawStars != null)
                     {
                         string drawStarsText = drawStars.ToString();
-                        if (drawStarsText.IndexOf("Matrix4x4.identity", StringComparison.Ordinal) < 0
+                        if (drawStarsText.IndexOf("starsMeshFilter.transform.localToWorldMatrix", StringComparison.Ordinal) < 0
                             || drawStarsText.IndexOf("starRedrawMaterial", StringComparison.Ordinal) < 0
                             || drawStarsText.IndexOf("sentinelMesh", StringComparison.Ordinal) >= 0)
-                            problems.Add("Phase-1b redraw must use identity matrix and the tint material, never the sentinel");
+                            problems.Add("Phase-1b redraw must use the star layer's own matrix and the tint material, never the sentinel");
                     }
                     string callbackText = callback.ToString();
                     int offGate = callbackText.IndexOf("if (mode == 0)", StringComparison.Ordinal);
@@ -4762,7 +4817,7 @@ namespace RadioNavigation.SourceCheck
                 var rebuildField = lens == null ? null : FindMethod(lens, "RebuildField");
                 if (rebuildField == null
                     || !InvokesName(rebuildField, "CollectVisibleStars")
-                    || rebuildField.ToString().IndexOf("BuildCamera()", StringComparison.Ordinal) < 0
+                    || !InvokesName(rebuildField, "BuildCamera")
                     || rebuildField.ToString().IndexOf("BaselineThicknessDeg", StringComparison.Ordinal) < 0)
                     problems.Add("Lens rebuild must filter against its live PIP camera and configured streak dimensions");
             }
