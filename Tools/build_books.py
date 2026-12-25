@@ -23,7 +23,7 @@ import tempfile
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from astro_epoch import precess
+from astro_epoch import precess, yearly_change
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 FRAKTUR_TTF_PATH = REPO_ROOT / "Books" / "elektra-sonne" / "assets" / "KriegsmarineFraktur1939.ttf"
@@ -132,6 +132,7 @@ def parse_nav_stars():
             continue
         hip = int(m.group(1))
         ra, dec = precess(float(m.group(2)), float(m.group(3)))
+        d_sha, d_dec = yearly_change(float(m.group(2)), float(m.group(3)))
         vmag = float(m.group(4))
         sha = (360.0 - ra) % 360.0
         # Deduplicate binary components sharing the same HIP (keep brightest)
@@ -142,6 +143,8 @@ def parse_nav_stars():
             "name": nav_names.get(hip, f"HIP {hip}"),
             "sha": sha,
             "dec": dec,
+            "d_sha": d_sha,
+            "d_dec": d_dec if dec >= 0 else -d_dec,  # of the printed amount, N or S
             "vmag": vmag,
         }
     stars = sorted(by_hip.values(), key=lambda s: -s["sha"])
@@ -159,6 +162,10 @@ def fmt_dm(deg: float, signed: bool = False) -> str:
         d += 1
         m = 0.0
     return f"{sign}{d:02d}°{m:04.1f}′" if signed else f"{d:03d}°{m:04.1f}′"
+
+
+def fmt_change(deg_per_year: float) -> str:
+    return f"{deg_per_year * 60.0:+.2f}′".replace("-", "−")
 
 
 def build_sonne_columns(json_path: Path, sector_key: str):
@@ -960,11 +967,22 @@ def render_star_catalog_page(page, loc, w, h) -> str:
         trs.append(
             f"<tr{cls}><td class='cnt'>{i + 1:02d}</td>"
             f"<td style='text-align:left;padding-left:10px;font-weight:bold;'>{html.escape(st['name'])}</td>"
-            f"<td>{fmt_dm(st['sha'], False)}</td>"
-            f"<td>{fmt_dm(st['dec'], True)}</td>"
+            f"<td>{fmt_dm(st['sha'], False)}</td><td>{fmt_change(st['d_sha'])}</td>"
+            f"<td>{fmt_dm(st['dec'], True)}</td><td>{fmt_change(st['d_dec'])}</td>"
             f"<td>{st['vmag']:+.2f}</td>"
             f"<td>{st['hip']}</td></tr>"
         )
+    below = ""
+    if "noteKey" in page:
+        below = f'<div class="callout" style="margin-top:20px;">{md_inline(loc[page["noteKey"]])}</div>'
+    if "exampleRowsKey" in page:
+        rows = "".join(
+            f'<div class="example-row"><span class="k">{html.escape(k)}</span>'
+            f'<span class="dots"></span><span class="v">{html.escape(v)}</span></div>'
+            for k, v in loc[page["exampleRowsKey"]]
+        )
+        below += (f'<div class="example-box" style="margin-top:20px;"><div class="example-title">'
+                  f'{html.escape(loc[page["exampleTitleKey"]])}</div>{rows}</div>')
     return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><style>{common_css(w, h, page['side'])}
     table.starcat {{
       width: 100%; border-collapse: collapse;
@@ -995,6 +1013,7 @@ def render_star_catalog_page(page, loc, w, h) -> str:
         <div class="sonne-sub">{html.escape(loc[page['subKey']])}</div>
       </div>
       <table class="starcat"><thead><tr>{hdr}</tr></thead><tbody>{''.join(trs)}</tbody></table>
+      {below}
       <div class="running-footer">{html.escape(page['printedPage'])}</div>
     </div></body></html>"""
 

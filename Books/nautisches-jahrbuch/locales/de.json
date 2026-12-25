@@ -79,7 +79,7 @@
   "p5.callout": "Die Mondtafeln sind aus derselben Ephemeride berechnet, mit der das Bordgerät den Mond auswertet. Die Handrechnung nach dieser Tafel stimmt mit dem Beobachtungsbuch auf etwa 1′ überein.",
   "p3.title": "I. Frühlingspunkt und Sonne",
   "p3.s1": "Stundenwinkel und Abweichung",
-  "p3.n1": "**Frühlingspunkt γ** (S. 7–29): GHA γ für 00, 04, 08, 12, 16 und 20 Uhr GMT, je eine Spalte für 1939 bis 1945. Für die Zwischenzeit den Zuwachs **15°02,5′ je Stunde** aus M.Dv. Nr. 655, Anlage IX, addieren. **LHA Stern = GHA γ + λ Ost (− λ West) + SHA Stern.**",
+  "p3.n1": "**Frühlingspunkt γ** (S. 7–29): GHA γ für 00, 04, 08, 12, 16 und 20 Uhr GMT, je eine Spalte für 1939 bis 1945. Für die Zwischenzeit den Zuwachs **15°02,5′ je Stunde** aus M.Dv. Nr. 655, Anlage IX, addieren. **LHA Stern = GHA γ + λ Ost (− λ West) + SHA Stern.** SHA und δ des Sterns für den Beobachtungstag nach M.Dv. Nr. 655, S. 16.",
   "p3.n2": "**Sonne** (S. 30–75): GHA und Abweichung δ alle 4 Stunden, rechts die Änderungen **d** (Abweichung) und **g** (GHA über 15° je Stunde hinaus) **je 4 Stunden**, neben dem Datum der Halbmesser SD. GHA = GHA₀ + 15° × τ + g [′] × τ [h] / 4; δ = δ₀ + d [′] × τ [h] / 4.",
   "p3.n3": "Die Vorzeichen von d und g sind mitzunehmen: d (+) Abweichung nimmt zu, (−) nimmt ab; g (+) GHA läuft vor, (−) bleibt zurück. Die Werte sind aus der Ephemeride JPL DE421 berechnet (scheinbarer Ort, GMT). LHA Sonne = GHA + λ Ost (− λ West); Höhe und Azimut danach mit Tafel A/B nach M.Dv. Nr. 655, S. 26–29.",
   "p3.ex_title": "Beispiel: Sonne am 15. Juni 1942, 14h37m00s GMT, λ = 25° W",

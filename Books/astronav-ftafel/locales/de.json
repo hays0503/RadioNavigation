@@ -127,7 +127,7 @@
     [
       "57 Sterne",
       "Sternpunkt / Lichtstrich",
-      "SHA und δ der Drucktafel für J1942.0"
+      "S. 16–17: SHA und δ für J1942.0, jährliche Änderung"
     ],
     [
       "Venus, Mars, Jupiter, Saturn",
@@ -400,18 +400,36 @@
       "Fomalhaut · Markab · Alpheratz · Schedar · Mirfak"
     ]
   ],
-  "p15.footnote": "S. 16–17 führen 57 Navigationssterne nach SHA auf. Die gesonderte Liste mit 58 Sternen auf S. 24–25 dient zur Wahl oberer Kulminationen. Beide Listen geben Koordinaten für J1942.0.",
+  "p15.footnote": "S. 16–17 führen 57 Navigationssterne nach SHA auf. Die gesonderte Liste mit 58 Sternen auf S. 24–25 dient zur Wahl oberer Kulminationen. Beide Listen geben Koordinaten für J1942.0; die Regel für andere Tage steht auf S. 16.",
   "fig4.axis_top": "ÄQUATORPROJEKTION · BLICK NACH SÜDEN · EPOCHE J1942.0",
   "fig4.axis_bot": "Sternstundenwinkel SHA (Grad)",
   "p16.title": "Navigationssterne (1–29)",
   "p16.sub": "Epoche J1942.0 · 1:1 Bordkatalog · Geordnet nach SHA",
+  "p16.rule": "**Sternort am Beobachtungstag = Tafelwert + jährl. Änd. × Jahre seit dem 1. Januar 1942.** Ein Monat ist 1/12 Jahr; vor 1942 zählen die Jahre negativ (1. Juli 1940: −1,5). Das Vorzeichen der Änderung gilt für die gedruckte Zahl: „+“ vergrößert, „−“ verkleinert sie, bei N und S gleich. Beispiel auf S. 17.",
   "p17.title": "Navigationssterne (30–57)",
   "p17.sub": "Epoche J1942.0 · 1:1 Bordkatalog · Geordnet nach SHA",
+  "p17.ex_title": "Beispiel: Spica, 1. April 1944",
+  "p17.ex_rows": [
+    [
+      "Jahre seit dem 1. Januar 1942: 2 Jahre 3 Monate",
+      "+2,25"
+    ],
+    [
+      "SHA: 159°28,0′ − 0,79′ × 2,25 = 159°28,0′ − 1,8′",
+      "159°26,2′"
+    ],
+    [
+      "δ: S 10°51,6′ + 0,31′ × 2,25 = S 10°51,6′ + 0,7′",
+      "S 10°52,3′"
+    ]
+  ],
   "cat.hdr": [
     "Nr.",
     "Sternname",
     "SHA (1942)",
+    "jährl. Änd.",
     "Deklination δ",
+    "jährl. Änd.",
     "Größe m",
     "HIP"
   ],
@@ -561,7 +579,7 @@
   "pol.n1": "Ganze Grade des LHA Polaris (LHA γ + SHA Polaris) gehen in die Haupttafel. Für die Minuten Tafeldifferenz (Kopfzeile) und LHA-Minuten (linke Spalte) kreuzen: der Wert wird **abgezogen**, solange Δh gegen 90°/270° abnimmt, und **addiert**, solange es zunimmt.",
   "pol.col_m": "LHA-Min",
   "pol.col_inc": "Tafeldifferenz Δh je 1°",
-  "pol.ex_title": "Beispiel: Breite aus Polarsternhöhe",
+  "pol.ex_title": "Beispiel: Breite aus Polarsternhöhe (J1942.0)",
   "pol.ex_rows": [
     [
       "Ho (beschickte Höhe)",
@@ -616,7 +634,7 @@
       "nach Tafel Δh und obigem Beispiel"
     ]
   ],
-  "pol.callout": "Die Tafel gilt für den Sternhimmel dieses Handbuchs: Polabstand des Polarsterns **p = 60,7′** für J1942.0 (1939: 61,6′, 1945: 59,8′).",
+  "pol.callout": "Die Tafel gilt für den Sternhimmel dieses Handbuchs: Polabstand des Polarsterns **p = 60,7′** für J1942.0. Jährlich nimmt p um 0,30′ ab (1939: 61,6′, 1945: 59,8′). Für den Beobachtungstag SHA Polaris nach S. 16 nehmen und Δh mit **p / 60,7** multiplizieren.",
   "p24.title": "Navigationssterne · Liste 1",
   "p24.sub": "21 Hauptsterne · δ und SHA für J1942.0 · Breitenzonen der oberen Kulmination",
   "p25.title": "Navigationssterne · Liste 2",
@@ -630,10 +648,10 @@
     "φ bei A = 180°",
     "φ bei A = 0°"
   ],
-  "cat58.note": "Breitenzonen: die obere Kulmination ist mit dem Sextanten messbar (h ≈ 0…75°) bei Kulmination nach S (A = 180°, φ = δ + 90° − h) oder nach N (A = 0°, φ = δ − 90° + h). Der Pfeil zeigt die Fortsetzung der Zone; N/S — bis zum Pol; X — keine Kulmination beobachtbar.",
+  "cat58.note": "Breitenzonen: die obere Kulmination ist mit dem Sextanten messbar (h ≈ 0…75°) bei Kulmination nach S (A = 180°, φ = δ + 90° − h) oder nach N (A = 0°, φ = δ − 90° + h). Der Pfeil zeigt die Fortsetzung der Zone; N/S — bis zum Pol; X — keine Kulmination beobachtbar. Die jährliche Änderung von δ (bis 0,33′) verschiebt die Zonen nicht; für die Breite selbst δ nach S. 16–17 auf den Beobachtungstag bringen. Zubenelgenubi fehlt dort: SHA nimmt jährlich um 0,83′ ab, die südliche Deklination um 0,25′ zu.",
   "toc.manual": "16. Höhenrechnung mit Tafel A/B und Arbeitsblatt",
   "manual.title": "Höhe und Azimut mit Tafel A/B",
-  "manual.input": "Breite φ und Länge λ des Koppelorts zur Beobachtungszeit nehmen. **LHA = GHA + λE (− λW)** auf 0–360° bringen; für Sterne GHA = GHA γ + SHA. Stundenwinkel **t = LHA**, wenn LHA ≤ 180° (Gestirn im W), sonst **t = 360° − LHA** (im E).",
+  "manual.input": "Breite φ und Länge λ des Koppelorts zur Beobachtungszeit nehmen. **LHA = GHA + λE (− λW)** auf 0–360° bringen; für Sterne GHA = GHA γ + SHA, mit SHA und δ für den Beobachtungstag (Regel S. 16). Stundenwinkel **t = LHA**, wenn LHA ≤ 180° (Gestirn im W), sonst **t = 360° − LHA** (im E).",
   "manual.height": "Mit Tafel A/B (S. 28–29) **A(t) + B(δ) = A(R)** bilden und R aufsuchen. Dann ergibt **A(δ) − B(R) = A(K)** den Winkel K, gleichnamig mit der Abweichung; bei t > 90° 180° − K nehmen. Sind K und φ gleichnamig, gilt **K ~ φ = |K − φ|**, sonst K + φ. Höhe: **B(R) + B(K ~ φ) = A(Hc)**.",
   "manual.az": "Azimutwinkel: **A(R) − B(Hc) = A(Z)**. Ist K gleichnamig mit φ und größer als φ, Z beibehalten, sonst **180° − Z** nehmen. Z zählt vom erhöhten Pol: auf Nordbreite Az = Z bei t östlich und 360° − Z bei t westlich; auf Südbreite Az = 180° − Z (E) oder 180° + Z (W).",
   "manual.plot": "Ist **A(K) kleiner als 300** (K > 84°), ändert sich A kaum und das Ergebnis ist unsicher: ein anderes Gestirn wählen oder die Messung eine halbe Stunde später wiederholen. Der Höhenunterschied **a = Ho − Hc** in Bogenminuten ergibt Seemeilen; Auftragung wie auf S. 7.",
@@ -724,7 +742,7 @@
   "ab.sub": "A = 100 000 · log cosec x · B = 100 000 · log sec x · Spalten alle 10′",
   "ab.note": "Eingang mit Winkel: Gradzeile und nächste Minutenspalten aufsuchen, dazwischen linear einschalten. Eingang mit Tafelwert: die beiden benachbarten A-Werte suchen, zwischen denen er liegt, und den Winkel einschalten. Rechengang auf S. 26.",
   "ab.note2": "Nahe 90° sind die A-Werte fast gleich, ein Winkel aus A(K) < 300 ist daher ungenau. B ist bei 90° unendlich (—). Beispiel A, S. 26: A(22°59,6′) = 40824, B(8°11,1′) = 445.",
-  "hdr.ftafel": "ANLAGE VIII — TAFELN F I – F XI",
+  "hdr.ftafel": "ANLAGE XIII — TAFELN F I – F XI",
   "toc.ft": "18. Gebrauch der F-Tafel: Gang und Beispiel",
   "toc.f1": "19. F I: U, V, Gr. δ und P (0°–90°)",
   "toc.f2": "20. F II: log sin",

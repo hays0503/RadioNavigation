@@ -6,7 +6,8 @@ Source/Data/StarCatalog.cs is baked at epoch 1926.0 (ADR-021, JD 2424516.5), not
 intended J1942.0; the game sky precesses it to the observation date
 (CelestialSkyMath.CatalogEpochJd + AstroMath.Precess). The printed books therefore
 precess the same way to the printed epoch J1942.0, so the tables agree with the
-rendered sky to within the 1939-1945 spread (about +/-3' in SHA).
+rendered sky to within the 1939-1945 spread (about +/-3' in SHA); the yearly change
+printed beside the 57 stars takes that spread out.
 """
 
 import math
@@ -38,6 +39,13 @@ def precess(ra_deg: float, dec_deg: float, jd_from: float = CATALOG_EPOCH_JD,
     ra_out = (math.atan2(a, b) + z * _R) % (2.0 * math.pi)
     dec_out = math.asin(max(-1.0, min(1.0, c)))
     return ra_out / _R, dec_out / _R
+
+
+def yearly_change(ra_deg: float, dec_deg: float):
+    """(SHA, Dec) change per year in degrees around J1942.0: the mean of 1939.0-1945.0."""
+    ra0, dec0 = precess(ra_deg, dec_deg, jd_to=PRINT_EPOCH_JD - 3 * 365.25)
+    ra1, dec1 = precess(ra_deg, dec_deg, jd_to=PRINT_EPOCH_JD + 3 * 365.25)
+    return ((ra0 - ra1 + 180.0) % 360.0 - 180.0) / 6.0, (dec1 - dec0) / 6.0
 
 
 _REPO_ROOT = __import__("pathlib").Path(__file__).resolve().parent.parent

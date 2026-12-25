@@ -523,7 +523,8 @@
       "titleKey": "p16.title",
       "subKey": "p16.sub",
       "startIndex": 0,
-      "endIndex": 29
+      "endIndex": 29,
+      "noteKey": "p16.rule"
     },
     {
       "kind": "star_catalog_page",
@@ -533,7 +534,9 @@
       "titleKey": "p17.title",
       "subKey": "p17.sub",
       "startIndex": 29,
-      "endIndex": 57
+      "endIndex": 57,
+      "exampleTitleKey": "p17.ex_title",
+      "exampleRowsKey": "p17.ex_rows"
     },
     {
       "kind": "article",

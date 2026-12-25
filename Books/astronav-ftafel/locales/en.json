@@ -127,7 +127,7 @@
     [
       "57 Stars",
       "Star point / streak",
-      "Printed SHA and δ at J1942.0"
+      "Pages 16–17: SHA and δ at J1942.0, change per year"
     ],
     [
       "Venus, Mars, Jupiter, Saturn",
@@ -400,18 +400,36 @@
       "Fomalhaut · Markab · Alpheratz · Schedar · Mirfak"
     ]
   ],
-  "p15.footnote": "Pages 16–17 list 57 navigation stars by SHA. Pages 24–25 give a separate list of 58 stars for choosing upper culminations. Both lists give coordinates for J1942.0.",
+  "p15.footnote": "Pages 16–17 list 57 navigation stars by SHA. Pages 24–25 give a separate list of 58 stars for choosing upper culminations. Both lists give coordinates for J1942.0; the rule for other dates is on p. 16.",
   "fig4.axis_top": "EQUATORIAL PROJECTION · LOOKING SOUTH · EPOCH J1942.0",
   "fig4.axis_bot": "Sidereal Hour Angle SHA (degrees)",
   "p16.title": "Navigational Stars (1–29)",
   "p16.sub": "Epoch J1942.0 · 1:1 Shipboard Catalog · Sorted by SHA",
+  "p16.rule": "**Star’s place on the day of the sight = table value + “per year” × years from 1 January 1942.** A month is 1/12 of a year; before 1942 the years are negative (1 July 1940: −1.5). The sign of the yearly change refers to the printed number: “+” makes it larger, “−” smaller, for N and S alike. Example on p. 17.",
   "p17.title": "Navigational Stars (30–57)",
   "p17.sub": "Epoch J1942.0 · 1:1 Shipboard Catalog · Sorted by SHA",
+  "p17.ex_title": "Example: Spica, 1 April 1944",
+  "p17.ex_rows": [
+    [
+      "Years from 1 January 1942: 2 years 3 months",
+      "+2.25"
+    ],
+    [
+      "SHA: 159°28.0′ − 0.79′ × 2.25 = 159°28.0′ − 1.8′",
+      "159°26.2′"
+    ],
+    [
+      "δ: S 10°51.6′ + 0.31′ × 2.25 = S 10°51.6′ + 0.7′",
+      "S 10°52.3′"
+    ]
+  ],
   "cat.hdr": [
     "No.",
     "Star Name",
     "SHA (1942)",
+    "per year",
     "Declination δ",
+    "per year",
     "Mag m",
     "HIP"
   ],
@@ -561,7 +579,7 @@
   "pol.n1": "Whole degrees of LHA Polaris (LHA γ + SHA Polaris) enter the main table. For the minutes, cross the table difference (top row) with the LHA minutes (left column): the value is **subtracted** while Δh decreases towards 90°/270° and **added** while it increases.",
   "pol.col_m": "LHA min",
   "pol.col_inc": "Table difference of Δh per 1°",
-  "pol.ex_title": "Example: Latitude by Polaris",
+  "pol.ex_title": "Example: Latitude by Polaris (J1942.0)",
   "pol.ex_rows": [
     [
       "Ho (corrected altitude)",
@@ -616,7 +634,7 @@
       "from table Δh and the example above"
     ]
   ],
-  "pol.callout": "This table is computed for this manual's star sky: polar distance of Polaris **p = 60.7′** at J1942.0 (1939: 61.6′, 1945: 59.8′).",
+  "pol.callout": "This table is computed for this manual's star sky: polar distance of Polaris **p = 60.7′** at J1942.0. It decreases by 0.30′ per year (1939: 61.6′, 1945: 59.8′). For the day of the sight take the SHA of Polaris by the rule on p. 16 and multiply Δh by **p / 60.7**.",
   "p24.title": "Navigational Stars · List 1",
   "p24.sub": "21 principal stars · δ and SHA at J1942.0 · latitude bands of upper culmination",
   "p25.title": "Navigational Stars · List 2",
@@ -630,10 +648,10 @@
     "φ at A = 180°",
     "φ at A = 0°"
   ],
-  "cat58.note": "Latitude bands: the star's upper culmination is within sextant reach (h ≈ 0…75°) when it culminates to the S (A = 180°, φ = δ + 90° − h) or to the N (A = 0°, φ = δ − 90° + h). The arrow shows where the band continues; N/S — to the pole; X — culmination not observable.",
+  "cat58.note": "Latitude bands: the star's upper culmination is within sextant reach (h ≈ 0…75°) when it culminates to the S (A = 180°, φ = δ + 90° − h) or to the N (A = 0°, φ = δ − 90° + h). The arrow shows where the band continues; N/S — to the pole; X — culmination not observable. The yearly change of δ (up to 0.33′) does not shift the bands; for the latitude itself take δ for the day of the sight from pp. 16–17. Zubenelgenubi is not listed there: each year its SHA decreases by 0.83′ and its southern δ increases by 0.25′.",
   "toc.manual": "16. Manual Reduction with Table A/B & Worksheet",
   "manual.title": "Altitude and azimuth with Table A/B",
-  "manual.input": "Take φ and λ of the DR position at sight time. Reduce **LHA = GHA + λE (− λW)** to 0–360°; for a star GHA = GHA γ + SHA. Meridian angle **t = LHA** if LHA ≤ 180° (body west), otherwise **t = 360° − LHA** (body east).",
+  "manual.input": "Take φ and λ of the DR position at sight time. Reduce **LHA = GHA + λE (− λW)** to 0–360°; for a star GHA = GHA γ + SHA, with SHA and δ for the day of the sight (rule on p. 16). Meridian angle **t = LHA** if LHA ≤ 180° (body west), otherwise **t = 360° − LHA** (body east).",
   "manual.height": "With Table A/B (pp. 28–29) add **A(t) + B(δ) = A(R)** and find R. Then **A(δ) − B(R) = A(K)** gives K, named like the declination; if t > 90° use 180° − K. If K and φ have the same name, **K ~ φ = |K − φ|**, otherwise K + φ. Altitude: **B(R) + B(K ~ φ) = A(Hc)**.",
   "manual.az": "Azimuth angle: **A(R) − B(Hc) = A(Z)**. If K has the same name as φ and is greater than φ, keep Z; otherwise use **180° − Z**. Z is counted from the elevated pole: in north latitudes Az = Z with t east and 360° − Z with t west; in south latitudes Az = 180° − Z (east) or 180° + Z (west).",
   "manual.plot": "If **A(K) is below 300** (K > 84°), A barely changes and the result is unreliable: choose another body or repeat the sight half an hour later. The intercept **a = Ho − Hc** in arcminutes equals nautical miles; plot it as on p. 7.",
@@ -724,7 +742,7 @@
   "ab.sub": "A = 100,000 · log cosec x · B = 100,000 · log sec x · columns every 10′",
   "ab.note": "Entering with an angle: find the degree row and the nearest minute columns, then interpolate linearly. Entering with a value: find the two neighbouring A values that bracket it and interpolate the angle. Procedure on p. 26.",
   "ab.note2": "Near 90° the A values are almost constant, so an angle from A(K) < 300 is coarse. B is infinite at 90° (—). Example A, p. 26: A(22°59.6′) = 40824, B(8°11.1′) = 445.",
-  "hdr.ftafel": "APPENDIX VIII — TABLES F I – F XI",
+  "hdr.ftafel": "APPENDIX XIII — TABLES F I – F XI",
   "toc.ft": "18. Using the F-Tafel: Procedure & Example",
   "toc.f1": "19. F I: U, V, Gr. δ and P (0°–90°)",
   "toc.f2": "20. F II: Log Sin",
