@@ -33,7 +33,6 @@ namespace UBOAT.Mods.RadioNavigation
         private const string LegacyRadioPanelName = "RadioNavigationPanel";
 
         private ResourceManager resourceManager;
-        private Harmony harmony;
         // Stable identity of the bootstrap type across hot-reload assemblies
         // (AssemblyQualifiedName changes per load; FullName does not).
         private const string BootstrapTypeFullName = "UBOAT.Mods.RadioNavigation.ModBootstrapper";
@@ -66,7 +65,6 @@ namespace UBOAT.Mods.RadioNavigation
             // reflected game API renamed by an update) must not abort the rest
             // of the bootstrap, above all the scene-event subscription.
             Harmony owner = new Harmony("UBOAT.Mods.RadioNavigation");
-            harmony = owner;
             Guard("GameStarLayerSuppressor.ResetForReload", () => GameStarLayerSuppressor.ResetForReload());
             Guard("GameCelestialSizePatch.ResetForReload", () => GameCelestialSizePatch.ResetForReload());
             Guard("Harmony.UnpatchAll", () => owner.UnpatchAll(owner.Id));
@@ -92,6 +90,7 @@ namespace UBOAT.Mods.RadioNavigation
             Guard("WarnOnce.Reset", () => WarnOnce.Reset());
             Guard("FixMapMarker.Clear", () => FixMapMarker.Clear());
             Guard("CurrentBallisticsAdapter.Reset", () => CurrentBallisticsAdapter.Reset());
+            Guard("UJagdStopwatchController.ResetForReload", () => UJagdStopwatchController.ResetForReload());
             Debug.Log("[RadioNav][Main] Previous patches removed, runtime state reset (reload)");
 
             Guard("HarmonyPatchInstaller.Apply", () => HarmonyPatchInstaller.Apply(owner));
@@ -376,6 +375,7 @@ namespace UBOAT.Mods.RadioNavigation
                 SceneContentBuilder.Build(radio);
                 RadioDirectionFinderInstaller.EnsureRunning();
                 NavigationBookInstaller.EnsureRunning();
+                UJagdStopwatchController.EnsureRunning();
 
                 int hCount = radio.GetComponents<MonoBehaviour>().Length;
                 Debug.Log("[RadioNav][DIAG] scene=" + scene.name +
@@ -451,7 +451,6 @@ namespace UBOAT.Mods.RadioNavigation
             root.transform.SetParent(viewport, false);
             root.AddComponent<AudioSource>();
             root.AddComponent<SonneController>();
-            root.AddComponent<ChronometerOverlayHandler>();
             return root;
         }
 

@@ -22,9 +22,6 @@ Source\Logic\StarSkyPhase0Probe.cs : warning RCS1213: Remove unused method decla
 Source\Logic\StarsMesh.cs : warning RCS1213: Remove unused method declaration
 Source\Logic\SunDiscRenderer.cs : warning RCS1213: Remove unused method declaration
 Source\Logic\WindProbeRuntime.cs : warning RCS1213: Remove unused method declaration
-Source\UI\ChronometerOverlayHandler.cs : warning RCS1169: Make field read-only
-Source\UI\ChronometerOverlayHandler.cs : warning RCS1213: Remove unused method declaration
-Source\UI\ChronometerScaleControl.cs : warning RCS1213: Remove unused method declaration
 Source\UI\CPlathAdaptiveAnimationPlayer.cs : warning RCS1213: Remove unused method declaration
 Source\UI\CPlathReadPointer.cs : warning RCS1213: Remove unused method declaration
 Source\UI\NavMapMarkerBase.cs : warning RCS1129: Remove redundant field initialization

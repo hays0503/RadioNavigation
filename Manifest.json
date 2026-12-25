@@ -1,8 +1,8 @@
 {
   "name": "RadioNavigation",
   "version": "2.1",
-  "description": "3D Telefunken T3PLLa38 radio receiver and Funkpeil direction finder (Consol/Sonne, WWII broadcast/WWR and naval CW beacons), celestial sextant, star sky, and 1939-1945 North Atlantic/Arctic ocean currents and direct wind based on ECMWF ORA-20C, distributed by ICDC, Universitat Hamburg - attribution in README",
-  "author": "testui",
+  "description": "3D Telefunken T3PLLa38 radio receiver and Funkpeil direction finder (Consol/Sonne, WWII broadcast/WWR and naval CW beacons), celestial sextant, star sky, 3D navigation manuals, MHR1 altitude slide rule, and 1939-1945 North Atlantic/Arctic ocean currents and direct wind based on ECMWF ORA-20C, distributed by ICDC, Universitat Hamburg - attribution in README",
+  "author": "hays0503",
   "supportedGameVersions": ["2026.1"],
   "assemblyName": "radionavigation",
   "permissions": ["Reflection", "IO"],

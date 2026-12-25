@@ -98,7 +98,7 @@ namespace UBOAT.Mods.RadioNavigation
             }
             if (!IsNight || renderingCamera.IsNull())
             {
-                if (spotLight.intensity != 0f)
+                if (verbose && spotLight.intensity != 0f)
                     Debug.Log("[RadioNav][Lighthouse] spot OFF (night=" + IsNight + " camNull=" + renderingCamera.IsNull() + ") was=" + spotLight.intensity.ToString("F2"));
                 spotLight.intensity = 0f;
                 return;

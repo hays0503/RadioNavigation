@@ -4,7 +4,7 @@ using UnityEngine;
 namespace UBOAT.Mods.RadioNavigation
 {
     /// <summary>
-    /// The Navigation Table surface shared by the three volumes: stacks overlapping books on top of
+    /// The Navigation Table surface shared by the volumes: stacks overlapping books on top of
     /// each other, finds a free place for a spread being opened and drags lying books with RMB.
     /// </summary>
     internal sealed class NavigationTableDesk
@@ -56,7 +56,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         /// <summary>
         /// Before a closed volume opens: unless the reader placed its spread already, take the first
-        /// default place no other book covers (all three spreads fit side by side); when every place
+        /// default place no other book covers (three spreads fit side by side); when every place
         /// is covered the last one is used and the spread lands on top.
         /// </summary>
         internal void PrepareOpenSpot(DeskBookRig book)

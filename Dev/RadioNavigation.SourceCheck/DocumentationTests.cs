@@ -431,6 +431,8 @@ namespace RadioNavigation.SourceCheck
                 "ExpanderHandler", "DebugAngleHandler", "PrefabNames",
                 "RadioInstaller", "RadioStoryIntegration", "StoryDecisionGateway",
                 "StoryDecisionGatewayTests", "PanelStateStoreTests",
+                // Retired: F7 chronometer overlay removed to restore vanilla chronometer behavior
+                "ChronometerOverlayHandler", "ChronometerCursorPolicyTests", "ChronometerMapDragMathTests",
             };
 
             var unexpected = broken

@@ -164,13 +164,19 @@ namespace UBOAT.Mods.RadioNavigation
                 && (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl));
             if (diagnostics && Input.GetKeyDown(KeyCode.F8))
             {
-                SetOpen(!isOpen);
+                if (isOpen || RadioNavDiagnostics.IsDebugToolsEnabled())
+                    SetOpen(!isOpen);
                 return;
             }
 
             if (!isOpen)
                 return;
 
+            PollOpenScopeHotkeys(diagnostics);
+        }
+
+        private void PollOpenScopeHotkeys(bool diagnostics)
+        {
             if (diagnostics && Input.GetKeyDown(KeyCode.F9))
                 CycleTriggerMode();
             else if (diagnostics && Input.GetKeyDown(KeyCode.F10))
@@ -457,15 +463,16 @@ namespace UBOAT.Mods.RadioNavigation
 
         private string ResolveStationSummary()
         {
+            string quiet = GameText.Pick(GameLanguageResolver.GetCurrentLanguage(), "Эфир", "Äther", "Static");
             StationManager mgr = owner.StationManager;
             if (mgr == null)
-                return "Эфир";
+                return quiet;
             int dom = mgr.DominantStationIndex;
             if (dom < 0 || dom >= BeaconData.Stations.Length)
-                return "Эфир";
+                return quiet;
             StationState st = mgr.Stations[dom];
             if (st.Gain < 0.01f)
-                return "Эфир";
+                return quiet;
             BeaconStation beacon = BeaconData.Stations[dom];
             return string.Format(CultureInfo.InvariantCulture, "{0} ({1:F0}%)", beacon.Name, st.Gain * 100f);
         }

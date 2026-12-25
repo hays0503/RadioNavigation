@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 844 396" width="844" height="396">
+  <style>
+    .m-l { font-family: "KriegsmarineFraktur1939", "Georgia", serif; font-size: 18px; fill: #1c1813; }
+    .m-b { font-family: "KriegsmarineFraktur1939", "Georgia", serif; font-size: 18px; font-weight: bold; fill: #1c1813; }
+    .m-s { font-family: "KriegsmarineFraktur1939", "Georgia", serif; font-size: 15px; fill: #3a3126; }
+    .m-r { font-family: "KriegsmarineFraktur1939", "Georgia", serif; font-size: 18px; font-weight: bold; fill: #7d1f16; }
+  </style><defs><marker id="m-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#1c1813"/></marker></defs>
+  <text class="m-b" x="422.0" y="26.0" text-anchor="middle" >{{fig2.t1}}</text>
+  <rect x="22.0" y="37.0" width="800" height="133.0" fill="#f4ecd6" stroke="#3a3126" stroke-width="1.2"/>
+  <line x1="22.00" y1="132.00" x2="822.00" y2="132.00" stroke="#1c1813" stroke-width="2.4" />
+  <line x1="22.00" y1="109.58" x2="822.00" y2="109.58" stroke="#1c1813" stroke-width="0.9" />
+  <line x1="24.42" y1="132.00" x2="24.42" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="35.66" y1="132.00" x2="35.66" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="46.92" y1="132.00" x2="46.92" y2="103.88" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="58.19" y1="132.00" x2="58.19" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="69.48" y1="132.00" x2="69.48" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="80.77" y1="132.00" x2="80.77" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="92.08" y1="132.00" x2="92.08" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="103.41" y1="132.00" x2="103.41" y2="103.88" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="114.75" y1="132.00" x2="114.75" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="126.10" y1="132.00" x2="126.10" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="137.46" y1="132.00" x2="137.46" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="148.84" y1="132.00" x2="148.84" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="160.23" y1="132.00" x2="160.23" y2="96.28" stroke="#1c1813" stroke-width="1.0" />
+  <circle cx="160.2" cy="77.8" r="3.2" fill="#1c1813"/>
+  <line x1="171.64" y1="132.00" x2="171.64" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="183.06" y1="132.00" x2="183.06" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="194.50" y1="132.00" x2="194.50" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="205.94" y1="132.00" x2="205.94" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="217.40" y1="132.00" x2="217.40" y2="103.88" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="228.88" y1="132.00" x2="228.88" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="240.37" y1="132.00" x2="240.37" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="251.87" y1="132.00" x2="251.87" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="263.39" y1="132.00" x2="263.39" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="274.92" y1="132.00" x2="274.92" y2="103.88" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="286.47" y1="132.00" x2="286.47" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="298.03" y1="132.00" x2="298.03" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="309.60" y1="132.00" x2="309.60" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="321.19" y1="132.00" x2="321.19" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="332.79" y1="132.00" x2="332.79" y2="86.02" stroke="#1c1813" stroke-width="1.8" />
+  <line x1="332.79" y1="86.02" x2="332.79" y2="57.90" stroke="#1c1813" stroke-width="1.2" />
+  <text x="337.5" y="80.3" style="font-family:KriegsmarineFraktur1939,Georgia,serif;font-size:27.6px;fill:#1c1813">53°</text>
+  <text x="328.0" y="80.3" text-anchor="end" style="font-family:KriegsmarineFraktur1939,Georgia,serif;font-size:27.6px;fill:#1c1813">127°</text>
+  <line x1="344.40" y1="132.00" x2="344.40" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="356.03" y1="132.00" x2="356.03" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="367.67" y1="132.00" x2="367.67" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="379.33" y1="132.00" x2="379.33" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="391.00" y1="132.00" x2="391.00" y2="103.88" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="402.69" y1="132.00" x2="402.69" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="414.39" y1="132.00" x2="414.39" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="426.10" y1="132.00" x2="426.10" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="437.83" y1="132.00" x2="437.83" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="449.57" y1="132.00" x2="449.57" y2="103.88" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="461.33" y1="132.00" x2="461.33" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="473.10" y1="132.00" x2="473.10" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="484.89" y1="132.00" x2="484.89" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="496.69" y1="132.00" x2="496.69" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="508.50" y1="132.00" x2="508.50" y2="96.28" stroke="#1c1813" stroke-width="1.0" />
+  <circle cx="508.5" cy="77.8" r="3.2" fill="#1c1813"/>
+  <line x1="520.33" y1="132.00" x2="520.33" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="532.17" y1="132.00" x2="532.17" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="544.03" y1="132.00" x2="544.03" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="555.90" y1="132.00" x2="555.90" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="567.79" y1="132.00" x2="567.79" y2="103.88" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="579.69" y1="132.00" x2="579.69" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="591.60" y1="132.00" x2="591.60" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="603.53" y1="132.00" x2="603.53" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="615.48" y1="132.00" x2="615.48" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="627.43" y1="132.00" x2="627.43" y2="103.88" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="639.41" y1="132.00" x2="639.41" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="651.40" y1="132.00" x2="651.40" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="663.40" y1="132.00" x2="663.40" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="675.42" y1="132.00" x2="675.42" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="687.45" y1="132.00" x2="687.45" y2="86.02" stroke="#1c1813" stroke-width="1.8" />
+  <line x1="687.45" y1="86.02" x2="687.45" y2="57.90" stroke="#1c1813" stroke-width="1.2" />
+  <text x="692.2" y="80.3" style="font-family:KriegsmarineFraktur1939,Georgia,serif;font-size:27.6px;fill:#1c1813">54°</text>
+  <text x="682.7" y="80.3" text-anchor="end" style="font-family:KriegsmarineFraktur1939,Georgia,serif;font-size:27.6px;fill:#1c1813">126°</text>
+  <line x1="699.50" y1="132.00" x2="699.50" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="711.56" y1="132.00" x2="711.56" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="723.63" y1="132.00" x2="723.63" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="735.72" y1="132.00" x2="735.72" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="747.83" y1="132.00" x2="747.83" y2="103.88" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="759.95" y1="132.00" x2="759.95" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="772.09" y1="132.00" x2="772.09" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="784.24" y1="132.00" x2="784.24" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="796.40" y1="132.00" x2="796.40" y2="119.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="808.58" y1="132.00" x2="808.58" y2="103.88" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="422.00" y1="44.60" x2="422.00" y2="132.00" stroke="#b5301f" stroke-width="1.3" />
+  <path d="M422 132.0l18.1 30.4h-36.1z" fill="#b5301f"/>
+  <text class="m-r" x="800.0" y="192.0" text-anchor="end" >{{fig2.right}} 53°15{{dec}}3′</text>
+  <text class="m-l" x="44.0" y="192.0" text-anchor="start" >{{fig2.left}} 126°44{{dec}}7′</text>
+  <text class="m-b" x="422.0" y="224.0" text-anchor="middle" >{{fig2.t2}}</text>
+  <rect x="22.0" y="235.0" width="800" height="133.0" fill="#f4ecd6" stroke="#3a3126" stroke-width="1.2"/>
+  <line x1="22.00" y1="330.00" x2="822.00" y2="330.00" stroke="#1c1813" stroke-width="2.4" />
+  <line x1="22.00" y1="307.58" x2="822.00" y2="307.58" stroke="#1c1813" stroke-width="0.9" />
+  <line x1="26.88" y1="330.00" x2="26.88" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="41.68" y1="330.00" x2="41.68" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="56.47" y1="330.00" x2="56.47" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="71.24" y1="330.00" x2="71.24" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="86.00" y1="330.00" x2="86.00" y2="307.58" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="100.75" y1="330.00" x2="100.75" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="115.49" y1="330.00" x2="115.49" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="130.21" y1="330.00" x2="130.21" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="144.92" y1="330.00" x2="144.92" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="159.62" y1="330.00" x2="159.62" y2="301.88" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="174.30" y1="330.00" x2="174.30" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="188.97" y1="330.00" x2="188.97" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="203.63" y1="330.00" x2="203.63" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="218.28" y1="330.00" x2="218.28" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="232.91" y1="330.00" x2="232.91" y2="307.58" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="247.53" y1="330.00" x2="247.53" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="262.14" y1="330.00" x2="262.14" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="276.74" y1="330.00" x2="276.74" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="291.32" y1="330.00" x2="291.32" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="305.89" y1="330.00" x2="305.89" y2="284.02" stroke="#1c1813" stroke-width="1.8" />
+  <line x1="305.89" y1="284.02" x2="305.89" y2="255.90" stroke="#1c1813" stroke-width="1.2" />
+  <text x="310.6" y="278.3" style="font-family:KriegsmarineFraktur1939,Georgia,serif;font-size:27.6px;fill:#1c1813">17°</text>
+  <text x="301.1" y="278.3" text-anchor="end" style="font-family:KriegsmarineFraktur1939,Georgia,serif;font-size:27.6px;fill:#1c1813">163°</text>
+  <line x1="320.45" y1="330.00" x2="320.45" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="334.99" y1="330.00" x2="334.99" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="349.52" y1="330.00" x2="349.52" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="364.04" y1="330.00" x2="364.04" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="378.55" y1="330.00" x2="378.55" y2="307.58" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="393.05" y1="330.00" x2="393.05" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="407.53" y1="330.00" x2="407.53" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="422.00" y1="330.00" x2="422.00" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="436.46" y1="330.00" x2="436.46" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="450.90" y1="330.00" x2="450.90" y2="301.88" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="465.34" y1="330.00" x2="465.34" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="479.76" y1="330.00" x2="479.76" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="494.17" y1="330.00" x2="494.17" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="508.56" y1="330.00" x2="508.56" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="522.95" y1="330.00" x2="522.95" y2="307.58" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="537.32" y1="330.00" x2="537.32" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="551.68" y1="330.00" x2="551.68" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="566.03" y1="330.00" x2="566.03" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="580.36" y1="330.00" x2="580.36" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="594.69" y1="330.00" x2="594.69" y2="301.88" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="609.00" y1="330.00" x2="609.00" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="623.30" y1="330.00" x2="623.30" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="637.59" y1="330.00" x2="637.59" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="651.86" y1="330.00" x2="651.86" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="666.13" y1="330.00" x2="666.13" y2="307.58" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="680.38" y1="330.00" x2="680.38" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="694.62" y1="330.00" x2="694.62" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="708.85" y1="330.00" x2="708.85" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="723.06" y1="330.00" x2="723.06" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="737.27" y1="330.00" x2="737.27" y2="294.28" stroke="#1c1813" stroke-width="1.0" />
+  <circle cx="737.3" cy="275.9" r="3.2" fill="#1c1813"/>
+  <line x1="751.46" y1="330.00" x2="751.46" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="765.64" y1="330.00" x2="765.64" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="779.81" y1="330.00" x2="779.81" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="793.97" y1="330.00" x2="793.97" y2="317.08" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="808.11" y1="330.00" x2="808.11" y2="307.58" stroke="#1c1813" stroke-width="1.0" />
+  <line x1="422.00" y1="242.60" x2="422.00" y2="330.00" stroke="#b5301f" stroke-width="1.3" />
+  <path d="M422 330.0l18.1 30.4h-36.1z" fill="#b5301f"/>
+  <text class="m-r" x="800.0" y="390.0" text-anchor="end" >{{fig2.right}} 17°08{{dec}}0′</text>
+  <text class="m-l" x="44.0" y="390.0" text-anchor="start" >{{fig2.left}} 162°52{{dec}}0′</text>
+</svg>

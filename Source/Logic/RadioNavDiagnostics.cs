@@ -31,6 +31,9 @@ namespace UBOAT.Mods.RadioNavigation
         // T3PLLa38 debug oscilloscope overlay (RadioNav.Oscilloscope): OFF by default;
         // toggle in-game with F8 or via PlayerPrefs.
         public const string OscilloscopeKey = "RadioNav.Oscilloscope";
+        // Developer tools hotkey gate (RadioNav.DebugTools): OFF by default;
+        // gates debug hotkeys such as Ctrl+Shift+F8 oscilloscope toggle.
+        public const string DebugToolsKey = "RadioNav.DebugTools";
 
         private const int CacheMs = 250;
         // Environment.TickCount instead of Stopwatch: System.Diagnostics is
@@ -72,6 +75,8 @@ namespace UBOAT.Mods.RadioNavigation
                     IsEnabled(AimDebugKey, false);
                 cachedValue[OscilloscopeKey] =
                     IsEnabled(OscilloscopeKey, false);
+                cachedValue[DebugToolsKey] =
+                    IsEnabled(DebugToolsKey, false);
                 // F233: the sextant aim-freeze gate is evaluated EVERY FRAME
                 // while the sextant is open (SextantPipPose.Update -> :109 ->
                 // UpdateAimFreeze). These two keys were missing here, so every
@@ -104,6 +109,15 @@ namespace UBOAT.Mods.RadioNavigation
         public static bool IsVerboseLogEnabled()
         {
             return IsEnabledCached(VerboseLogKey, false);
+        }
+
+        /// <summary>
+        /// True when developer tool hotkeys are enabled (default off).
+        /// Cached, so it is safe on per-frame paths.
+        /// </summary>
+        public static bool IsDebugToolsEnabled()
+        {
+            return IsEnabledCached(DebugToolsKey, false);
         }
     }
 }

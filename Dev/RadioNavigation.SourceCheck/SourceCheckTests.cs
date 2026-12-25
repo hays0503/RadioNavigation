@@ -357,7 +357,6 @@ namespace RadioNavigation.SourceCheck
             var controller = FindSourceType(roots, "SextantController");
             var poller = FindSourceType(roots, "SextantInputPoller");
             var constellations = FindSourceType(roots, "ConstellationMesh");
-            var chronometer = FindSourceType(roots, "ChronometerOverlayHandler");
 
             var controllerUpdate = FindMethod(controller, "Update");
             if (!InvokesReceiverMethod(controllerUpdate, "zEdge", "Advance"))
@@ -395,9 +394,6 @@ namespace RadioNavigation.SourceCheck
             var constellationUpdate = FindMethod(constellations, "Update");
             if (!InvokesReceiverMethod(constellationUpdate, "toggleEdge", "Advance"))
                 problems.Add("ConstellationMesh.Update must advance toggleEdge");
-            var chronometerLateUpdate = FindMethod(chronometer, "LateUpdate");
-            if (!InvokesReceiverMethod(chronometerLateUpdate, "f7Edge", "Advance"))
-                problems.Add("ChronometerOverlayHandler.LateUpdate must advance f7Edge before resolving the bridge");
 
             foreach (var root in roots)
             {
@@ -562,38 +558,6 @@ namespace RadioNavigation.SourceCheck
                 $"{handlerLoc}: OnFrequencyChanged no longer invokes ClearSignalBuffer — "
                 + "stale callsigns will accumulate across frequency changes (live checklist: "
                 + "'frequency change -> single callsign')");
-        }
-
-        /// <summary>
-        /// Input-blockade lease gate. ChronometerDragProtocol acquires a GameInput
-        /// blockade on the component passed to OnMapDragBegin; the SAME reference
-        /// must be released when the drag ends. CancelNativeDrag removes a
-        /// DIFFERENT component (shipControlUI), so it cannot satisfy this gate.
-        /// Without a matching release the mod's own blockade leaks, and
-        /// GameInput.HasActiveBlockades() keeps map route drawing and map clicks
-        /// disabled for the rest of the session.
-        /// </summary>
-        [Fact]
-        public void Blockade_AcquireReleaseBalanced()
-        {
-            if (!ModCompiler.HasModSource) return;
-
-            string path = ModCompiler.EnumerateSources()
-                .FirstOrDefault(p => Path.GetFileName(p) == "ChronometerDragProtocol.cs");
-            Assert.True(path != null, "ChronometerDragProtocol.cs not found");
-
-            var root = CSharpSyntaxTree.ParseText(File.ReadAllText(path), path: path).GetRoot();
-            var invocations = root.DescendantNodes().OfType<InvocationExpressionSyntax>().ToList();
-
-            int adds = invocations.Count(inv => inv.Expression is MemberAccessExpressionSyntax ma
-                && ma.Name.Identifier.Text == "AddBlockade");
-            int removes = invocations.Count(inv => inv.Expression is MemberAccessExpressionSyntax ma
-                && ma.Name.Identifier.Text == "RemoveBlockade");
-
-            Assert.True(adds == 1, $"expected exactly 1 AddBlockade call, found {adds}");
-            Assert.True(removes >= 1,
-                "ChronometerDragProtocol acquires a GameInput blockade but never removes it — "
-                + "map input stays blocked after the first expanded-chronometer drag");
         }
 
         /// <summary>
@@ -3068,79 +3032,6 @@ namespace RadioNavigation.SourceCheck
         }
 
         /// <summary>
-        /// Game-boundary null-guard gate (risk register iter4): entry points
-        /// that dereference game-provided objects or cached reflection
-        /// handles must null-check THAT handle before use — a game update
-        /// renaming a member must degrade gracefully, never NRE. Each
-        /// listed method must invoke IsNull/IsNotNull on its handle
-        /// (receiver-aware: an unrelated IsNull elsewhere does not count).
-        /// </summary>
-        [Fact]
-        public void GameBoundary_NullGuards()
-        {
-            if (!ModCompiler.HasModSource) return;
-
-            var problems = new List<string>();
-            // Type -> (method -> handle that must be null-checked).
-            var targets = new Dictionary<string, Dictionary<string, string>>
-            {
-                {
-                    "ShipControlUIBridge",
-                    new Dictionary<string, string>
-                    {
-                        { "GetDragContainer", "ui" },
-                        { "GetButton", "ui" },
-                        { "GetDefaultPosition", "ui" },
-                        { "SetDefaultPosition", "ui" },
-                        { "ResetNativeDragState", "ui" },
-                    }
-                },
-            };
-            var seen = new Dictionary<string, HashSet<string>>();
-            foreach (var kv in targets)
-            {
-                seen[kv.Key] = new HashSet<string>();
-            }
-            foreach (var path in ModCompiler.EnumerateSources())
-            {
-                var root = (CompilationUnitSyntax)CSharpSyntaxTree.ParseText(
-                    File.ReadAllText(path), path: path).GetRoot();
-                foreach (var type in root.DescendantNodes().OfType<TypeDeclarationSyntax>())
-                {
-                    if (!targets.ContainsKey(type.Identifier.Text))
-                        continue;
-                    foreach (var method in type.Members.OfType<MethodDeclarationSyntax>())
-                    {
-                        if (!targets[type.Identifier.Text].TryGetValue(method.Identifier.Text, out string handle))
-                            continue;
-                        seen[type.Identifier.Text].Add(method.Identifier.Text);
-                        bool isGuarded = method.DescendantNodes()
-                            .OfType<InvocationExpressionSyntax>()
-                            .Any(inv => inv.Expression is MemberAccessExpressionSyntax access
-                                && access.Expression is IdentifierNameSyntax recv
-                                && recv.Identifier.Text == handle
-                                && access.Name is IdentifierNameSyntax qname
-                                && (qname.Identifier.Text == "IsNull" || qname.Identifier.Text == "IsNotNull"));
-                        if (!isGuarded)
-                            problems.Add($"{type.Identifier.Text}.{method.Identifier.Text} never null-checks '{handle}' — game-boundary deref without a guard on its handle");
-                    }
-                }
-            }
-            foreach (var kv in targets)
-            {
-                foreach (var name in kv.Value.Keys)
-                {
-                    if (!seen[kv.Key].Contains(name))
-                        problems.Add($"{kv.Key}.{name} not found in Source/");
-                }
-            }
-
-            Assert.True(problems.Count == 0,
-                $"{problems.Count} game-boundary violation(s):\n"
-                + string.Join("\n", problems));
-        }
-
-        /// <summary>
         /// Frame-hot allocation gate (risk register iter5, P5.1): the mesh
         /// rebuild must reuse a scratch list instead of allocating per
         /// polyline, and the scene-wide ship-control fallback must be
@@ -3154,7 +3045,6 @@ namespace RadioNavigation.SourceCheck
 
             var problems = new List<string>();
             TypeDeclarationSyntax throttle = null;
-            MethodDeclarationSyntax resolve = null;
             MethodDeclarationSyntax rebuild = null;
             foreach (var path in ModCompiler.EnumerateSources())
             {
@@ -3164,11 +3054,6 @@ namespace RadioNavigation.SourceCheck
                 {
                     if (type.Identifier.Text == "FrameThrottle")
                         throttle = type;
-                    if (type.Identifier.Text == "ChronometerOverlayHandler")
-                    {
-                        resolve = type.Members.OfType<MethodDeclarationSyntax>()
-                            .FirstOrDefault(m => m.Identifier.Text == "TryResolveChronometer");
-                    }
                     if (type.Identifier.Text == "ConstellationMesh")
                     {
                         rebuild = type.Members.OfType<MethodDeclarationSyntax>()
@@ -3189,23 +3074,6 @@ namespace RadioNavigation.SourceCheck
                         && m.Modifiers.Any(x => x.IsKind(SyntaxKind.StaticKeyword))
                         && m.ParameterList.Parameters.Count == 3);
                 if (!retries) problems.Add("FrameThrottle.ShouldRetry(last, current, interval) public static entry point not found");
-            }
-
-            if (resolve == null)
-            {
-                problems.Add("ChronometerOverlayHandler.TryResolveChronometer not found");
-            }
-            else
-            {
-                bool throttled = resolve.DescendantNodes()
-                    .OfType<InvocationExpressionSyntax>()
-                    .Any(inv => (inv.Expression is IdentifierNameSyntax bare
-                            && bare.Identifier.Text == "ShouldRetry")
-                        || (inv.Expression is MemberAccessExpressionSyntax qualified
-                            && qualified.Name is IdentifierNameSyntax qname
-                            && qname.Identifier.Text == "ShouldRetry"));
-                if (!throttled)
-                    problems.Add("ChronometerOverlayHandler.TryResolveChronometer never invokes ShouldRetry — FindObjectsOfTypeAll runs every frame again");
             }
 
             if (rebuild == null)

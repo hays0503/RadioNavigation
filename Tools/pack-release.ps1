@@ -67,6 +67,8 @@ $assetCopies = @(
     @{ Rel = "Bundles\testui.manifest"; Required = $false },
     @{ Rel = "CPlath\cplath_sextant"; Required = $true },
     @{ Rel = "CPlath\cplath_animated"; Required = $true },
+    @{ Rel = "MHR1\mhr1"; Required = $true },
+    @{ Rel = "UJagd\ujagd_stoppuhr"; Required = $true },
     @{ Rel = "T3PLLa38\t3plla38"; Required = $true },
     @{ Rel = "T3PLLa38\t3plla38.manifest"; Required = $false }
 )
@@ -121,7 +123,12 @@ $requiredStaged = @(
     "T3PLLa38\t3plla38",
     "Books\elektra-sonne\compiled\en\meta.json",
     "Books\elektra-sonne\compiled\ru\meta.json",
-    "Books\elektra-sonne\compiled\de\meta.json"
+    "Books\elektra-sonne\compiled\de\meta.json",
+    "MHR1\mhr1",
+    "UJagd\ujagd_stoppuhr",
+    "Books\mhr1-rechenschieber\compiled\en\meta.json",
+    "Books\mhr1-rechenschieber\compiled\ru\meta.json",
+    "Books\mhr1-rechenschieber\compiled\de\meta.json"
 )
 foreach ($req in $requiredStaged) {
     $p = Join-Path $OutputDir $req

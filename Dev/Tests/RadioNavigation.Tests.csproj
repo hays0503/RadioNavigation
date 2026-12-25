@@ -72,11 +72,6 @@
     <Compile Include="..\..\Source\Sound\RadioOscilloscopeBuffer.cs" Link="Source\RadioOscilloscopeBuffer.cs" />
     <Compile Include="..\..\Source\UI\RadioOscilloscopeRenderer.cs" Link="Source\RadioOscilloscopeRenderer.cs" />
     <Compile Include="AudioRenderPauseTests.cs" />
-    <Compile Include="ChronometerCursorPolicyTests.cs" />
-    <Compile Include="ChronometerCursorArtTests.cs" />
-    <Compile Include="ChronometerMapDragMathTests.cs" />
-    <Compile Include="ChronometerOpenTrackerTests.cs" />
-    <Compile Include="ChronometerHoverStateTests.cs" />
     <Compile Include="Helpers\KeyingEnvelope.cs" />
     <Compile Include="Helpers\WavWriter.cs" />
     <Compile Include="PlayerPositionProviderTests.cs" />
@@ -291,11 +286,6 @@
     <Compile Include="..\..\Source\Logic\GeoPositionConverter.cs" Link="Source\Logic\GeoPositionConverter.cs" />
     <Compile Include="..\..\Source\Sound\AudioSynthesisEngine.cs" Link="Source\Sound\AudioSynthesisEngine.cs" />
     <Compile Include="..\..\Source\Sound\DspPipeline.cs" Link="Source\Sound\DspPipeline.cs" />
-    <Compile Include="..\..\Source\UI\ChronometerCursorPolicy.cs" Link="Source\UI\ChronometerCursorPolicy.cs" />
-    <Compile Include="..\..\Source\UI\ChronometerCursorArt.cs" Link="Source\UI\ChronometerCursorArt.cs" />
-    <Compile Include="..\..\Source\UI\ChronometerOpenTracker.cs" Link="Source\UI\ChronometerOpenTracker.cs" />
-    <Compile Include="..\..\Source\UI\ChronometerHoverState.cs" Link="Source\UI\ChronometerHoverState.cs" />
-    <Compile Include="..\..\Source\UI\ChronometerMapDragMath.cs" Link="Source\UI\ChronometerMapDragMath.cs" />
     <Compile Include="..\..\Source\Data\LighthouseProfile.cs" Link="Source\Data\LighthouseProfile.cs" />
     <Compile Include="..\..\Source\Data\LighthouseProfiles.cs" Link="Source\Data\LighthouseProfiles.cs" />
     <Compile Include="..\..\Source\Data\LeuchtfeuerRegistry.cs" Link="Source\Data\LeuchtfeuerRegistry.cs" />
@@ -463,9 +453,13 @@
     <Compile Include="..\..\Source\Logic\NotepadSheetStrings.cs" Link="Source\Logic\NotepadSheetStrings.cs" />
     <Compile Include="..\..\Source\Logic\NotepadActionBarLabels.cs" Link="Source\Logic\NotepadActionBarLabels.cs" />
     <Compile Include="..\..\Source\Logic\NavigationTableBookMath.cs" Link="Source\Logic\NavigationTableBookMath.cs" />
+    <Compile Include="..\..\Source\Logic\SlideRuleKinematics.cs" Link="Source\Logic\SlideRuleKinematics.cs" />
+    <Compile Include="..\..\Source\Logic\SlideRuleAnimState.cs" Link="Source\Logic\SlideRuleAnimState.cs" />
+    <Compile Include="..\..\Source\Logic\SlideRuleActionBarLabels.cs" Link="Source\Logic\SlideRuleActionBarLabels.cs" />
     <Compile Include="..\..\Source\Logic\DeskLampMath.cs" Link="Source\Logic\DeskLampMath.cs" />
     <Compile Include="..\..\Source\Logic\DeskLampLinkage.cs" Link="Source\Logic\DeskLampLinkage.cs" />
     <Compile Include="..\..\Source\Logic\SightLogbookText.cs" Link="Source\Logic\SightLogbookText.cs" />
+    <Compile Include="..\..\Source\Logic\UJagdStopwatchState.cs" Link="Source\Logic\UJagdStopwatchState.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -483,6 +477,8 @@
     <Compile Include="RadioStationIconPixelsTests.cs" />
     <Compile Include="WorldWarRadioMatcherTests.cs" />
     <Compile Include="MorseNotepadTests.cs" />
+    <Compile Include="SlideRuleTests.cs" />
+    <Compile Include="UJagdStopwatchTests.cs" />
   </ItemGroup>
 
 </Project>

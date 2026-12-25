@@ -72,6 +72,38 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.True(layout.StandY < topY - 0.70f, "Stand origin should rest near control-room deck");
         }
 
+        [Theory]
+        [InlineData(-0.4450f, 0.3650f, 1.6200f)]
+        [InlineData(-0.4600f, 0.0411f, 1.5249f)]
+        public void ComputeTableLayout_SlideRuleAndCaseFitBetweenTheWallAndTheBooks(float cy, float cz, float sz)
+        {
+            NavigationTableBookLayout layout = NavigationTableBookMath.ComputeTableLayout(
+                NavigationTableBook.Logbook, true, -0.2029f, cy, cz, 0.5543f, 0.03f, sz, 0.003f);
+
+            // MHR1 rests stowed inside its single closed wooden case.
+            Assert.Equal(layout.CaseX, layout.RuleX, 5);
+            Assert.Equal(layout.CaseZ, layout.RuleZ, 5);
+            Assert.Equal(layout.TableTopY + NavigationTableBookMath.CaseRuleAxisHeightM, layout.RuleY, 5);
+
+            Assert.Equal(layout.TableTopY, layout.CaseY, 5);
+            Assert.True(layout.CaseX - NavigationTableBookMath.CaseBackM >= -0.2029f - 0.5543f * 0.5f + NavigationTableBookMath.TableRimM - 1e-5f, "case inside the wall rim");
+            Assert.True(layout.CaseX - NavigationTableBookMath.CaseBackM >= -0.2029f - 0.5543f * 0.5f + NavigationTableBookMath.TableRimM + 0.09f, "open lid clears wall-mounted clock");
+            Assert.True(layout.CaseX + NavigationTableBookMath.CaseFrontM < layout.TableMinX, "dragged books stop short of the case");
+            Assert.True(layout.CaseZ - NavigationTableBookMath.CaseHalfLengthM > layout.TableMinZ, "case clears the radio cabinet");
+            Assert.True(layout.CaseZ + NavigationTableBookMath.CaseHalfLengthM < layout.TableMaxZ - 0.20f, "case clears the pens");
+
+            // Default places, turned by their yaw: page half length across the table, half span along it.
+            const float halfPage = 0.233f * 0.5f + 0.0045f;
+            Assert.True(layout.BookOpenX - Reach(halfPage, 0.1695f, layout.BookOpenYawDeg) > layout.TableMinX, "open spread");
+            Assert.True(layout.BookRestX - Reach(halfPage, 0.0850f, layout.BookRestYawDeg) > layout.TableMinX, "closed pile");
+        }
+
+        private static float Reach(float halfX, float halfZ, float yawDeg)
+        {
+            double yaw = yawDeg * Math.PI / 180.0;
+            return (float)(halfX * Math.Cos(yaw) + halfZ * Math.Abs(Math.Sin(yaw)));
+        }
+
         private static float[] Rect(float cx, float cz, float hx, float hz)
         {
             return new[] { cx + hx, cz + hz, cx - hx, cz + hz, cx - hx, cz - hz, cx + hx, cz - hz };
@@ -85,6 +117,42 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.Equal(0.9f, NavigationTableBookMath.ClampPivotToSpan(3f, -0.1f, 0.1f, 0f, 1f), 5);
             // Wider than the span: centred instead of flipping between the edges.
             Assert.Equal(0.5f, NavigationTableBookMath.ClampPivotToSpan(0.9f, -0.8f, 0.8f, 0f, 1f), 5);
+        }
+
+        [Theory]
+        [InlineData(0.3650f, 1.6200f)]
+        [InlineData(0.0411f, 1.5249f)]
+        public void ClampPivotToTable_StopsBooksOnlyWhereTheRuleAndCaseLie(float cz, float sz)
+        {
+            NavigationTableBookLayout t = NavigationTableBookMath.ComputeTableLayout(
+                NavigationTableBook.SlideRule, true, -0.2029f, -0.45f, cz, 0.5543f, 0.03f, sz, 0.003f);
+            const float halfPage = 0.233f * 0.5f + 0.0045f;
+            float hx = Reach(halfPage, 0.1695f, t.BookOpenYawDeg);
+            float hz = Reach(0.1695f, halfPage, t.BookOpenYawDeg);
+
+            // Pushed to the wall in every place along the table: never over the rule, the case or the rims.
+            for (float wanted = t.TableMinZ - 0.5f; wanted < t.TableMaxZ + 0.5f; wanted += 0.01f)
+            {
+                float x = -5f;
+                float z = wanted;
+                NavigationTableBookMath.ClampPivotToTable(t, hx, hz, ref x, ref z);
+                float[] spread = Rect(x, z, hx, hz);
+                Assert.True(x - hx >= t.TableRimMinX - 1e-4f && x + hx <= t.TableMaxX + 1e-4f, "across the table");
+                Assert.True(z - hz >= t.TableMinZ - 1e-4f && z + hz <= t.TableMaxZ + 1e-4f, "along the table");
+                Assert.False(NavigationTableBookMath.FootprintsOverlap(spread, Rect(
+                    t.CaseX, t.CaseZ, NavigationTableBookMath.CaseFrontM, NavigationTableBookMath.CaseHalfLengthM)), "over the case");
+            }
+
+            // Beyond the case on both sides an open spread still reaches the wall rim.
+            float farX = -5f;
+            float farZ = 5f;
+            NavigationTableBookMath.ClampPivotToTable(t, hx, hz, ref farX, ref farZ);
+            Assert.Equal(t.TableRimMinX + hx, farX, 4);
+
+            float nearX = -5f;
+            float nearZ = -5f;
+            NavigationTableBookMath.ClampPivotToTable(t, hx, hz, ref nearX, ref nearZ);
+            Assert.Equal(t.TableRimMinX + hx, nearX, 4);
         }
 
         [Fact]
@@ -200,9 +268,9 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         }
 
         [Fact]
-        public void BookHotkeys_MapDigitsOneToThreeToTheTableVolumes()
+        public void BookHotkeys_MapDigitsOneToFourToTheTableVolumes()
         {
-            NavigationTableBook[] all = { NavigationTableBook.AstroManual, NavigationTableBook.Almanac, NavigationTableBook.Logbook };
+            NavigationTableBook[] all = { NavigationTableBook.AstroManual, NavigationTableBook.Almanac, NavigationTableBook.Logbook, NavigationTableBook.SlideRule };
             for (int i = 0; i < all.Length; i++)
             {
                 int digit = NavigationTableBookMath.GetBookHotkey(all[i]);
@@ -213,7 +281,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             }
             NavigationTableBook none;
             Assert.False(NavigationTableBookMath.TryGetBookForHotkey(0, out none));
-            Assert.False(NavigationTableBookMath.TryGetBookForHotkey(4, out none));
+            Assert.False(NavigationTableBookMath.TryGetBookForHotkey(5, out none));
         }
 
         [Fact]
@@ -238,7 +306,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         public void ComputeTableLayout_TableVolumesPileBesideTheOpenSpread(
             float cx, float cy, float cz, float sx, float sy, float sz)
         {
-            NavigationTableBook[] order = { NavigationTableBook.AstroManual, NavigationTableBook.Almanac, NavigationTableBook.Logbook };
+            NavigationTableBook[] order = { NavigationTableBook.AstroManual, NavigationTableBook.Almanac, NavigationTableBook.Logbook, NavigationTableBook.SlideRule };
             NavigationTableBookLayout first = NavigationTableBookMath.ComputeTableLayout(
                 order[0], true, cx, cy, cz, sx, sy, sz, 0.0030f);
             float minZ = cz - sz * 0.5f;
@@ -279,6 +347,80 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.Contains("астронавигации", NavigationTableBookMath.GetReadActionLabel("ru", NavigationTableBook.AstroManual));
             Assert.Contains("наблюдений", NavigationTableBookMath.GetReadActionLabel("ru", NavigationTableBook.Logbook));
             Assert.Contains("Beobachtungsbuch", NavigationTableBookMath.GetReadActionLabel("de", NavigationTableBook.Logbook));
+            foreach (string lang in new[] { "ru", "de", "en" })
+                Assert.Contains("MHR1", NavigationTableBookMath.GetReadActionLabel(lang, NavigationTableBook.SlideRule));
+        }
+
+        [Theory]
+        [InlineData("de")]
+        [InlineData("ru")]
+        [InlineData("en")]
+        public void CompiledSlideRuleBook_HasEveryPageCoverAndReachableChapters(string lang)
+        {
+            string booksRoot = FindBooksRoot();
+            Assert.NotNull(booksRoot);
+            string compiled = Path.Combine(booksRoot, "mhr1-rechenschieber", "compiled");
+            foreach (string suffix in new[] { "", "_normal", "_metgloss" })
+            {
+                Assert.True(File.Exists(Path.Combine(compiled, "cover_" + lang + suffix + ".png")));
+                Assert.True(File.Exists(Path.Combine(compiled, "cover_back" + suffix + ".png")));
+            }
+            Assert.True(File.Exists(Path.Combine(compiled, "page_edge.png")));
+            BookMetadata meta = BookMetadataParser.Parse(File.ReadAllText(Path.Combine(compiled, lang, "meta.json")));
+            Assert.Equal("mhr1-rechenschieber", meta.BookId);
+            Assert.Equal(22, meta.PageCount);
+            for (int i = 0; i < meta.PageCount; i++)
+                Assert.True(File.Exists(Path.Combine(compiled, lang, "p" + i.ToString("D2") + ".jpg")), "page " + i);
+            Assert.Equal(13, meta.TocEntries.Count);
+            int previous = 0;
+            foreach (BookTocEntry e in meta.TocEntries)
+            {
+                Assert.True(e.TargetSpread >= previous && e.TargetSpread < meta.PageCount / 2, e.ChapterId);
+                Assert.True(e.VMin > 136f / 1448f, "TOC row overflows the page bottom");
+                previous = e.TargetSpread;
+            }
+        }
+
+        /// <summary>
+        /// The printed examples of the slide rule book, worked by the rule's own three operations,
+        /// against the spherical triangle: a wrong figure in the manual would teach a wrong sight.
+        /// </summary>
+        [Theory]
+        [InlineData("p15", 55.0, 8.0 + 11.1 / 60.0, 22.0 + 59.6 / 60.0, true)]
+        [InlineData("p16", 36.0 + 51.6 / 60.0, 10.0 + 27.0 / 60.0, 53.0 + 15.3 / 60.0, false)]
+        [InlineData("p17", 64.0 + 20.0 / 60.0, 21.5, 101.25, true)]
+        public void SlideRuleBook_PrintedExamplesMatchTheSphericalTriangle(string page, double phi, double dec, double t, bool sameName)
+        {
+            const double rad = Math.PI / 180.0;
+            double x = Math.Atan2(Math.Tan(dec * rad), Math.Cos(t * rad)) / rad;
+            double y = 90.0 - phi + (sameName ? x : -x);
+            double az = Math.Atan(Math.Abs(Math.Tan(t * rad) * Math.Cos(x * rad) / Math.Cos(y * rad))) / rad;
+            double h = Math.Atan(Math.Abs(Math.Tan(y * rad)) * Math.Cos(az * rad)) / rad;
+            double sinDec = (sameName ? 1.0 : -1.0) * Math.Sin(dec * rad);
+            double direct = Math.Asin(Math.Sin(phi * rad) * sinDec
+                + Math.Cos(phi * rad) * Math.Cos(dec * rad) * Math.Cos(t * rad)) / rad;
+            Assert.Equal(direct, h, 6);
+
+            string text = File.ReadAllText(Path.Combine(FindBooksRoot(), "mhr1-rechenschieber", "locales", "en.json"));
+            Assert.Contains(PrintedAngle(x), SectionOf(text, page + ".r1"));
+            Assert.Contains(PrintedAngle(y), SectionOf(text, page + ".r1"));
+            Assert.Contains(PrintedAngle(az), SectionOf(text, page + ".r2"));
+            Assert.Contains(PrintedAngle(h), SectionOf(text, page + ".r3"));
+        }
+
+        private static string PrintedAngle(double deg)
+        {
+            int tenths = (int)Math.Round(deg * 600.0);
+            return (tenths / 600) + "°" + (tenths % 600 / 10).ToString("D2") + "." + (tenths % 10) + "′";
+        }
+
+        /// <summary>JSON text of one locale key up to the next page key.</summary>
+        private static string SectionOf(string json, string key)
+        {
+            int start = json.IndexOf("\"" + key + "\"", StringComparison.Ordinal);
+            Assert.True(start >= 0, key);
+            int end = json.IndexOf("\n  \"", start + 1, StringComparison.Ordinal);
+            return json.Substring(start, (end < 0 ? json.Length : end) - start);
         }
 
         [Theory]

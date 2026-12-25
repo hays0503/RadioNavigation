@@ -1,0 +1,129 @@
+{
+  "bookId": "mhr1-rechenschieber",
+  "language": "ru",
+  "title": "Высотная счётная линейка MHR1",
+  "pageWidth": 1024,
+  "pageHeight": 1448,
+  "pageCount": 22,
+  "spreadCount": 11,
+  "tocPageIndex": 2,
+  "tocEntries": [
+    {
+      "chapterId": "title",
+      "label": "Титульный лист",
+      "targetSpread": 0,
+      "uMin": 0.082,
+      "vMin": 0.7831,
+      "uMax": 0.918,
+      "vMax": 0.8273
+    },
+    {
+      "chapterId": "purpose",
+      "label": "1. Назначение",
+      "targetSpread": 1,
+      "uMin": 0.082,
+      "vMin": 0.7272,
+      "uMax": 0.918,
+      "vMax": 0.7714
+    },
+    {
+      "chapterId": "parts",
+      "label": "2. Устройство линейки",
+      "targetSpread": 2,
+      "uMin": 0.082,
+      "vMin": 0.6713,
+      "uMax": 0.918,
+      "vMax": 0.7155
+    },
+    {
+      "chapterId": "scales",
+      "label": "3. Чтение шкал",
+      "targetSpread": 3,
+      "uMin": 0.082,
+      "vMin": 0.6153,
+      "uMax": 0.918,
+      "vMax": 0.6595
+    },
+    {
+      "chapterId": "input",
+      "label": "4. Подготовка величин",
+      "targetSpread": 4,
+      "uMin": 0.082,
+      "vMin": 0.5594,
+      "uMax": 0.918,
+      "vMax": 0.6036
+    },
+    {
+      "chapterId": "scheme",
+      "label": "5. Схема счёта",
+      "targetSpread": 4,
+      "uMin": 0.082,
+      "vMin": 0.5035,
+      "uMax": 0.918,
+      "vMax": 0.5477
+    },
+    {
+      "chapterId": "procedure",
+      "label": "6. Порядок работы",
+      "targetSpread": 5,
+      "uMin": 0.082,
+      "vMin": 0.4475,
+      "uMax": 0.918,
+      "vMax": 0.4917
+    },
+    {
+      "chapterId": "rules",
+      "label": "7. Правила знаков и четвертей",
+      "targetSpread": 6,
+      "uMin": 0.082,
+      "vMin": 0.3916,
+      "uMax": 0.918,
+      "vMax": 0.4358
+    },
+    {
+      "chapterId": "examples",
+      "label": "8. Три примера с ответами",
+      "targetSpread": 7,
+      "uMin": 0.082,
+      "vMin": 0.3356,
+      "uMax": 0.918,
+      "vMax": 0.3798
+    },
+    {
+      "chapterId": "special",
+      "label": "9. Особые случаи",
+      "targetSpread": 9,
+      "uMin": 0.082,
+      "vMin": 0.2797,
+      "uMax": 0.918,
+      "vMax": 0.3239
+    },
+    {
+      "chapterId": "accuracy",
+      "label": "10. Точность и проверка",
+      "targetSpread": 9,
+      "uMin": 0.082,
+      "vMin": 0.2238,
+      "uMax": 0.918,
+      "vMax": 0.268
+    },
+    {
+      "chapterId": "care",
+      "label": "11. Уход и ремонт зажима",
+      "targetSpread": 10,
+      "uMin": 0.082,
+      "vMin": 0.1678,
+      "uMax": 0.918,
+      "vMax": 0.212
+    },
+    {
+      "chapterId": "form",
+      "label": "12. Бланк счёта",
+      "targetSpread": 10,
+      "uMin": 0.082,
+      "vMin": 0.1119,
+      "uMax": 0.918,
+      "vMax": 0.1561
+    }
+  ]
+}

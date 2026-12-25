@@ -109,13 +109,27 @@ namespace UBOAT.Mods.RadioNavigation
             PlayableCharacter character,
             ActionActivationContext activationContext)
         {
+            string lang = GameLanguageResolver.GetCurrentLanguage();
+            if (IsSlideRuleSeat(activator))
+                return LocalizedString.CreateUnlocalized(NavigationTableBookMath.GetSlideRuleActionLabel(lang));
             return LocalizedString.CreateUnlocalized(
-                NavigationTableBookMath.GetReadActionLabel(GameLanguageResolver.GetCurrentLanguage(), ResolveTableBook(activator)));
+                NavigationTableBookMath.GetReadActionLabel(lang, ResolveTableBook(activator)));
         }
 
         public override string GetLocalizedDescription(Activator activator, PlayableCharacter character)
         {
-            return NavigationTableBookMath.GetReadActionDescription(GameLanguageResolver.GetCurrentLanguage(), ResolveTableBook(activator));
+            string lang = GameLanguageResolver.GetCurrentLanguage();
+            if (IsSlideRuleSeat(activator))
+                return NavigationTableBookMath.GetSlideRuleActionDescription(lang);
+            return NavigationTableBookMath.GetReadActionDescription(lang, ResolveTableBook(activator));
+        }
+
+        private static bool IsSlideRuleSeat(Activator activator)
+        {
+            NavigationBookController controller = activator.IsNotNull()
+                ? activator.GetComponent<NavigationBookController>()
+                : null;
+            return controller != null && controller.IsSlideRuleSeat;
         }
 
         private static NavigationTableBook ResolveTableBook(Activator activator)

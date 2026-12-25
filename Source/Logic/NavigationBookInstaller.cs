@@ -74,8 +74,24 @@ namespace UBOAT.Mods.RadioNavigation
                 CamAnchorName = "RadioNav_LogbookCamAnchor",
                 DofAnchorName = "RadioNav_LogbookDofTarget",
                 AnimOriginName = "RadioNav_LogbookAnimOrigin"
+            },
+            new StationSpec
+            {
+                Book = NavigationTableBook.SlideRule,
+                BookId = "mhr1-rechenschieber",
+                BookObjectName = DeskBookRig.SlideRuleManualObjectName,
+                SeatObjectName = "RadioNav_SlideRuleManualSeat",
+                SlotObjectName = "Slot: Read Slide Rule Manual",
+                CamAnchorName = "RadioNav_SlideRuleManualCamAnchor",
+                DofAnchorName = "RadioNav_SlideRuleManualDofTarget",
+                AnimOriginName = "RadioNav_SlideRuleManualAnimOrigin"
             }
         };
+        private const string SlideRuleCaseSeatName = "RadioNav_MHR1CaseSeat";
+        private const string SlideRuleCaseSlotName = "Slot: Take MHR1 Slide Rule";
+        private const string SlideRuleCaseCamAnchorName = "RadioNav_MHR1CaseCamAnchor";
+        private const string SlideRuleCaseDofAnchorName = "RadioNav_MHR1CaseDofTarget";
+        private const string SlideRuleCaseAnimOriginName = "RadioNav_MHR1CaseAnimOrigin";
         private const float PollIntervalSeconds = 0.5f;
         private const float DeferredExitRetryIntervalSeconds = 0.25f;
         private const float MaxTransitionPauseSeconds = 1.5f;
@@ -320,6 +336,8 @@ namespace UBOAT.Mods.RadioNavigation
                 if (!HasCurrentStation(navTable, Stations[i].SeatObjectName))
                     return false;
             }
+            if (navTable.Find(SlideRuleRig.CaseObjectName) != null && !HasCurrentStation(navTable, SlideRuleCaseSeatName))
+                return false;
             return true;
         }
 
@@ -350,12 +368,50 @@ namespace UBOAT.Mods.RadioNavigation
                 c = tableBox.center;
                 s = tableBox.size;
             }
+            NavigationTableBookLayout layout = default(NavigationTableBookLayout);
             for (int i = 0; i < Stations.Length; i++)
             {
-                NavigationTableBookLayout layout = NavigationTableBookMath.ComputeTableLayout(
+                layout = NavigationTableBookMath.ComputeTableLayout(
                     Stations[i].Book, hasBox, c.x, c.y, c.z, s.x, s.y, s.z, BookMeshBuilder.CoverThicknessM);
                 InstallStation(navTable, Stations[i], layout);
             }
+            SlideRuleRig slideRule = SlideRuleRig.InstallOnTable(navTable, layout);
+            if (slideRule != null)
+                InstallSlideRuleSeat(navTable, slideRule, layout);
+        }
+
+        private static void InstallSlideRuleSeat(Transform navTable, SlideRuleRig slideRule, NavigationTableBookLayout layout)
+        {
+            Quaternion baseFacing = Quaternion.LookRotation(Vector3.left, Vector3.up);
+            Transform camAnchor = CreateCameraAnchor(navTable, SlideRuleCaseCamAnchorName, layout);
+            Transform dofAnchor = CreateChildTransform(
+                navTable, SlideRuleCaseDofAnchorName, new Vector3(layout.DofX, layout.DofY, layout.DofZ), Quaternion.identity);
+            Transform animOrigin = CreateChildTransform(
+                navTable, SlideRuleCaseAnimOriginName, new Vector3(layout.StandX, layout.StandY, layout.StandZ), baseFacing);
+
+            GameObject seatGo = new GameObject(SlideRuleCaseSeatName);
+            seatGo.hideFlags |= HideFlags.DontSaveInBuild;
+            seatGo.layer = InteriorLayer;
+            seatGo.transform.SetParent(navTable, false);
+            seatGo.transform.localPosition = new Vector3(layout.CaseX, layout.CaseY, layout.CaseZ);
+            seatGo.transform.localRotation = Quaternion.identity;
+            seatGo.SetActive(false);
+
+            BoxCollider clickCol = seatGo.AddComponent<BoxCollider>();
+            clickCol.center = new Vector3(0.003f, 0.042f, 0f);
+            clickCol.size = new Vector3(0.116f, 0.084f, 0.310f);
+            clickCol.isTrigger = false;
+
+            HighlightEffect highlight = ConfigureRendererHighlight(seatGo, slideRule.GetCaseHighlightRenderers());
+            InteractableSlot slot = CreateSlot(seatGo, SlideRuleCaseSlotName, navTable, animOrigin);
+            ConfigureInteractable(seatGo, slot);
+            NavigationBookController ctrl = seatGo.AddComponent<NavigationBookController>();
+            ctrl.ConfigureSlideRuleSeat(camAnchor, dofAnchor, camAnchor.localRotation, slideRule, clickCol);
+            ConfigureActivator(seatGo);
+            ConfigureSelectable(seatGo, highlight);
+
+            seatGo.SetActive(true);
+            Debug.Log("[RadioNav][MHR1] Installed interactive case seat on Navigation Table");
         }
 
         private static void InstallStation(Transform navTable, StationSpec spec, NavigationTableBookLayout layout)
@@ -386,10 +442,7 @@ namespace UBOAT.Mods.RadioNavigation
                     new Vector3(layout.BookOpenX, layout.BookOpenY, layout.BookOpenAltZ),
                     new Vector3(layout.BookOpenX, layout.BookOpenY, layout.BookRestZ),
                 },
-                layout.TableMinX,
-                layout.TableMaxX,
-                layout.TableMinZ,
-                layout.TableMaxZ);
+                layout);
 
             Transform camAnchor = CreateCameraAnchor(navTable, spec.CamAnchorName, layout);
             Transform dofAnchor = CreateChildTransform(
@@ -459,6 +512,12 @@ namespace UBOAT.Mods.RadioNavigation
                 DestroyChildIfExists(navTable, Stations[i].AnimOriginName);
                 DeskBookRig.DestroyExisting(navTable, Stations[i].BookObjectName);
             }
+            DestroyChildIfExists(navTable, SlideRuleCaseSeatName);
+            DestroyChildIfExists(navTable, SlideRuleCaseCamAnchorName);
+            DestroyChildIfExists(navTable, SlideRuleCaseDofAnchorName);
+            DestroyChildIfExists(navTable, SlideRuleCaseAnimOriginName);
+            DestroyChildIfExists(navTable, SlideRuleRig.RuleObjectName);
+            DestroyChildIfExists(navTable, SlideRuleRig.CaseObjectName);
         }
 
         private static void DestroyChildIfExists(Transform parent, string name)
@@ -498,11 +557,15 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static HighlightEffect ConfigureHighlight(GameObject seatGo, DeskBookRig deskBook)
         {
+            return ConfigureRendererHighlight(seatGo, deskBook.GetCoverHighlightRenderers());
+        }
+
+        private static HighlightEffect ConfigureRendererHighlight(GameObject seatGo, Renderer[] renderers)
+        {
             HighlightEffect.SetOutline(seatGo, 1.8f, new Color(0.95f, 0.75f, 0.25f, 1f), 0.25f);
             HighlightEffect highlight = seatGo.GetComponent<HighlightEffect>();
             SetFieldValue(highlightStyleField, highlight, "Device");
-            Renderer[] renderers = deskBook.GetCoverHighlightRenderers();
-            if (renderers.Length > 0)
+            if (renderers != null && renderers.Length > 0)
                 SetFieldValue(highlightRenderersField, highlight, renderers);
             return highlight;
         }

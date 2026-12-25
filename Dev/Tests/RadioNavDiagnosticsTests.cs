@@ -124,5 +124,21 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             System.Threading.Thread.Sleep(300);
             Assert.False(RadioNavDiagnostics.IsVerboseLogEnabled());
         }
+
+        [Fact]
+        public void DebugTools_DefaultOff_AndToggleOn()
+        {
+            PlayerPrefs.DeleteKey(RadioNavDiagnostics.DebugToolsKey);
+            System.Threading.Thread.Sleep(300);
+            Assert.False(RadioNavDiagnostics.IsDebugToolsEnabled());
+
+            PlayerPrefs.SetInt(RadioNavDiagnostics.DebugToolsKey, 1);
+            System.Threading.Thread.Sleep(300);
+            Assert.True(RadioNavDiagnostics.IsDebugToolsEnabled());
+
+            PlayerPrefs.DeleteKey(RadioNavDiagnostics.DebugToolsKey);
+            System.Threading.Thread.Sleep(300);
+            Assert.False(RadioNavDiagnostics.IsDebugToolsEnabled());
+        }
     }
 }

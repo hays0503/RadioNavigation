@@ -138,6 +138,7 @@ namespace UBOAT.Mods.RadioNavigation {
         public void PollFilters(object setter) {}
     }
     internal static class CameraResolver { public static bool TryResolve(out Camera c) { c = new Camera(); return true; } }
+    internal static class UJagdStopwatchController { public static void SuspendActiveForOtherTool() {} }
     public sealed partial class SextantController {
         const string LogPrefix = ""test"";
         bool fpp = true;

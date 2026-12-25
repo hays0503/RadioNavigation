@@ -1,0 +1,934 @@
+{
+  "lang": "de",
+  "dec": ",",
+  "bookTitle": "Höhenrechenschieber MHR1",
+  "cover.top": "GERÄT MHR1",
+  "cover.main": "HÖHEN-\nRECHENSCHIEBER",
+  "cover.sub": "HÖHE UND AZIMUT OHNE TAFELN",
+  "cover.bottom": "GEBRAUCHSANWEISUNG",
+  "p0.stamp": "KARTENTISCH · NICHT ENTFERNEN",
+  "p0.notice_title": "Zubehör zum Gerät",
+  "p0.notice_body": "Die Anweisung liegt am Kartentisch beim Kasten des Rechenschiebers. Vor der ersten Auswertung einer eigenen Beobachtung die drei Beispiele (S. 14–17) durchrechnen, bis dieselben Zahlen erscheinen.",
+  "p0.copy_note": "Bordexemplar · Zentrale",
+  "p1.doc_code": "MHR1",
+  "p1.edition": "Bordausgabe · Ergänzung zu M.Dv. Nr. 655",
+  "p1.authority": "GEBRAUCHSANWEISUNG",
+  "p1.title": "RECHENSCHIEBER",
+  "p1.subtitle": "HÖHE UND AZIMUT EINES GESTIRNS",
+  "p1.desc": "Aufbau des Zylinder-Rechenschiebers, Ablesen der Skalen, die drei Rechengänge, Vorzeichen- und Quadrantenregeln, Beispiele mit Ergebnissen, Sonderfälle und Pflege.",
+  "p1.footer": "gwr · 1942",
+  "hdr": "MHR1 — GEBRAUCHSANWEISUNG",
+  "toc.heading": "INHALTSVERZEICHNIS",
+  "toc.hint": "Kapitel anklicken zum Aufschlagen · Linke/Rechte Seite blättern · Esc schließt das Buch",
+  "p3.title": "1. Zweck des Geräts",
+  "p3.s1": "Was der Rechenschieber liefert",
+  "p3.n1": "Aus Breite **φ**, Abweichung **δ** und Stundenwinkel **t** liefert der Rechenschieber die Höhe **h** (in der M.Dv. 655 mit **Hc** bezeichnet) und den Azimutwinkel **Az**. Er ersetzt die Tafel A/B: statt Logarithmen herauszuschreiben und zu addieren, dreht man die Zylinder.",
+  "p3.n2": "Der Rechenschieber mißt nicht und beschickt nicht. Die Sextanthöhe wird weiterhin mit der Tafel F VIII auf die wahre Höhe **Ho** gebracht; GHA und δ kommen aus dem Jahrbuch.",
+  "p3.s2": "Der Rechenschieber im Arbeitsgang",
+  "p3.hdr": [
+    "Schritt",
+    "Hilfsmittel",
+    "Ergebnis"
+  ],
+  "p3.rows": [
+    [
+      "1",
+      "Sextant, Chronometer",
+      "Hs und GMT"
+    ],
+    [
+      "2",
+      "M.Dv. 655, Tafel F VIII",
+      "wahre Höhe Ho"
+    ],
+    [
+      "3",
+      "Nautisches Jahrbuch",
+      "GHA, δ"
+    ],
+    [
+      "4",
+      "Koppelort",
+      "φ, λ, daraus t"
+    ],
+    [
+      "5",
+      "Rechenschieber MHR1",
+      "x, y, Az, Höhe h"
+    ],
+    [
+      "6",
+      "Seekarte",
+      "a = Ho − h, Standlinie"
+    ]
+  ],
+  "p3.s3": "Bezeichnungen",
+  "p3.s_hdr": [
+    "Zeichen",
+    "Bedeutung"
+  ],
+  "p3.s_rows": [
+    [
+      "φ",
+      "Breite des Koppelorts"
+    ],
+    [
+      "b",
+      "Breitenkomplement, b = 90° − φ"
+    ],
+    [
+      "δ",
+      "Abweichung (Deklination) des Gestirns"
+    ],
+    [
+      "t",
+      "Stundenwinkel in Gradmaß, 0° bis 180° nach E oder W"
+    ],
+    [
+      "x, y",
+      "Hilfswinkel"
+    ],
+    [
+      "Az",
+      "Azimutwinkel, stets kleiner als 90°"
+    ],
+    [
+      "h",
+      "gerechnete Höhe (Hc)"
+    ]
+  ],
+  "p3.call": "Die Namen N und S werden nicht eingestellt: φ und δ ohne Vorzeichen nehmen, die Namen berücksichtigen die Regeln auf S. 12. Die verkleinerten B, T, H im Text sind die Kleinbuchstaben auf dem Außenrohr.",
+  "p4.title": "2. Aufbau",
+  "p4.cap": "Abb. 1 — Rechenschieber mit herausgezogenem Innenzylinder.",
+  "fig1.p1": "Feststellknopf",
+  "fig1.p2": "Griffscheibe",
+  "fig1.p3": "Obere Skala",
+  "fig1.p4": "Zeiger II",
+  "fig1.p5": "Außenrohr",
+  "fig1.p6": "Untere Skala",
+  "fig1.p7": "Zeiger I",
+  "fig1.p8": "Rechenschema",
+  "fig1.p9": "Anschlag",
+  "fig1.p10": "Griff",
+  "p5.title": "Die Teile und ihre Aufgabe",
+  "p5.hdr": [
+    "Nr.",
+    "Teil",
+    "Aufgabe"
+  ],
+  "p5.rows": [
+    [
+      "1",
+      "Feststellknopf",
+      "Linksdrehen sichert Innen- und Mittelzylinder gegeneinander, Rechtsdrehen löst sie."
+    ],
+    [
+      "2",
+      "Griffscheibe",
+      "Zum Herausziehen und Drehen des Innenzylinders."
+    ],
+    [
+      "3",
+      "Obere Skala",
+      "Auf dem Innenzylinder, 45 Windungen, 0°20′ bis 89°40′. Ablesung an Zeiger II."
+    ],
+    [
+      "4",
+      "Zeiger II",
+      "Rotes Dreieck mit Ablesestrich im oberen Fenster."
+    ],
+    [
+      "5",
+      "Außenrohr",
+      "Trägt beide Zeiger; sie wandern stets gemeinsam."
+    ],
+    [
+      "6",
+      "Untere Skala",
+      "Auf dem Mittelzylinder, 22 Windungen, 0° bis 89°40′. Ablesung an Zeiger I."
+    ],
+    [
+      "7",
+      "Zeiger I",
+      "Rotes Dreieck mit Ablesestrich im unteren Fenster."
+    ],
+    [
+      "8",
+      "Rechenschema",
+      "Zickzacklinie der drei Rechengänge und Notizfeld für Bleistift."
+    ],
+    [
+      "9",
+      "Anschlag",
+      "Hält das Außenrohr an, wenn Zeiger I auf 0° steht."
+    ],
+    [
+      "10",
+      "Griff",
+      "Gerippter Fuß des Mittelzylinders; hier wird das Gerät gehalten."
+    ]
+  ],
+  "p5.s1": "Was sich womit bewegt",
+  "p5.n3": "**Knopf fest:** Innen- und Mittelzylinder bilden ein Stück. Drehen des Außenrohrs führt beide Zeiger über beide Skalen. So wird das Ergebnis **abgelesen**.",
+  "p5.n4": "**Knopf gelöst:** der Innenzylinder läuft frei unter Zeiger II, Zeiger I bleibt dabei stehen. So wird auf der oberen Skala **eingestellt**.",
+  "p5.call": "Die Anweisung steht auch auf dem Gerät: Schema, Notizfeld und Regeln auf dem Außenrohr, der Rechengang darunter auf dem Mittelzylinder.",
+  "p6.title": "3. Ablesen der Skalen",
+  "p6.n5": "An jedem langen Strich stehen **zwei Zahlen**. Die rechte zählt nach **rechts** von 0° bis 90°, die linke nach **links** von 90° bis 180°. Beide ergeben zusammen stets 180°.",
+  "p6.n6": "Winkel **unter 90°** an den rechten Zahlen ablesen, Minuten nach rechts weiterzählen. Winkel **über 90°** an den linken Zahlen ablesen, Minuten nach links weiterzählen.",
+  "p6.n7": "Abgelesen wird an der **Spitze des roten Dreiecks** auf der dicken Linie der Windung. Der Strich verlängert sie nach oben durch die Teilung. Senkrecht daraufsehen, nicht von der Seite.",
+  "fig2.t1": "Zeiger I · untere Skala",
+  "fig2.t2": "Zeiger II · obere Skala",
+  "fig2.right": "rechte Zahlen, nach rechts →",
+  "fig2.left": "← linke Zahlen, nach links",
+  "p6.cap": "Abb. 2 — Eine Zeigerstellung, zwei Ablesungen: unter 90° und Ergänzung zu 180°.",
+  "p6.call": "Der Punkt über dem Zwischenraum bezeichnet den halben Grad (30′). Von ihm aus zählen sich die Minuten bequem nach beiden Seiten.",
+  "p7.title": "Teilungswerte",
+  "p7.hdr": [
+    "Bereich",
+    "Ein Teilstrich",
+    "Schätzen auf"
+  ],
+  "p7.s1": "Untere Skala (Zeiger I)",
+  "p7.rows1": [
+    [
+      "0° – 3°",
+      "1°",
+      "10′"
+    ],
+    [
+      "3° – 10°",
+      "30′",
+      "5′"
+    ],
+    [
+      "10° – 20°",
+      "10′",
+      "2′"
+    ],
+    [
+      "20° – 45°",
+      "5′",
+      "1′"
+    ],
+    [
+      "45° – 60°",
+      "2′",
+      "½′"
+    ],
+    [
+      "60° – 89°40′",
+      "1′",
+      "½′"
+    ]
+  ],
+  "p7.n8": "Am Anfang stehen die Striche eng; das schadet nicht, weil ein kleiner Winkel hier das Ergebnis kaum ändert. Auf der unteren Skala darf also 8°50′ statt 8°52,8′ stehen, auf der oberen nicht.",
+  "p7.s2": "Obere Skala (Zeiger II)",
+  "p7.rows2": [
+    [
+      "0°20′ – 89°40′",
+      "1′ auf ganzer Länge",
+      "½′"
+    ]
+  ],
+  "p7.n9": "Die Bezifferung wechselt: an den Enden steht eine Zahl bei jeder fünften oder zehnten Minute, in der Mitte bei jedem Grad. Vor dem Ablesen **zwei benachbarte Zahlen** suchen und die Striche dazwischen abzählen.",
+  "p7.s3": "Übung zu Abb. 2",
+  "p7.ex_t": "Zeiger I zwischen 53° und 54°",
+  "p7.ex": [
+    [
+      "von 53° bis zum ersten hohen Strich",
+      "10′"
+    ],
+    [
+      "weiter 2 Striche zu je 2′",
+      "4′"
+    ],
+    [
+      "Rest, geschätzt",
+      "1,3′"
+    ],
+    [
+      "Ablesung",
+      "53°15,3′"
+    ]
+  ],
+  "p7.call": "Die Windungen sehen einander ähnlich; ein Fehler um eine ganze Windung ändert das Ergebnis um Grade. **Grad und Minuten stets auf derselben Windung** ablesen, auf der die Dreieckspitze steht.",
+  "p8.title": "4. Vorbereitung der Werte",
+  "p8.n10": "**Abweichung δ** und **GHA** für Minute und Sekunde der Beobachtung dem Jahrbuch entnehmen. Für Sterne GHA = GHA γ + SHA. Den Namen von δ notieren: **N** oder **S**.",
+  "p8.n11": "**Ortsstundenwinkel:** LHA = GHA + λE oder GHA − λW. Durch Zu- oder Abzählen von 360° auf 0–360° bringen.",
+  "p8.n12": "**Winkel t:** ist LHA höchstens 180°, dann t = LHA, Gestirn im **W**. Ist er größer, dann t = 360° − LHA, Gestirn im **E**. Den Buchstaben neben t schreiben.",
+  "p8.n13": "**Breitenkomplement:** b = 90° − φ, auf 0,1′ genau. Die Koppelbreite braucht nicht gerundet zu werden.",
+  "p8.n14": "Die Namen von φ und δ vergleichen. Beide N oder beide S: **gleichnamig**. Eines N, das andere S: **ungleichnamig**. Davon hängt das Vorzeichen in der Formel für y ab.",
+  "p8.s1": "Stundenwinkel im Zeitmaß",
+  "p8.n15": "Eingestellt wird nur Gradmaß. Ist der Winkel in Stunden, Minuten und Sekunden gegeben, umwandeln:",
+  "p8.hdr": [
+    "Zeit",
+    "Bogen"
+  ],
+  "p8.rows": [
+    [
+      "1 Std.",
+      "15°"
+    ],
+    [
+      "4 Min.",
+      "1°"
+    ],
+    [
+      "1 Min.",
+      "15′"
+    ],
+    [
+      "4 Sek.",
+      "1′"
+    ]
+  ],
+  "p8.ex_t": "Beispiel: 3 Std. 33 Min. 1,2 Sek.",
+  "p8.ex": [
+    [
+      "3 Std.",
+      "45°00,0′"
+    ],
+    [
+      "33 Min.",
+      "8°15,0′"
+    ],
+    [
+      "1,2 Sek.",
+      "0°00,3′"
+    ],
+    [
+      "t",
+      "53°15,3′"
+    ]
+  ],
+  "p8.call": "Nicht beginnen, wenn t nahe 90° liegt oder t oder δ kleiner als 0°20′ ist: dafür taugt der Rechenschieber nicht (S. 18).",
+  "p9.title": "5. Das Rechenschema",
+  "p9.n16": "Die ganze Rechnung besteht aus drei gleichen Gängen. In jedem folgt man der Zickzacklinie: **I stellen, II stellen, festklemmen, Außenrohr drehen, II ablesen.** Dasselbe Schema steht auf dem Außenrohr.",
+  "fig3.i": "Zeiger I",
+  "fig3.ii": "Zeiger II",
+  "fig3.set": "einstellen",
+  "fig3.lock": "stellen, klemmen",
+  "fig3.turn": "drehen bis",
+  "fig3.read": "ablesen",
+  "p9.cap": "Abb. 3 — Die Zickzacklinie der drei Rechengänge.",
+  "p9.hdr": [
+    "Gang",
+    "Einstellen",
+    "Ablesen",
+    "Danach"
+  ],
+  "p9.rows": [
+    [
+      "I",
+      "0°, δ, t",
+      "x",
+      "y = b + x oder b − x"
+    ],
+    [
+      "II",
+      "x, t, y",
+      "Az",
+      "Az notieren"
+    ],
+    [
+      "III",
+      "Az, y, 0°",
+      "h",
+      "a = Ho − h"
+    ]
+  ],
+  "p9.call": "Zeiger I gehört nur zur unteren, Zeiger II nur zur oberen Skala.",
+  "p10.title": "6. Ausführung",
+  "p10.s1": "Erster Rechengang — Hilfswinkel x",
+  "p10.n17": "Das Gerät am Griff (10) halten. Das Außenrohr (5) bis zum **Anschlag** drehen: Zeiger I steht auf **0°**.",
+  "p10.n18": "Den Knopf (1) nach rechts lösen. An der Griffscheibe (2) den Innenzylinder herausziehen und drehen, bis Zeiger II auf **δ** steht.",
+  "p10.n19": "**Klemmen:** den Knopf nach links drehen, dabei die Scheibe festhalten. Noch einmal prüfen: Zeiger II auf δ, Zeiger I auf 0°.",
+  "p10.n20": "Das Außenrohr drehen, bis Zeiger I auf **t** steht. Winkel über 90° an den linken Zahlen einstellen.",
+  "p10.n21": "An Zeiger II **x** ablesen. Bei t unter 90° die rechten Zahlen nehmen, bei t über 90° die linken. Notieren.",
+  "p10.s2": "Zwischenrechnung — Winkel y",
+  "p10.n22": "Mit Bleistift: φ und δ gleichnamig: **y = b + x**; ungleichnamig: **y = b − x**. Es ist die einzige schriftliche Rechnung.",
+  "p10.call": "Prüfung der Klemmung: Zeiger I auf 0° zurückführen. Zeigt II wieder δ, so haben sich die Zylinder nicht verschoben und x stimmt.",
+  "p11.title": "Zweiter und dritter Rechengang",
+  "p11.s1": "Zweiter Rechengang — Azimutwinkel Az",
+  "p11.n23": "Zeiger I auf **x** stellen, bei x über 90° an den linken Zahlen.",
+  "p11.n24": "Knopf lösen. Ohne das Außenrohr zu bewegen, den Innenzylinder drehen, bis Zeiger II auf **t** steht. **Klemmen.**",
+  "p11.n25": "Außenrohr drehen: Zeiger I auf **y**. An Zeiger II **Az** ablesen, stets an den rechten Zahlen, kleiner als 90°. Notieren.",
+  "p11.s2": "Dritter Rechengang — Höhe h",
+  "p11.n26": "Zeiger I auf **Az** stellen.",
+  "p11.n27": "Knopf lösen, Zeiger II auf **y** bringen. **Klemmen.**",
+  "p11.n28": "Das Außenrohr bis zum **Anschlag** zurückdrehen, Zeiger I auf 0°. An Zeiger II die Höhe **h** ablesen, an den rechten Zahlen.",
+  "p11.s3": "Merktafel",
+  "p11.hdr": [
+    "Gang",
+    "I",
+    "II",
+    "I",
+    "II",
+    "Zahlen beim Ablesen"
+  ],
+  "p11.rows": [
+    [
+      "I",
+      "0°",
+      "δ",
+      "t",
+      "x",
+      "wie bei t"
+    ],
+    [
+      "II",
+      "x",
+      "t",
+      "y",
+      "Az",
+      "stets rechte"
+    ],
+    [
+      "III",
+      "Az",
+      "y",
+      "0°",
+      "h",
+      "stets rechte"
+    ]
+  ],
+  "p11.call": "**Der häufigste Fehler ist der vergessene Feststellknopf.** Nach jeder Einstellung an Zeiger II erst klemmen, dann das Außenrohr anfassen.",
+  "p12.title": "7. Vorzeichen- und Quadrantenregeln",
+  "p12.s1": "Für x und y",
+  "p12.hdr": [
+    "Wenn",
+    "Dann"
+  ],
+  "p12.rows1": [
+    [
+      "φ und δ gleichnamig",
+      "y = b + x"
+    ],
+    [
+      "φ und δ ungleichnamig",
+      "y = b − x"
+    ],
+    [
+      "t kleiner als 90°",
+      "x kleiner als 90°, rechte Zahlen"
+    ],
+    [
+      "t größer als 90°",
+      "x größer als 90°, linke Zahlen"
+    ]
+  ],
+  "p12.n29": "Wird **y negativ oder größer als 180°**, so steht das Gestirn nach diesen Werten unter dem Horizont. Beobachtet haben kann man es nicht: Namen von φ und δ, Buchstaben bei t und das Gestirn selbst prüfen.",
+  "p12.s2": "Für das Azimut",
+  "p12.n30": "**Oberer Pol** ist der über dem Horizont: auf Nordbreite N, auf Südbreite S. **Unterer Pol** ist der entgegengesetzte. Vom Pol zählt Az nach E oder W, **entsprechend t**.",
+  "p12.rows2": [
+    [
+      "y kleiner als 90°",
+      "Az zählt vom unteren Pol"
+    ],
+    [
+      "y größer als 90°",
+      "Az zählt vom oberen Pol"
+    ]
+  ],
+  "p12.s3": "Rechtweisendes Azimut, 0–360° von N",
+  "p12.hdr3": [
+    "Breite",
+    "y",
+    "t östlich",
+    "t westlich"
+  ],
+  "p12.rows3": [
+    [
+      "N",
+      "unter 90°",
+      "180° − Az",
+      "180° + Az"
+    ],
+    [
+      "N",
+      "über 90°",
+      "Az",
+      "360° − Az"
+    ],
+    [
+      "S",
+      "unter 90°",
+      "Az",
+      "360° − Az"
+    ],
+    [
+      "S",
+      "über 90°",
+      "180° − Az",
+      "180° + Az"
+    ]
+  ],
+  "p12.call": "Letzte Prüfung mit gesundem Blick: mittags steht die Sonne auf mittlerer Nordbreite im Süden, morgens im E, abends im W. Ein Azimut, das dem widerspricht, ist vom falschen Pol gezählt.",
+  "p13.title": "Azimut und Standlinie",
+  "fig4.e": "E",
+  "fig4.az": "von S nach E: Az =",
+  "fig4.true": "rechtweisend:",
+  "fig4.upper": "oberer Pol",
+  "fig4.lower": "unterer Pol",
+  "p13.cap": "Abb. 4 — Nordbreite, y unter 90°, t östlich: Az vom unteren Pol (S) nach Osten.",
+  "p13.n31": "Die Höhen vergleichen: **a = Ho − h**. Der Unterschied in Bogenminuten ergibt Seemeilen.",
+  "p13.n32": "Vom Koppelort, **eben jenem, von dem φ und λ stammen**, das rechtweisende Azimut absetzen. Bei positivem a wird a **zum Gestirn hin**, bei negativem **vom Gestirn weg** abgetragen.",
+  "p13.n33": "Durch den gefundenen Punkt die Senkrechte zum Azimut ziehen. Das ist die **Höhenstandlinie**: das Boot steht auf ihr. Zweite Standlinie und Versegelung nach M.Dv. 655, S. 7.",
+  "p13.call": "Zum Auftragen genügt das Azimut auf einen halben Grad. Die Höhe darf nicht gerundet werden: jede Minute ist eine Seemeile.",
+  "p14.title": "8. Beispiel 1 — Stellung der Skalen",
+  "fig5.i": "Zeiger I",
+  "fig5.ii": "Zeiger II",
+  "fig5.g1": "Erster Rechengang",
+  "fig5.g2": "Zweiter Rechengang",
+  "fig5.g3": "Dritter Rechengang",
+  "p14.cap": "Abb. 5 — Obere Reihe: einstellen und klemmen. Untere Reihe: Außenrohr gedreht, Ergebnis rot.",
+  "p15.title": "Beispiel 1 — φ und δ gleichnamig",
+  "p15.n34": "Dieselbe Beobachtung wie in M.Dv. 655, S. 6 und 26: dort mit Tafel A/B gelöst, hier mit dem Rechenschieber.",
+  "ex.given": "Gegeben",
+  "ex.g1": "Erster Rechengang",
+  "ex.g2": "Zweiter Rechengang",
+  "ex.g3": "Dritter Rechengang",
+  "ex.res": "Ergebnis",
+  "p15.r0": [
+    [
+      "φ, δ — beide N",
+      "55°00,0′ N · 8°11,1′ N"
+    ],
+    [
+      "t, Gestirn im E",
+      "22°59,6′ E"
+    ],
+    [
+      "b = 90° − φ",
+      "35°00,0′"
+    ]
+  ],
+  "p15.r1": [
+    [
+      "I auf 0°, II auf δ",
+      "8°11,1′"
+    ],
+    [
+      "klemmen; I auf t",
+      "22°59,6′"
+    ],
+    [
+      "II zeigt x",
+      "8°52,8′"
+    ],
+    [
+      "y = b + x",
+      "35°00,0′ + 8°52,8′ = 43°52,8′"
+    ]
+  ],
+  "p15.r2": [
+    [
+      "I auf x, II auf t",
+      "8°52,8′ · 22°59,6′"
+    ],
+    [
+      "klemmen; I auf y",
+      "43°52,8′"
+    ],
+    [
+      "II zeigt Az",
+      "30°11,1′"
+    ]
+  ],
+  "p15.r3": [
+    [
+      "I auf Az, II auf y",
+      "30°11,1′ · 43°52,8′"
+    ],
+    [
+      "klemmen; I auf 0°",
+      "Anschlag"
+    ],
+    [
+      "II zeigt h",
+      "39°44,2′"
+    ]
+  ],
+  "p16.r1": [
+    [
+      "I auf 0°, II auf δ",
+      "10°27,0′"
+    ],
+    [
+      "klemmen; I auf t",
+      "53°15,3′"
+    ],
+    [
+      "II zeigt x",
+      "17°08,0′"
+    ],
+    [
+      "y = b − x",
+      "53°08,4′ − 17°08,0′ = 36°00,4′"
+    ]
+  ],
+  "p16.r2": [
+    [
+      "I auf x, II auf t",
+      "17°08,0′ · 53°15,3′"
+    ],
+    [
+      "klemmen; I auf y",
+      "36°00,4′"
+    ],
+    [
+      "II zeigt Az",
+      "57°42,4′"
+    ]
+  ],
+  "p16.r3": [
+    [
+      "I auf Az, II auf y",
+      "57°42,4′ · 36°00,4′"
+    ],
+    [
+      "klemmen; I auf 0°",
+      "Anschlag"
+    ],
+    [
+      "II zeigt h",
+      "21°13,1′"
+    ]
+  ],
+  "p17.r1": [
+    [
+      "I auf 0°, II auf δ",
+      "21°30,0′"
+    ],
+    [
+      "klemmen; I auf t",
+      "101°15,0′"
+    ],
+    [
+      "II zeigt x",
+      "116°20,9′"
+    ],
+    [
+      "y = b + x",
+      "25°40,0′ + 116°20,9′ = 142°00,9′"
+    ]
+  ],
+  "p17.r2": [
+    [
+      "I auf x, II auf t",
+      "116°20,9′ · 101°15,0′"
+    ],
+    [
+      "klemmen; I auf y",
+      "142°00,9′"
+    ],
+    [
+      "II zeigt Az",
+      "70°32,7′"
+    ]
+  ],
+  "p17.r3": [
+    [
+      "I auf Az, II auf y",
+      "70°32,7′ · 142°00,9′"
+    ],
+    [
+      "klemmen; I auf 0°",
+      "Anschlag"
+    ],
+    [
+      "II zeigt h",
+      "14°34,8′"
+    ]
+  ],
+  "p15.r4": [
+    [
+      "y unter 90°, φ N, t östlich: 180° − Az",
+      "149°48,9′"
+    ],
+    [
+      "a = Ho − h",
+      "39°24,1′ − 39°44,2′ = −20,1′"
+    ],
+    [
+      "Auftragen",
+      "20,1 sm VOM Gestirn weg"
+    ]
+  ],
+  "p15.call": "Die Zahlen der Beispiele sind auf 0,1′ gerechnet. Am Gerät wird die letzte Stelle geschätzt; ein Unterschied **bis 1′ in h** ist daher ein gutes Ergebnis.",
+  "p16.title": "Beispiel 2 — φ und δ ungleichnamig",
+  "p16.n35": "Wintersonne: nördliche Breite, südliche Abweichung. Nur eines ändert sich: **y = b − x**.",
+  "p16.r0": [
+    [
+      "φ, δ",
+      "36°51,6′ N · 10°27,0′ S"
+    ],
+    [
+      "t, Gestirn im E",
+      "53°15,3′ E"
+    ],
+    [
+      "b = 90° − φ",
+      "53°08,4′"
+    ]
+  ],
+  "p16.r4": [
+    [
+      "y unter 90°, φ N, t östlich: 180° − Az",
+      "122°17,6′"
+    ],
+    [
+      "Höhe",
+      "h = 21°13,1′"
+    ]
+  ],
+  "p16.n36": "Die Zeigerstellung des ersten Rechengangs zeigt Abb. 2, das Azimut Abb. 4.",
+  "p16.call": "Nähme man hier irrtümlich y = b + x = 70°16,4′, so käme h = 35°25,0′ heraus, um 14° zuviel. Vergleich mit der Sextanthöhe: ein solcher Fehler fällt sofort auf.",
+  "p17.title": "Beispiel 3 — t größer als 90°",
+  "p17.n37": "Sommerabend auf hoher Breite: die Sonne steht noch über dem Horizont, der Stundenwinkel ist schon größer als 90°. t, x und y liegen über 90° und werden an den **linken Zahlen** genommen.",
+  "p17.r0": [
+    [
+      "φ, δ — beide N",
+      "64°20,0′ N · 21°30,0′ N"
+    ],
+    [
+      "t, Gestirn im W",
+      "101°15,0′ W"
+    ],
+    [
+      "b = 90° − φ",
+      "25°40,0′"
+    ]
+  ],
+  "p17.r4": [
+    [
+      "y über 90°, φ N, t westlich: 360° − Az",
+      "289°27,3′"
+    ],
+    [
+      "Höhe",
+      "h = 14°34,8′"
+    ]
+  ],
+  "p17.call": "Az und h werden auch hier an den **rechten** Zahlen abgelesen: beide sind stets kleiner als 90°. Nur t, x und y können größer sein.",
+  "p18.title": "9. Sonderfälle",
+  "p18.s1": "Wann der Rechenschieber nicht taugt",
+  "p18.rows1": [
+    [
+      "t oder δ kleiner als 0°20′",
+      "der Winkel fehlt auf der oberen Skala"
+    ],
+    [
+      "t nahe 90°",
+      "die untere Skala endet bei 89°40′"
+    ]
+  ],
+  "p18.n38": "Dann mit Tafel A/B rechnen (M.Dv. 655, S. 26–29), ein anderes Gestirn wählen oder später erneut beobachten.",
+  "p18.s2": "Az zwischen 85° und 90°: φ und δ vertauschen",
+  "p18.n39": "Liegt Az nahe 90°, so verschiebt schon 1′ Ablesefehler die Höhe stark. **Das Azimut der ersten Rechnung ist richtig und bleibt.** Die Höhe in einer zweiten Rechnung suchen: statt δ wird φ eingestellt, und b = 90° − δ. Der Winkel Az′ des zweiten Rechengangs ist nur Hilfswinkel und kommt nicht auf die Karte.",
+  "p18.ex_t": "φ = 48°30,0′ N, δ = 19°00,0′ N, t = 72°30,0′ W, Ablesung auf ½′",
+  "p18.hdr": [
+    "Größe",
+    "Erste Rechnung",
+    "Zweite Rechnung (vertauscht)"
+  ],
+  "p18.rows2": [
+    [
+      "eingestellt als δ",
+      "19°00,0′",
+      "48°30,0′"
+    ],
+    [
+      "b",
+      "41°30,0′",
+      "71°00,0′"
+    ],
+    [
+      "x",
+      "48°52,0′",
+      "75°06,0′"
+    ],
+    [
+      "y = b + x",
+      "90°22,0′",
+      "146°06,0′"
+    ],
+    [
+      "Az",
+      "89°49,5′",
+      "44°29,5′ (Hilfswinkel)"
+    ],
+    [
+      "h",
+      "25°31,0′ — unsicher",
+      "25°36,5′"
+    ]
+  ],
+  "p18.n40": "Die genaue Höhe ist 25°36,6′. Die erste Rechnung irrt um 5,6 sm, die zweite um 0,1. Das Azimut kommt aus der ersten: y über 90°, φ N, t westlich, also 360° − 89°49,5′ = **270°10,5′**.",
+  "p18.call": "Wird auch der Hilfswinkel Az′ größer als 85°, so hilft das Vertauschen nicht: ein anderes Gestirn wählen.",
+  "p19.title": "10. Genauigkeit und Prüfung",
+  "p19.s1": "Zu erwartender Fehler bei Ablesung auf ½′",
+  "p19.hdr1": [
+    "Az",
+    "Fehler in h, 19 von 20 Fällen",
+    "Maßnahme"
+  ],
+  "p19.rows1": [
+    [
+      "bis 75°",
+      "bis ½′",
+      "unmittelbar rechnen"
+    ],
+    [
+      "75° – 85°",
+      "bis 1′",
+      "besonders sorgfältig ablesen"
+    ],
+    [
+      "85° – 90°",
+      "bis 12′ und mehr",
+      "φ und δ vertauschen (S. 18)"
+    ]
+  ],
+  "p19.n41": "Das ist nur der Rechenfehler. Hinzu kommen Fehler der Höhenmessung und des Chronometers: 4 Sekunden bedeuten schon bis zu 1 sm.",
+  "p19.s2": "Drei Prüfungen während der Rechnung",
+  "p19.n42": "**Nach jedem Rechengang** Zeiger I dorthin zurückführen, wo er beim Klemmen stand: II muß wieder den alten Wert zeigen (δ, dann t, dann y).",
+  "p19.n43": "**Die Höhe h** muß nahe bei der gemessenen Ho liegen. Mehr als 1° Unterschied bedeutet fast immer einen Rechenfehler, nicht einen Koppelfehler.",
+  "p19.n44": "**Eine wichtige Standlinie** ein zweites Mal mit Tafel A/B rechnen; sie ist vom Rechenschieber unabhängig.",
+  "p19.s3": "Wenn das Ergebnis nicht stimmt",
+  "p19.hdr2": [
+    "Anzeichen",
+    "Wahrscheinliche Ursache"
+  ],
+  "p19.rows2": [
+    [
+      "II kehrt bei der Prüfung nicht zurück",
+      "Knopf nicht fest, Zylinder verschoben"
+    ],
+    [
+      "h um viele Grade falsch",
+      "falsche Windung; b + x statt b − x"
+    ],
+    [
+      "x und t liegen verschieden zu 90°",
+      "falsche Zahlenreihe benutzt"
+    ],
+    [
+      "h um volle 5′ oder 10′ falsch",
+      "falscher Teilungswert (S. 7)"
+    ],
+    [
+      "Azimut im falschen Viertel",
+      "falscher Pol oder Buchstabe bei t (S. 12)"
+    ]
+  ],
+  "p20.title": "11. Pflege und Nachstellen der Klemmung",
+  "p20.s1": "Aufbewahrung",
+  "p20.n45": "Nach Gebrauch das Außenrohr an den Anschlag drehen, den Innenzylinder ganz einschieben und den Knopf leicht anziehen. Das Gerät in den **Holzkasten** legen und diesen verschließen: im Seegang rollt es vom Tisch.",
+  "p20.n46": "Die Skalen nicht mit nassen Händen anfassen. Staub mit trockenem weichem Tuch abnehmen. Spiritus, Benzin und Seife greifen den Druck an. Bleistift im Notizfeld mit weichem Gummi entfernen.",
+  "p20.n47": "Den Innenzylinder gerade und ohne Ruck herausziehen. Das Gerät nicht am Knopf heben, sondern am Griff.",
+  "p20.s2": "Die Klemmung hält nicht mehr",
+  "p20.n48": "Schraube **a** am Feststellknopf lösen. Anschlagstift **b** so weit vordrehen, bis die Klemmung wieder zuverlässig ist. Schraube **a** wieder festziehen. Prüfen: bei festem Knopf lassen sich die Zylinder von Hand nicht verschieben.",
+  "fig6.a": "a — Schraube",
+  "fig6.b": "b — Anschlagstift",
+  "p20.cap": "Abb. 6 — Feststellknopf und Anschlagstift, wie auf dem Schild im Kastendeckel.",
+  "p20.call": "**Keine anderen Reparaturen vornehmen.** Ein zerlegtes Gerät verliert die Zuordnung von Skalen und Zeigern.",
+  "p21.title": "12. Rechenblatt",
+  "p21.note": "Das Blatt auf Papier übertragen. Die Zeilen folgen dem Arbeitsgang; die Buchstaben sind die des Außenrohrs.",
+  "p21.hdr": [
+    "Eintragen",
+    "Herkunft",
+    "Wert"
+  ],
+  "p21.rows": [
+    [
+      "Datum, GMT, Gestirn",
+      "Beobachtung",
+      "________________"
+    ],
+    [
+      "Ho",
+      "M.Dv. 655, F VIII",
+      "________________"
+    ],
+    [
+      "φ, λ",
+      "Koppelung",
+      "________________"
+    ],
+    [
+      "GHA, δ (N / S)",
+      "Jahrbuch",
+      "________________"
+    ],
+    [
+      "LHA",
+      "GHA + λE (− λW)",
+      "________________"
+    ],
+    [
+      "t (E / W)",
+      "LHA oder 360° − LHA",
+      "________________"
+    ],
+    [
+      "φ und δ",
+      "gleich- / ungleichnamig",
+      "________________"
+    ],
+    [
+      "b",
+      "90° − φ",
+      "________________"
+    ],
+    [
+      "x",
+      "I: 0 → t · II: δ → x",
+      "________________"
+    ],
+    [
+      "y",
+      "b + x / b − x",
+      "________________"
+    ],
+    [
+      "Az",
+      "I: x → y · II: t → Az",
+      "________________"
+    ],
+    [
+      "Az über 85°?",
+      "S. 18",
+      "________________"
+    ],
+    [
+      "h",
+      "I: Az → 0 · II: y → h",
+      "________________"
+    ],
+    [
+      "Rechtw. Azimut",
+      "S. 12",
+      "________________"
+    ],
+    [
+      "a",
+      "Ho − h",
+      "________________"
+    ]
+  ],
+  "p21.foot": "Vor dem Auftragen: h nahe bei Ho? Azimut im richtigen Viertel? a vom selben Ort abgetragen, der φ und λ lieferte?",
+  "toc.ch0": "Titelblatt",
+  "toc.ch1": "1. Zweck des Geräts",
+  "toc.ch2": "2. Aufbau",
+  "toc.ch3": "3. Ablesen der Skalen",
+  "toc.ch4": "4. Vorbereitung der Werte",
+  "toc.ch5": "5. Das Rechenschema",
+  "toc.ch6": "6. Ausführung",
+  "toc.ch7": "7. Vorzeichen- und Quadrantenregeln",
+  "toc.ch8": "8. Drei Beispiele mit Ergebnissen",
+  "toc.ch9": "9. Sonderfälle",
+  "toc.ch10": "10. Genauigkeit und Prüfung",
+  "toc.ch11": "11. Pflege und Nachstellen der Klemmung",
+  "toc.ch12": "12. Rechenblatt"
+}

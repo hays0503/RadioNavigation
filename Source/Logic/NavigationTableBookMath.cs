@@ -19,11 +19,24 @@ namespace UBOAT.Mods.RadioNavigation
         /// <summary>Second open-spread spot, beyond the pile (+Z): a companion book read alongside.</summary>
         public float BookOpenAltZ;
         public float BookOpenYawDeg;
-        /// <summary>Usable tabletop for dragged volumes (inside the rim, clear of the cabinet overhang).</summary>
+        /// <summary>Usable tabletop for dragged volumes (inside the rim, clear of the cabinet overhang, the slide rule and its case).</summary>
         public float TableMinX;
         public float TableMaxX;
         public float TableMinZ;
         public float TableMaxZ;
+        /// <summary>Wall rim: how far back a volume may go where neither the rule nor its case lies.</summary>
+        public float TableRimMinX;
+        /// <summary>Stretch along the table taken by the rule and its case; only here volumes stop at TableMinX.</summary>
+        public float RuleStripMinZ;
+        public float RuleStripMaxZ;
+        /// <summary>Axis of the MHR1 slide rule lying along the wall behind the books.</summary>
+        public float RuleX;
+        public float RuleY;
+        public float RuleZ;
+        /// <summary>Middle of the underside of the closed MHR1 case, beside the base end of the rule.</summary>
+        public float CaseX;
+        public float CaseY;
+        public float CaseZ;
         public float SeatColliderCenterY;
         public float SeatColliderSizeX;
         public float SeatColliderSizeY;
@@ -52,7 +65,10 @@ namespace UBOAT.Mods.RadioNavigation
         Almanac = 1,
 
         /// <summary>Observation logbook: the live sextant series on Rechenformular pages (Books/sight-logbook).</summary>
-        Logbook = 2
+        Logbook = 2,
+
+        /// <summary>Instructions for the MHR1 altitude slide rule lying on the table (Books/mhr1-rechenschieber).</summary>
+        SlideRule = 3
     }
 
     /// <summary>
@@ -84,20 +100,36 @@ namespace UBOAT.Mods.RadioNavigation
         private const float DeckBelowTableOffset = 0.88f;
 
         /// <summary>
-        /// Closed volumes lie in one pile (manual at the bottom, almanac, logbook on top), each a
+        /// Closed volumes lie in one pile (manual at the bottom, almanac, logbook, slide rule instructions on top), each a
         /// closed-book thickness higher and turned a little, so their spines stay visible. The
         /// open reading spot is beside the pile towards -Z: the open spread never covers a closed
-        /// book and a row of three would not fit between the rim and the pens. One station at a time.
+        /// book and a row of them would not fit between the rim and the pens. One station at a time.
         /// </summary>
         internal const float CabinetOverhangZ = 0.25f;
         /// <summary>Wooden rim inside the tabletop box that dragged volumes stay clear of.</summary>
         internal const float TableRimM = 0.012f;
 
+        /// <summary>The MHR1 slide rule stowed inside its wooden case: axis height above the case underside.</summary>
+        internal const float RuleAxisHeightM = 0.0324f;
+        internal const float RuleHalfWidthM = 0.0328f;
+        internal const float RuleHalfLengthM = 0.1415f;
+        internal const float CaseRuleAxisHeightM = 0.04145f;
+        /// <summary>Free strip kept in front of the wooden case before dragged volumes.</summary>
+        internal const float RuleClearanceM = 0.012f;
+
+        /// <summary>The wooden case: hinges reach back, the lock knob reaches out in front. Wall gap leaves clearance so the open lid clears the wall-mounted brass clock and overhead lamp shade shadow.</summary>
+        internal const float CaseBackM = 0.0546f;
+        internal const float CaseFrontM = 0.0606f;
+        internal const float CaseHalfLengthM = 0.155f;
+        internal const float CaseWallGapM = 0.105f;
+        internal const float CaseZShiftFromPileM = -0.065f;
+        internal const int SlideRuleHotkeyDigit = 5;
+
         /// <summary>Spacing above an open spread lying on the desk (cover + half block + page bulge).</summary>
         internal const float OpenStackStepY = 0.014f;
 
         internal const float RestPileStepY = 0.012f + 2f * 0.0030f + 0.001f;
-        private static readonly float[] PileYawOffsetDeg = { 0f, -7f, 6f };
+        private static readonly float[] PileYawOffsetDeg = { 0f, -7f, 6f, -3f };
 
         internal static NavigationTableBookLayout ComputeTableLayout(
             bool hasBoxCollider,
@@ -146,8 +178,8 @@ namespace UBOAT.Mods.RadioNavigation
             float maxZ = cz + sz * 0.5f;
 
             float xMargin = BookHalfHeightX + 0.02f;
-            float restX = ClampWithinSpan(cx + 0.02f, minX, maxX, xMargin);
-            float openX = ClampWithinSpan(cx + 0.03f, minX, maxX, xMargin);
+            float restX = ClampWithinSpan(cx + 0.112f, minX, maxX, xMargin);
+            float openX = ClampWithinSpan(cx + 0.115f, minX, maxX, xMargin);
             int slot = Math.Max(0, Math.Min((int)book, PileYawOffsetDeg.Length - 1));
             // The radio cabinet overhangs the -Z end of the table (~0.2 m): the open spread starts
             // past it; the pile lies one spread-half + gap + yawed closed half further on.
@@ -157,6 +189,9 @@ namespace UBOAT.Mods.RadioNavigation
             // The reading camera looks at the pile, midway between both open spots.
             float viewZ = (openZ + openAltZ) * 0.5f;
             float bookY = topY + safeCover + CoverClearanceM;
+            // The single wooden case (holding MHR1 stowed inside) sits centered between the red bulkhead valves.
+            float caseX = minX + TableRimM + CaseWallGapM + CaseBackM;
+            float caseZ = restZ + CaseZShiftFromPileM;
             float restY = bookY + slot * RestPileStepY;
 
             return new NavigationTableBookLayout
@@ -171,10 +206,19 @@ namespace UBOAT.Mods.RadioNavigation
                 BookOpenZ = openZ,
                 BookOpenAltZ = openAltZ,
                 BookOpenYawDeg = OpenYawDeg,
-                TableMinX = minX + TableRimM,
+                TableMinX = caseX + CaseFrontM + RuleClearanceM,
                 TableMaxX = maxX - TableRimM,
                 TableMinZ = minZ + CabinetOverhangZ,
                 TableMaxZ = maxZ - TableRimM,
+                TableRimMinX = minX + TableRimM,
+                RuleStripMinZ = caseZ - CaseHalfLengthM - RuleClearanceM,
+                RuleStripMaxZ = caseZ + CaseHalfLengthM + RuleClearanceM,
+                RuleX = caseX,
+                RuleY = topY + CaseRuleAxisHeightM,
+                RuleZ = caseZ,
+                CaseX = caseX,
+                CaseY = topY,
+                CaseZ = caseZ,
                 SeatColliderCenterY = (restY - topY) + RestPileStepY * 0.5f - safeCover,
                 SeatColliderSizeX = 0.21f,
                 SeatColliderSizeY = RestPileStepY,
@@ -216,7 +260,7 @@ namespace UBOAT.Mods.RadioNavigation
             return x >= minX && x <= maxX && Math.Abs(z) <= halfZ;
         }
 
-        /// <summary>Digit key that switches to a table volume at the station (1 manual, 2 almanac, 3 logbook).</summary>
+        /// <summary>Digit key that switches to a table volume at the station (1 manual, 2 almanac, 3 logbook, 4 slide rule).</summary>
         internal static int GetBookHotkey(NavigationTableBook book)
         {
             return (int)book + 1;
@@ -225,7 +269,7 @@ namespace UBOAT.Mods.RadioNavigation
         internal static bool TryGetBookForHotkey(int digit, out NavigationTableBook book)
         {
             book = NavigationTableBook.AstroManual;
-            if (digit < 1 || digit > 3)
+            if (digit < 1 || digit > PileYawOffsetDeg.Length)
                 return false;
             book = (NavigationTableBook)(digit - 1);
             return true;
@@ -242,6 +286,19 @@ namespace UBOAT.Mods.RadioNavigation
             if (lo > hi)
                 return (lo + hi) * 0.5f;
             return Math.Max(lo, Math.Min(hi, pivot));
+        }
+
+        /// <summary>
+        /// Keeps a dragged volume (half extents along the table axes) on the tabletop: along the
+        /// table first, then across it, stopping in front of the slide rule and its case only
+        /// where they lie.
+        /// </summary>
+        internal static void ClampPivotToTable(
+            NavigationTableBookLayout table, float halfX, float halfZ, ref float pivotX, ref float pivotZ)
+        {
+            pivotZ = ClampPivotToSpan(pivotZ, -halfZ, halfZ, table.TableMinZ, table.TableMaxZ);
+            bool besideRule = pivotZ + halfZ > table.RuleStripMinZ && pivotZ - halfZ < table.RuleStripMaxZ;
+            pivotX = ClampPivotToSpan(pivotX, -halfX, halfX, besideRule ? table.TableMinX : table.TableRimMinX, table.TableMaxX);
         }
 
         /// <summary>
@@ -334,6 +391,14 @@ namespace UBOAT.Mods.RadioNavigation
                     return "Beobachtungsbuch aufschlagen";
                 return "Open Sight Logbook";
             }
+            if (book == NavigationTableBook.SlideRule)
+            {
+                if (code == "ru")
+                    return "Читать руководство к линейке MHR1";
+                if (code == "de")
+                    return "Anweisung zum Rechenschieber MHR1 lesen";
+                return "Read MHR1 Slide Rule Instructions";
+            }
             if (book == NavigationTableBook.Almanac)
             {
                 if (code == "ru")
@@ -360,6 +425,14 @@ namespace UBOAT.Mods.RadioNavigation
                     return "Aktuelle Sextantenreihe auf F-Tafel-Rechenblättern (Esc — schließen)";
                 return "Current sextant series on F-Tafel forms (Esc to close)";
             }
+            if (book == NavigationTableBook.SlideRule)
+            {
+                if (code == "ru")
+                    return "Высота и азимут светила на счётной линейке (Esc — закрыть)";
+                if (code == "de")
+                    return "Höhe und Azimut mit dem Höhenrechenschieber (Esc — schließen)";
+                return "Altitude and azimuth with the slide rule (Esc to close)";
+            }
             if (book == NavigationTableBook.Almanac)
             {
                 if (code == "ru")
@@ -375,6 +448,26 @@ namespace UBOAT.Mods.RadioNavigation
             if (code == "de")
                 return "M.Dv. Nr. 655 und F-Tafel VIII aufschlagen (Esc \u2014 schlie\u00dfen)";
             return "Open M.Dv. Nr. 655 Celestial Manual & F VIII Tables (Esc to close)";
+        }
+
+        internal static string GetSlideRuleActionLabel(string language)
+        {
+            string code = NormalizeLang(language);
+            if (code == "ru")
+                return "Взять линейку MHR1";
+            if (code == "de")
+                return "Höhenrechenschieber MHR1 nehmen";
+            return "Take MHR1 Slide Rule";
+        }
+
+        internal static string GetSlideRuleActionDescription(string language)
+        {
+            string code = NormalizeLang(language);
+            if (code == "ru")
+                return "Открыть футляр и взять счётную линейку в руки (Esc — выйти)";
+            if (code == "de")
+                return "Etui öffnen und Rechenschieber aufnehmen (Esc — verlassen)";
+            return "Open the case and take the slide rule (Esc to leave)";
         }
 
         private static bool IsUsableBox(float cx, float cy, float cz, float sx, float sy, float sz)

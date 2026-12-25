@@ -45,7 +45,15 @@ namespace UBOAT.Mods.RadioNavigation
             {
                 Debug.Log(LogPrefix + " take ignored outside FPP"); return;
             }
+            UJagdStopwatchController.SuspendActiveForOtherTool();
             heldModel.Take();
+        }
+
+        internal void StowHandheldForOtherTool()
+        {
+            Close();
+            heldModel.Suspend();
+            heldAimWasDown = false;
         }
 
         private void TryAimHeldModel()

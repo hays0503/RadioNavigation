@@ -40,7 +40,7 @@ Compiled game/modding knowledge base (built 2026-08-24 during free-token window;
 
 ## Project identity
 
-C# .NET Standard 2.0 Unity mod for [UBOAT](https://www.deepwaterstudio.com/uboot) (WW2 submarine sim). Consol/Sonne radio nav beacon panel, audio synthesis, bearing diagnostics, accurate star sky. Namespace: `UBOAT.Mods.RadioNavigation`. Author: testui, Version: 2.1 (= Manifest.json).
+C# .NET Standard 2.0 Unity mod for [UBOAT](https://www.deepwaterstudio.com/uboot) (WW2 submarine sim). Consol/Sonne radio nav beacon panel, audio synthesis, bearing diagnostics, accurate star sky. Namespace: `UBOAT.Mods.RadioNavigation`. Author: hays0503, Version: 2.1 (= Manifest.json).
 
 ## Build system
 
@@ -138,12 +138,12 @@ Compiles the mod's `Source\**\*.cs` against a **clean, non-obfuscated signature-
 
 ### Проверки
 
-<!-- gate-snapshot: date=2026-11-24 tests=1910 sourcecheck=178 analyzers=76 -->
+<!-- gate-snapshot: date=2026-12-24 tests=2222 sourcecheck=177 analyzers=81 -->
 
 - `Tools/gates.ps1` = build → SourceCheck + quick → tests → PVS, fail-fast.
   `-Parallel` — быстрая/медленная линии.
-- Снимок **2026-11-23**: tests **1877 PASS / 0 FAIL**,
-  SourceCheck **178 PASS / 0 FAIL**, analyzers **76 PASS / 0 FAIL**.
+- Снимок **2026-12-24**: tests **2212 PASS / 0 FAIL**,
+  SourceCheck **177 PASS / 0 FAIL**, analyzers **81 PASS / 0 FAIL**.
   Историю счётчика не выдавать за текущий прогон.
 - Baseline Roslynator обновлён **2026-11-21** (`-UpdateBaseline`): в дереве
   уже были 16 не учтённых предупреждений CPlath UI, эти файлы не менялись;

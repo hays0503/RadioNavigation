@@ -523,6 +523,23 @@ def render_title_page(page, loc, w, h) -> str:
       <!-- North Star above pivot -->
       <polygon points="90,10 93,20 103,23 93,26 90,36 87,26 77,23 87,20" fill="#6e1c14"/>
     </svg>"""
+    elif page.get("emblem") == "mhr1":
+        emblem = """
+    <svg viewBox="0 0 180 180" width="154" height="154" style="margin: 22px auto 20px auto; display:block;">
+      <circle cx="90" cy="90" r="82" fill="none" stroke="#1c1813" stroke-width="2.2"/>
+      <circle cx="90" cy="90" r="74" fill="none" stroke="#1c1813" stroke-width="1.0" stroke-dasharray="3,4"/>
+      <!-- Zig-zag of the calculation scheme behind the extended slide rule -->
+      <path d="M 30,58 L 150,76 L 30,104 L 150,122" fill="none" stroke="#6e1c14" stroke-width="2.0"/>
+      <g fill="#efe6d0" stroke="#1c1813" stroke-width="2.4">
+        <rect x="76" y="20" width="28" height="10"/><rect x="70" y="32" width="40" height="6"/>
+        <rect x="75" y="38" width="30" height="46"/><rect x="71" y="84" width="38" height="52"/>
+        <rect x="69" y="138" width="42" height="20"/>
+      </g>
+      <path d="M 76,50 l 28,-3 M 76,58 l 28,-3 M 76,66 l 28,-3 M 76,74 l 28,-3 M 76,82 l 28,-3
+               M 77,139 v 18 M 84,139 v 18 M 90,139 v 18 M 96,139 v 18 M 103,139 v 18" stroke="#1c1813" stroke-width="1.2"/>
+      <rect x="78" y="92" width="24" height="20" fill="none" stroke="#1c1813" stroke-width="1.6"/>
+      <polygon points="90,97 96,108 84,108" fill="#6e1c14"/>
+    </svg>"""
     else:
         emblem = """
     <svg viewBox="0 0 180 180" width="150" height="150" style="margin: 26px auto 24px auto; display:block;">
@@ -685,7 +702,12 @@ def render_article_page(page, book_dir: Path, loc, w, h) -> str:
             parts.append(f'<div class="figure-wrap">{svg_raw}<div class="figure-caption">{cap}</div></div>')
 
     parts.append(f'<div class="running-footer">{html.escape(page["printedPage"])}</div>')
-    return f'<!DOCTYPE html><html><head><meta charset="utf-8"><style>{common_css(w, h, page["side"])}</style></head><body><div class="page">{"".join(parts)}</div></body></html>'
+    # Optional larger type for pages with little text; header, folio and figures keep their size
+    scale = page.get("textScale")
+    scale_css = (f'.page > :not(.running-header):not(.running-footer):not(.figure-wrap) {{ zoom: {scale}; }}'
+                 ' .figure-wrap { margin-bottom: 16px; }'
+                 if scale else "")
+    return f'<!DOCTYPE html><html><head><meta charset="utf-8"><style>{common_css(w, h, page["side"])}{scale_css}</style></head><body><div class="page">{"".join(parts)}</div></body></html>'
 
 
 def render_sonne_table_page(page, loc, w, h) -> str:
@@ -1140,7 +1162,7 @@ def fit_cover_font(draw: ImageDraw.ImageDraw, text: str, max_size: int, max_widt
 
 def generate_pbr_textures(out_dir: Path, locales_map: dict, cover_theme: str = "sonne"):
     """Generate authentic 1942 Kriegsmarine hardcover PBR textures (albedo, normal, paper edge)."""
-    rng = random.Random({"astronav": 19420655, "jahrbuch": 19391945, "logbook": 19420301}.get(cover_theme, 19420906))
+    rng = random.Random({"astronav": 19420655, "jahrbuch": 19391945, "logbook": 19420301, "mhr1": 19420111}.get(cover_theme, 19420906))
     # Distinct Kriegsmarine cloth bindings: slate-navy for M.Dv. 906, deep oxblood-burgundy for M.Dv. 655
     if cover_theme == "astronav":
         base_rgb = (56, 24, 26)
@@ -1153,6 +1175,10 @@ def generate_pbr_textures(out_dir: Path, locales_map: dict, cover_theme: str = "
         # Black-brown oilcloth of a working observation book
         base_rgb = (30, 26, 22)
         back_rgb = (27, 23, 20)
+    elif cover_theme == "mhr1":
+        # Tobacco-brown cloth for the slide rule manual, close to its wooden case
+        base_rgb = (62, 42, 24)
+        back_rgb = (55, 37, 21)
     else:
         base_rgb = (28, 36, 44)
         back_rgb = (26, 33, 40)
@@ -1240,6 +1266,19 @@ def generate_pbr_textures(out_dir: Path, locales_map: dict, cover_theme: str = "
             cdraw.arc([cx - 13, ey - 12, cx + 1, ey + 4], start=180, end=360, fill=gold, width=3)
             cdraw.arc([cx - 1, ey - 12, cx + 13, ey + 4], start=180, end=360, fill=gold, width=3)
             cdraw.line([(cx, ey - 4), (cx, ey + 14)], fill=gold, width=3)
+        elif cover_theme == "mhr1":
+            # The slide rule with its inner cylinder drawn out, over the zig-zag of the scheme
+            cdraw.ellipse([cx - 88, ey - 88, cx + 88, ey + 88], outline=gold, width=3)
+            cdraw.ellipse([cx - 78, ey - 78, cx + 78, ey + 78], outline=gold_dim, width=1)
+            zig = [(cx - 60, ey - 32), (cx + 60, ey - 14), (cx - 60, ey + 14), (cx + 60, ey + 32)]
+            cdraw.line(zig, fill=gold_dim, width=3)
+            for x0, y0, x1, y1 in ((-14, -70, 14, -60), (-20, -58, 20, -52), (-15, -52, 15, -6),
+                                   (-19, -6, 19, 46), (-21, 48, 21, 68)):
+                cdraw.rectangle([cx + x0, ey + y0, cx + x1, ey + y1], fill=(br, bg, bb), outline=gold, width=3)
+            for k in range(5):
+                cdraw.line([(cx - 11, ey - 42 + k * 8), (cx + 11, ey - 44 + k * 8)], fill=gold, width=2)
+            cdraw.rectangle([cx - 11, ey + 2, cx + 11, ey + 22], outline=gold_dim, width=2)
+            cdraw.polygon([(cx, ey + 9), (cx + 6, ey + 19), (cx - 6, ey + 19)], fill=gold)
         else:
             # Stylized Kriegsmarine RDF compass rose emblem
             cdraw.ellipse([cx - 86, ey - 86, cx + 86, ey + 86], outline=gold, width=3)

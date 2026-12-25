@@ -67,6 +67,8 @@ namespace UBOAT.Mods.RadioNavigation
         private Transform dofTargetAnchor;
         private Quaternion baseLocalRotation = Quaternion.identity;
         private DeskBookRig deskBook;
+        private SlideRuleRig slideRule;
+        private bool isSlideRuleSeat;
         private NavigationTableBook tableBook;
         private SightLogbookPainter logbookPainter;
         /// <summary>Book the pointer, action bar, pan and zoom act on: this station's own volume or a companion.</summary>
@@ -102,10 +104,14 @@ namespace UBOAT.Mods.RadioNavigation
         private FloatTween activeCameraTween;
         private NavBookCameraAnchorGuard anchorGuard;
         private readonly DeskBookActionBar bookActionBar = new DeskBookActionBar();
+        private readonly SlideRuleActionBar slideRuleActionBar = new SlideRuleActionBar();
         private readonly BookRmbDragTracker bookRmbDrag = new BookRmbDragTracker();
+        private readonly BookRmbDragTracker slideRuleRmbDrag = new BookRmbDragTracker();
         private readonly DeskLampTapTracker<DeskLampRig> lampTap = new DeskLampTapTracker<DeskLampRig>();
         private DeskLampRig hoveredLamp;
         private readonly NavigationTableDesk tableDesk = new NavigationTableDesk();
+        /// <summary>Key 4 is shared with the sextant's lens, so every reader of it samples the edge.</summary>
+        private readonly HeldKeyEdge fourthBookKeyEdge = new HeldKeyEdge();
         private SelectablesRaycaster suppressedWorldRaycaster;
         private string hoveredBookTooltip;
         private bool isPointerOverBook;
@@ -150,6 +156,11 @@ namespace UBOAT.Mods.RadioNavigation
             get { return tableBook; }
         }
 
+        internal bool IsSlideRuleSeat
+        {
+            get { return isSlideRuleSeat; }
+        }
+
         internal bool HasCameraAnchor
         {
             get { return RadioDFPoseMath.IsCameraAnchorUsable(cameraAnchor != null, IsAnchorActiveInHierarchy()); }
@@ -159,7 +170,8 @@ namespace UBOAT.Mods.RadioNavigation
         {
             get
             {
-                if (!this.IsNotNull() || !deskBook.IsNotNull())
+                bool targetReady = isSlideRuleSeat ? slideRule.IsNotNull() : deskBook.IsNotNull();
+                if (!this.IsNotNull() || !targetReady)
                     return false;
                 return RadioDFPoseMath.IsSeatUsable(true, isActiveAndEnabled, cameraAnchor != null, IsAnchorActiveInHierarchy());
             }
@@ -184,6 +196,7 @@ namespace UBOAT.Mods.RadioNavigation
             NavigationTableBook which)
         {
             DetachAnchorGuard();
+            isSlideRuleSeat = false;
             tableBook = which;
             logbookPainter = which == NavigationTableBook.Logbook ? SightLogbookPainter.Attach(book) : null;
             cameraAnchor = camAnchor;
@@ -192,6 +205,26 @@ namespace UBOAT.Mods.RadioNavigation
             deskBook = book;
             if (book.IsNotNull())
                 book.SwitchHotkey = NavigationTableBookMath.GetBookHotkey(which);
+            seatCollider = fppClickCollider;
+            AttachAnchorGuard(camAnchor);
+            CacheCurrentDofTarget();
+        }
+
+        internal void ConfigureSlideRuleSeat(
+            Transform camAnchor,
+            Transform dofAnchor,
+            Quaternion initialLocalRotation,
+            SlideRuleRig rig,
+            Collider fppClickCollider)
+        {
+            DetachAnchorGuard();
+            isSlideRuleSeat = true;
+            slideRule = rig;
+            deskBook = null;
+            logbookPainter = null;
+            cameraAnchor = camAnchor;
+            dofTargetAnchor = dofAnchor;
+            baseLocalRotation = initialLocalRotation;
             seatCollider = fppClickCollider;
             AttachAnchorGuard(camAnchor);
             CacheCurrentDofTarget();
@@ -226,6 +259,7 @@ namespace UBOAT.Mods.RadioNavigation
             pendingHandoffRestore = false;
             rmbLooking = false;
             bookRmbDrag.Reset();
+            slideRuleRmbDrag.Reset();
             activeController = controller;
             activeOperator = controller != null ? controller.Character : null;
             mapSuspendedOperator = null;
@@ -290,6 +324,7 @@ namespace UBOAT.Mods.RadioNavigation
                 StepTableBooks(rayCam);
                 HideTooltip();
                 bookActionBar.Hide();
+                slideRuleActionBar.Hide();
                 StepCameraLook(controller);
                 if (!controller.IsFullInterfaceVisible)
                     StepWheelZoom(scroll);
@@ -397,6 +432,11 @@ namespace UBOAT.Mods.RadioNavigation
             return focusBook.IsNotNull() && focusBook.IsReadingOrTransitioning;
         }
 
+        private bool IsSlideRuleActive()
+        {
+            return slideRule.IsNotNull() && slideRule.IsActiveForReader;
+        }
+
         /// <summary>Refreshes per-volume decorations (the logbook's graphite values) before it opens.</summary>
         private void PrepareBookForOpening()
         {
@@ -414,8 +454,11 @@ namespace UBOAT.Mods.RadioNavigation
                     continue;
                 tableCompanions.Add(other);
             }
+            if (!slideRule.IsNotNull() && transform.parent != null)
+                slideRule = transform.parent.GetComponentInChildren<SlideRuleRig>(true);
             tableDesk.Clear();
-            tableDesk.Add(deskBook);
+            if (deskBook.IsNotNull())
+                tableDesk.Add(deskBook);
             for (int i = 0; i < tableCompanions.Count; i++)
                 tableDesk.Add(tableCompanions[i].deskBook);
         }
@@ -432,6 +475,8 @@ namespace UBOAT.Mods.RadioNavigation
                 if (book.IsNotNull())
                     book.StepBook(dt, rayCam);
             }
+            if (slideRule.IsNotNull())
+                slideRule.StepRule(dt, rayCam);
         }
 
         /// <summary>Puts every volume back where it lay (and open or closed) when the station was last left.</summary>
@@ -448,8 +493,8 @@ namespace UBOAT.Mods.RadioNavigation
 
         private NavigationBookController FindTableOwner(NavigationTableBook wanted)
         {
-            if (tableBook == wanted)
-                return deskBook.IsNotNull() ? this : null;
+            if (!isSlideRuleSeat && tableBook == wanted && deskBook.IsNotNull())
+                return this;
             for (int i = 0; i < tableCompanions.Count; i++)
             {
                 NavigationBookController c = tableCompanions[i];
@@ -482,8 +527,15 @@ namespace UBOAT.Mods.RadioNavigation
             return book.PickUpOpenFromDesk();
         }
 
-        private static int ReadBookHotkeyDigit()
+        private static bool IsFourthBookKeyDown()
         {
+            return Input.GetKey(KeyCode.Alpha4) || Input.GetKey(KeyCode.Keypad4);
+        }
+
+        private int ReadBookHotkeyDigit()
+        {
+            if (fourthBookKeyEdge.Advance(IsFourthBookKeyDown()))
+                return 4;
             if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1))
                 return 1;
             if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2))
@@ -503,6 +555,8 @@ namespace UBOAT.Mods.RadioNavigation
                 if (book.IsNotNull())
                     book.ReturnToPileRememberingLayout();
             }
+            if (slideRule.IsNotNull())
+                slideRule.ForceStowImmediate();
             tableCompanions.Clear();
             tableDesk.Clear();
             focusBook = deskBook;
@@ -682,8 +736,11 @@ namespace UBOAT.Mods.RadioNavigation
             AddCursorVisibilitySafe(GetService<CursorManager>());
             CollectTableCompanions();
             RestoreTableLayout();
+            fourthBookKeyEdge.Synchronize(IsFourthBookKeyDown());
             focusBook = deskBook;
-            if (deskBook.IsNotNull())
+            if (isSlideRuleSeat && slideRule.IsNotNull())
+                slideRule.TakeFromCase();
+            else if (deskBook.IsNotNull())
                 SwitchToTableBook(tableBook);
 
             if (controller == null)
@@ -696,14 +753,19 @@ namespace UBOAT.Mods.RadioNavigation
 
         private void UpdateLookMode(UnityEngine.Camera rayCam, bool fullInterface)
         {
+            if (IsSlideRuleActive())
+            {
+                tableDesk.EndDrag();
+                bookRmbDrag.Reset();
+                ReleaseRmbLookIfActive();
+                UpdateSlideRuleRmbDrag();
+                return;
+            }
+            slideRuleRmbDrag.Reset();
             if (IsBookFocused())
             {
                 tableDesk.EndDrag();
-                if (rmbLooking)
-                {
-                    rmbLooking = false;
-                    AddCursorVisibilitySafe(GetService<CursorManager>());
-                }
+                ReleaseRmbLookIfActive();
                 UpdateFocusedBookRmbDrag();
                 return;
             }
@@ -729,6 +791,34 @@ namespace UBOAT.Mods.RadioNavigation
             {
                 cursorManager.AddCursorVisibilityFlag(this);
             }
+        }
+
+        private void ReleaseRmbLookIfActive()
+        {
+            if (!rmbLooking)
+                return;
+            rmbLooking = false;
+            AddCursorVisibilitySafe(GetService<CursorManager>());
+        }
+
+        private void UpdateSlideRuleRmbDrag()
+        {
+            Vector3 mouse = Input.mousePosition;
+            if (Input.GetMouseButtonDown(1))
+                slideRuleRmbDrag.Begin(mouse.x, mouse.y);
+
+            if (Input.GetMouseButton(1))
+            {
+                float dx;
+                float dy;
+                if (slideRuleRmbDrag.Move(mouse.x, mouse.y, out dx, out dy) && slideRule.IsNotNull())
+                    slideRule.PanInHands(dx, dy, Screen.height, currentFovDeg);
+                return;
+            }
+
+            bool quickClick;
+            if (slideRuleRmbDrag.End(out quickClick) && quickClick && slideRule.IsNotNull())
+                slideRule.ReturnToCase();
         }
 
         /// <summary>
@@ -783,7 +873,9 @@ namespace UBOAT.Mods.RadioNavigation
         /// <summary>RMB is moving a book: across the desk, or the one in hands.</summary>
         private bool IsRmbCarryingBook()
         {
-            return tableDesk.IsDragging || (IsBookFocused() && bookRmbDrag.IsHeld);
+            return tableDesk.IsDragging
+                || (IsBookFocused() && bookRmbDrag.IsHeld)
+                || (IsSlideRuleActive() && slideRuleRmbDrag.IsHeld);
         }
 
         private void HandleBookInteraction(GenericCameraController controller)
@@ -799,15 +891,22 @@ namespace UBOAT.Mods.RadioNavigation
             hoveredLamp = null;
             if (!focusBook.IsNotNull())
                 focusBook = deskBook;
-            if (controller.IsFullInterfaceVisible || focusBook == null)
+            if (controller.IsFullInterfaceVisible)
             {
+                fourthBookKeyEdge.Synchronize(IsFourthBookKeyDown());
+                slideRuleActionBar.Hide();
                 SetCursorDefaultSafe(cursorManager);
                 return;
             }
 
-            NavigationTableBook hotkeyBook;
-            if (NavigationTableBookMath.TryGetBookForHotkey(ReadBookHotkeyDigit(), out hotkeyBook))
-                SwitchToTableBook(hotkeyBook);
+            HandleTableHotkeys();
+            if (HandleSlideRulePointerIfActive(controller, mouse, click, cursorManager))
+                return;
+            if (focusBook == null)
+            {
+                HandleCaseHoverWithoutFocus(controller, mouse, click, cursorManager);
+                return;
+            }
 
             if (IsRmbCarryingBook())
             {
@@ -830,11 +929,19 @@ namespace UBOAT.Mods.RadioNavigation
             if (cam == null)
                 return;
 
+            HandleDeskWorldRaycast(cam, mouse, click, cursorManager);
+        }
+
+        private void HandleDeskWorldRaycast(UnityEngine.Camera cam, Vector3 mouse, bool click, CursorManager cursorManager)
+        {
             Ray ray = cam.ScreenPointToRay(mouse);
             NavigationBookController owner;
             DeskBookRig hovered = PickHoveredTableBook(ray, out owner);
+            if (TryHoverClosedCase(ray, hovered, click, cursorManager))
+                return;
             if (TryHoverLamp(ray, hovered, click, cursorManager))
                 return;
+            string tip;
             if (hovered != null && hovered.TryHover(ray, out tip))
             {
                 isPointerOverBook = true;
@@ -849,6 +956,103 @@ namespace UBOAT.Mods.RadioNavigation
             SetCursorDefaultSafe(cursorManager);
             if (click && IsBookFocused() && !focusBook.IsOpeningToReader)
                 focusBook.RequestClose();
+        }
+
+        private void HandleTableHotkeys()
+        {
+            NavigationTableBook hotkeyBook;
+            if (NavigationTableBookMath.TryGetBookForHotkey(ReadBookHotkeyDigit(), out hotkeyBook))
+            {
+                if (IsSlideRuleActive())
+                    slideRule.ReturnToCase();
+                SwitchToTableBook(hotkeyBook);
+                return;
+            }
+            if (Input.GetKeyDown(KeyCode.Alpha5) || Input.GetKeyDown(KeyCode.Keypad5))
+                ToggleSlideRuleHotkey();
+        }
+
+        private void ToggleSlideRuleHotkey()
+        {
+            if (!slideRule.IsNotNull())
+                return;
+            if (slideRule.IsActiveForReader)
+            {
+                slideRule.ReturnToCase();
+                return;
+            }
+            LayDownFocusBook();
+            slideRule.TakeFromCase();
+        }
+
+        private bool HandleSlideRulePointerIfActive(
+            GenericCameraController controller,
+            Vector3 mouse,
+            bool click,
+            CursorManager cursorManager)
+        {
+            if (!IsSlideRuleActive())
+                return false;
+            ClearOtherHighlights(null);
+            if (Input.GetKeyDown(KeyCode.L) && slideRule.IsInHand)
+                slideRule.ToggleLock();
+            if (slideRuleRmbDrag.IsHeld)
+            {
+                SetCursorHoverSafe(cursorManager);
+                return true;
+            }
+            string lang = BookNavigationState.ResolveLanguageCode(GameLanguageResolver.GetCurrentLanguage());
+            string tip;
+            if (slideRuleActionBar.TryHandlePointer(slideRule, mouse, click, lang, out tip))
+            {
+                hoveredBookTooltip = tip;
+                SetCursorHoverSafe(cursorManager);
+                return true;
+            }
+            UnityEngine.Camera cam = ResolveRaycastCamera(controller);
+            if (cam != null && slideRule.TryHandleInHandPointer(
+                cam.ScreenPointToRay(mouse), mouse, click, Input.GetMouseButton(0), Input.GetMouseButtonUp(0), lang, out tip))
+            {
+                hoveredBookTooltip = tip;
+                SetCursorHoverSafe(cursorManager);
+                return true;
+            }
+            SetCursorDefaultSafe(cursorManager);
+            return true;
+        }
+
+        private void HandleCaseHoverWithoutFocus(
+            GenericCameraController controller,
+            Vector3 mouse,
+            bool click,
+            CursorManager cursorManager)
+        {
+            UnityEngine.Camera cam = ResolveRaycastCamera(controller);
+            if (cam == null || !TryHoverClosedCase(cam.ScreenPointToRay(mouse), null, click, cursorManager))
+                SetCursorDefaultSafe(cursorManager);
+        }
+
+        private bool TryHoverClosedCase(Ray ray, DeskBookRig hoveredBook, bool click, CursorManager cursorManager)
+        {
+            if (IsBookFocused() || !slideRule.IsNotNull())
+                return false;
+            string lang = BookNavigationState.ResolveLanguageCode(GameLanguageResolver.GetCurrentLanguage());
+            float caseDist;
+            string tip;
+            if (!slideRule.TryHoverClosedCase(ray, lang, out caseDist, out tip))
+                return false;
+            float bookDist;
+            if (hoveredBook != null && hoveredBook.TryRaycastDistance(ray, out bookDist) && bookDist < caseDist)
+                return false;
+            ClearOtherHighlights(null);
+            hoveredBookTooltip = tip;
+            SetCursorHoverSafe(cursorManager);
+            if (click)
+            {
+                LayDownFocusBook();
+                slideRule.TakeFromCase();
+            }
+            return true;
         }
 
         /// <summary>RMB tap on the wall lamp swings it aside or back (a longer hold keeps looking around).</summary>
@@ -930,6 +1134,15 @@ namespace UBOAT.Mods.RadioNavigation
 
         private void SyncBookActionBar(GenericCameraController controller, UnityEngine.Camera rayCam)
         {
+            if (IsSlideRuleActive())
+            {
+                bookActionBar.Hide();
+                bool allowRuleUi = isReading && !slideRuleRmbDrag.IsHeld && !controller.IsFullInterfaceVisible;
+                string lang = BookNavigationState.ResolveLanguageCode(GameLanguageResolver.GetCurrentLanguage());
+                slideRuleActionBar.SyncAndLayout(transform, slideRule, allowRuleUi, lang);
+                return;
+            }
+            slideRuleActionBar.Hide();
             bool allowUi = isReading && !bookRmbDrag.IsHeld && !controller.IsFullInterfaceVisible;
             bookActionBar.SyncAndLayout(
                 transform,
@@ -945,6 +1158,11 @@ namespace UBOAT.Mods.RadioNavigation
         {
             if (controller.IsFullInterfaceVisible)
                 return;
+            if (IsSlideRuleActive())
+            {
+                slideRule.AdjustReadingZoom(scroll);
+                return;
+            }
             if (IsBookFocused())
             {
                 focusBook.AdjustReadingZoom(scroll);
@@ -1078,10 +1296,12 @@ namespace UBOAT.Mods.RadioNavigation
         {
             rmbLooking = false;
             bookRmbDrag.Reset();
+            slideRuleRmbDrag.Reset();
             hoveredBookTooltip = null;
             isPointerOverBook = false;
             HideTooltip();
             bookActionBar.Hide();
+            slideRuleActionBar.Hide();
             ResetTableBooks();
             SetSeatColliderEnabled(true);
 
@@ -1580,7 +1800,44 @@ namespace UBOAT.Mods.RadioNavigation
 
         public static string ProbeEnterStation()
         {
-            NavigationBookActivator activator = FindObjectOfType<NavigationBookActivator>();
+            NavigationBookController[] all = FindObjectsOfType<NavigationBookController>();
+            NavigationBookActivator activator = null;
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (!all[i].isSlideRuleSeat)
+                {
+                    activator = all[i].GetComponent<NavigationBookActivator>();
+                    if (activator != null)
+                        break;
+                }
+            }
+            return ActivateSeatProbe(activator);
+        }
+
+        public static string ProbeEnterSlideRule()
+        {
+            NavigationBookController[] all = FindObjectsOfType<NavigationBookController>();
+            NavigationBookActivator activator = null;
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i].isSlideRuleSeat)
+                {
+                    activator = all[i].GetComponent<NavigationBookActivator>();
+                    break;
+                }
+            }
+            return ActivateSeatProbe(activator);
+        }
+
+        public static string ProbeSlideRuleAction(string action)
+        {
+            NavigationBookController ctrl = FindPreferred();
+            SlideRuleRig rig = ctrl != null && ctrl.slideRule.IsNotNull() ? ctrl.slideRule : FindObjectOfType<SlideRuleRig>();
+            return rig != null ? rig.ProbeAction(action) : "missing-rule";
+        }
+
+        private static string ActivateSeatProbe(NavigationBookActivator activator)
+        {
             GameMainCamera cam = GameMainCamera.Instance;
             if (activator == null || cam == null || cam.FPPController == null)
                 return "missing-activator-or-fpp";

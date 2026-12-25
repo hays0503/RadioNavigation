@@ -21,6 +21,7 @@ namespace UBOAT.Mods.RadioNavigation
         internal const string AstroNavObjectName = "RadioNav_AstroNavBook";
         internal const string AlmanacObjectName = "RadioNav_NautischesJahrbuch";
         internal const string LogbookObjectName = "RadioNav_SightLogbook";
+        internal const string SlideRuleManualObjectName = "RadioNav_SlideRuleManual";
         private const int InteriorLayer = 23;
         private const float DefaultReadingDistanceM = 0.255f;
         /// <summary>
@@ -75,10 +76,7 @@ namespace UBOAT.Mods.RadioNavigation
         private Vector3[] openSpots = new Vector3[0];
         private bool openPlacementPinned;
         private bool hasTableBounds;
-        private float tableMinX;
-        private float tableMaxX;
-        private float tableMinZ;
-        private float tableMaxZ;
+        private NavigationTableBookLayout tableLayout;
         private int pileSlot;
         private float pileStepY;
         private int stackOrder;
@@ -98,7 +96,6 @@ namespace UBOAT.Mods.RadioNavigation
         private GameObject openSpineGo;
         private GameObject spineCreaseGo;
         private Transform leftBlockTf;
-        private Transform rightBlockTf;
         private Transform leftPageTf;
         private Transform rightPageTf;
         private Transform turningPageTf;
@@ -193,18 +190,15 @@ namespace UBOAT.Mods.RadioNavigation
         /// <summary>
         /// Makes this a Navigation Table volume: it starts in pile <paramref name="slot"/> (one
         /// <paramref name="stepY"/> per slot above the base pose), offers <paramref name="spots"/>
-        /// as default open places and may be dragged within the tabletop bounds.
+        /// as default open places and may be dragged within the tabletop of <paramref name="layout"/>.
         /// </summary>
-        internal void ConfigureTableDesk(int slot, float stepY, Vector3[] spots, float minX, float maxX, float minZ, float maxZ)
+        internal void ConfigureTableDesk(int slot, float stepY, Vector3[] spots, NavigationTableBookLayout layout)
         {
             pileSlot = Math.Max(0, slot);
             pileStepY = stepY;
             openSpots = spots ?? new Vector3[0];
-            hasTableBounds = maxX > minX && maxZ > minZ;
-            tableMinX = minX;
-            tableMaxX = maxX;
-            tableMinZ = minZ;
-            tableMaxZ = maxZ;
+            hasTableBounds = layout.TableMaxX > layout.TableMinX && layout.TableMaxZ > layout.TableMinZ;
+            tableLayout = layout;
             ResetToDeskImmediate();
         }
 
@@ -323,8 +317,9 @@ namespace UBOAT.Mods.RadioNavigation
             float ex = Mathf.Abs(ax.x) + Mathf.Abs(az.x);
             float ez = Mathf.Abs(ax.z) + Mathf.Abs(az.z);
             Vector3 target = closed ? closedDeskLocalPos : restOpenLocalPos;
-            target.x = NavigationTableBookMath.ClampPivotToSpan(desired.x, -ex, ex, tableMinX, tableMaxX);
-            target.z = NavigationTableBookMath.ClampPivotToSpan(desired.z, -ez, ez, tableMinZ, tableMaxZ);
+            target.x = desired.x;
+            target.z = desired.z;
+            NavigationTableBookMath.ClampPivotToTable(tableLayout, ex, ez, ref target.x, ref target.z);
             if (closed)
             {
                 closedDeskLocalPos = target;
@@ -782,7 +777,7 @@ namespace UBOAT.Mods.RadioNavigation
             leftBlockTf = CreateMeshPart(innerRoot, "PageBlockLeft", leftBlockMesh, pageEdgeMat, false).transform;
 
             rightBlockMesh = RegisterMesh(BookMeshBuilder.CreateFannedPageBlockMesh(pw, ph, false, out rightBlockScratch));
-            rightBlockTf = CreateMeshPart(innerRoot, "PageBlockRight", rightBlockMesh, pageEdgeMat, false).transform;
+            _ = CreateMeshPart(innerRoot, "PageBlockRight", rightBlockMesh, pageEdgeMat, false);
 
             int staticVertCount = (BookMeshBuilder.StaticSegX + 1) * (BookMeshBuilder.StaticSegY + 1);
             leftPageScratch = new Vector3[staticVertCount];
@@ -1544,22 +1539,28 @@ namespace UBOAT.Mods.RadioNavigation
                 tocHighlightTf.gameObject.SetActive(false);
         }
 
+        private string FallbackTitle()
+        {
+            if (string.Equals(bookId, "astronav-ftafel", StringComparison.Ordinal))
+                return "M.Dv. Nr. 655";
+            if (string.Equals(bookId, "nautisches-jahrbuch", StringComparison.Ordinal))
+                return "Nautisches Jahrbuch";
+            if (string.Equals(bookId, "sight-logbook", StringComparison.Ordinal))
+                return "Beobachtungsbuch";
+            if (string.Equals(bookId, "mhr1-rechenschieber", StringComparison.Ordinal))
+                return "Höhenrechenschieber MHR1";
+            return "Elektra-Sonne";
+        }
+
         private string FormatCoverTooltip(bool onDesk)
         {
-            string fallbackTitle = "Elektra-Sonne";
-            if (string.Equals(bookId, "astronav-ftafel", StringComparison.Ordinal))
-                fallbackTitle = "M.Dv. Nr. 655";
-            else if (string.Equals(bookId, "nautisches-jahrbuch", StringComparison.Ordinal))
-                fallbackTitle = "Nautisches Jahrbuch";
-            else if (string.Equals(bookId, "sight-logbook", StringComparison.Ordinal))
-                fallbackTitle = "Beobachtungsbuch";
-            string title = metadata != null ? metadata.Title : fallbackTitle;
+            string title = metadata != null ? metadata.Title : FallbackTitle();
             string key = switchHotkey > 0 ? " · " + switchHotkey : string.Empty;
             if (activeLangCode == "ru")
-                return title + (onDesk ? " [ЛКМ: взять" + key + "]" : " [ЛКМ: открыть · ПКМ-удерж.: двигать · Esc: положить]");
+                return title + (onDesk ? " [ЛКМ: взять" + key + (hasTableBounds ? " · ПКМ-удерж.: двигать" : string.Empty) + "]" : " [ЛКМ: открыть · ПКМ-удерж.: двигать · Esc: положить]");
             if (activeLangCode == "de")
-                return title + (onDesk ? " [LMT: aufnehmen" + key + "]" : " [LMT: aufschlagen · RMT halten: verschieben · Esc: ablegen]");
-            return title + (onDesk ? " [LMB: pick up" + key + "]" : " [LMB: open · Hold RMB: move · Esc: put down]");
+                return title + (onDesk ? " [LMT: aufnehmen" + key + (hasTableBounds ? " · RMT halten: verschieben" : string.Empty) + "]" : " [LMT: aufschlagen · RMT halten: verschieben · Esc: ablegen]");
+            return title + (onDesk ? " [LMB: pick up" + key + (hasTableBounds ? " · Hold RMB: move" : string.Empty) + "]" : " [LMB: open · Hold RMB: move · Esc: put down]");
         }
 
         private string FormatPageNavTooltip(bool isLeft)

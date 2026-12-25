@@ -1,0 +1,934 @@
+{
+  "lang": "en",
+  "dec": ".",
+  "bookTitle": "MHR1 Altitude Slide Rule",
+  "cover.top": "GERÄT MHR1",
+  "cover.main": "ALTITUDE\nSLIDE RULE",
+  "cover.sub": "ALTITUDE AND AZIMUTH WITHOUT TABLES",
+  "cover.bottom": "INSTRUCTIONS FOR USE",
+  "p0.stamp": "CHART TABLE · DO NOT REMOVE",
+  "p0.notice_title": "Issued with the instrument",
+  "p0.notice_body": "Keep this manual on the chart table beside the rule’s case. Before reducing a sight of your own, work through the three examples (pp. 14–17) until you get the same figures.",
+  "p0.copy_note": "Shipboard copy · Control room",
+  "p1.doc_code": "MHR1",
+  "p1.edition": "Shipboard edition · supplement to M.Dv. Nr. 655",
+  "p1.authority": "INSTRUCTIONS FOR USE",
+  "p1.title": "SLIDE RULE MHR1",
+  "p1.subtitle": "ALTITUDE AND AZIMUTH OF A BODY",
+  "p1.desc": "Construction of the cylindrical rule, reading the scales, the three operations, sign and quadrant rules, worked examples, special cases and care.",
+  "p1.footer": "gwr · 1942",
+  "hdr": "MHR1 — INSTRUCTIONS FOR USE",
+  "toc.heading": "TABLE OF CONTENTS",
+  "toc.hint": "Click a chapter to jump · Click left/right page to flip · Esc closes the book",
+  "p3.title": "1. Purpose",
+  "p3.s1": "What the rule computes",
+  "p3.n1": "From latitude **φ**, declination **δ** and hour angle **t** the rule gives the altitude **h** (called **Hc** in M.Dv. 655) and the azimuth angle **Az**. It replaces Table A/B: instead of writing out and adding logarithms you turn cylinders.",
+  "p3.n2": "The rule neither measures nor corrects an altitude. The sextant altitude is still reduced to the true altitude **Ho** with Table F VIII, and GHA and δ still come from the almanac.",
+  "p3.s2": "Where the rule fits in",
+  "p3.hdr": [
+    "Step",
+    "Use",
+    "Result"
+  ],
+  "p3.rows": [
+    [
+      "1",
+      "Sextant, chronometer",
+      "Hs and GMT"
+    ],
+    [
+      "2",
+      "M.Dv. 655, Table F VIII",
+      "true altitude Ho"
+    ],
+    [
+      "3",
+      "Nautical almanac",
+      "GHA, δ"
+    ],
+    [
+      "4",
+      "DR position",
+      "φ, λ, hence t"
+    ],
+    [
+      "5",
+      "MHR1 slide rule",
+      "x, y, Az, altitude h"
+    ],
+    [
+      "6",
+      "Chart",
+      "a = Ho − h, line of position"
+    ]
+  ],
+  "p3.s3": "Symbols",
+  "p3.s_hdr": [
+    "Symbol",
+    "Meaning"
+  ],
+  "p3.s_rows": [
+    [
+      "φ",
+      "latitude of the DR position"
+    ],
+    [
+      "b",
+      "co-latitude, b = 90° − φ"
+    ],
+    [
+      "δ",
+      "declination of the body"
+    ],
+    [
+      "t",
+      "hour angle in arc, 0° to 180° east or west"
+    ],
+    [
+      "x, y",
+      "auxiliary angles"
+    ],
+    [
+      "Az",
+      "azimuth angle, always less than 90°"
+    ],
+    [
+      "h",
+      "computed altitude (Hc)"
+    ]
+  ],
+  "p3.call": "North and south are never set on the rule: take φ and δ without sign; their names enter through the rules on p. 12. The reduced B, T, H in the text stand for the small letters printed on the outer tube.",
+  "p4.title": "2. Construction",
+  "p4.cap": "Fig. 1 — The rule with its inner cylinder drawn out.",
+  "fig1.p1": "Locking knob",
+  "fig1.p2": "Grip plate",
+  "fig1.p3": "Upper scale",
+  "fig1.p4": "Pointer II",
+  "fig1.p5": "Outer tube",
+  "fig1.p6": "Lower scale",
+  "fig1.p7": "Pointer I",
+  "fig1.p8": "Scheme and form",
+  "fig1.p9": "Zero stop",
+  "fig1.p10": "Handle",
+  "p5.title": "The parts and what they do",
+  "p5.hdr": [
+    "No.",
+    "Part",
+    "Function"
+  ],
+  "p5.rows": [
+    [
+      "1",
+      "Locking knob",
+      "Turned left it locks the inner and middle cylinders together; turned right it frees them."
+    ],
+    [
+      "2",
+      "Grip plate",
+      "Used to draw out and turn the inner cylinder."
+    ],
+    [
+      "3",
+      "Upper scale",
+      "On the inner cylinder, 45 turns, 0°20′ to 89°40′. Read at pointer II."
+    ],
+    [
+      "4",
+      "Pointer II",
+      "Red triangle with hairline in the upper window."
+    ],
+    [
+      "5",
+      "Outer tube",
+      "Carries both pointers; they always move together."
+    ],
+    [
+      "6",
+      "Lower scale",
+      "On the middle cylinder, 22 turns, 0° to 89°40′. Read at pointer I."
+    ],
+    [
+      "7",
+      "Pointer I",
+      "Red triangle with hairline in the lower window."
+    ],
+    [
+      "8",
+      "Scheme and form",
+      "Zig-zag of the three operations and a pencil notepad."
+    ],
+    [
+      "9",
+      "Zero stop",
+      "Stops the outer tube when pointer I stands at 0°."
+    ],
+    [
+      "10",
+      "Handle",
+      "Ribbed foot of the middle cylinder; hold the rule here."
+    ]
+  ],
+  "p5.s1": "What moves with what",
+  "p5.n3": "**Knob tight:** inner and middle cylinders are one piece. Turning the outer tube carries both pointers along both scales. This is how a result is **read**.",
+  "p5.n4": "**Knob free:** the inner cylinder moves under pointer II on its own while pointer I stays put. This is how a value is **set** on the upper scale.",
+  "p5.call": "The maker’s directions are printed on the instrument too: scheme, notepad and rules on the outer tube, the procedure beneath it on the middle cylinder.",
+  "p6.title": "3. Reading the scales",
+  "p6.n5": "Each long mark carries **two numbers**. The right-hand one counts to the **right** from 0° to 90°, the left-hand one to the **left** from 90° to 180°. Together they always make 180°.",
+  "p6.n6": "Read angles **below 90°** by the right-hand numbers and count minutes to the right. Read angles **above 90°** by the left-hand numbers and count minutes to the left.",
+  "p6.n7": "Read at the **apex of the red triangle**, on the heavy line of the turn. The hairline carries it up through the divisions. Look straight on, not from the side.",
+  "fig2.t1": "Pointer I · lower scale",
+  "fig2.t2": "Pointer II · upper scale",
+  "fig2.right": "right-hand numbers, to the right →",
+  "fig2.left": "← left-hand numbers, to the left",
+  "p6.cap": "Fig. 2 — One pointer position, two readings: below 90° and its supplement.",
+  "p6.call": "The dot above the gap marks the half degree (30′). It is a handy place to count minutes from in either direction.",
+  "p7.title": "Value of the divisions",
+  "p7.hdr": [
+    "Range",
+    "One division",
+    "Estimate to"
+  ],
+  "p7.s1": "Lower scale (pointer I)",
+  "p7.rows1": [
+    [
+      "0° – 3°",
+      "1°",
+      "10′"
+    ],
+    [
+      "3° – 10°",
+      "30′",
+      "5′"
+    ],
+    [
+      "10° – 20°",
+      "10′",
+      "2′"
+    ],
+    [
+      "20° – 45°",
+      "5′",
+      "1′"
+    ],
+    [
+      "45° – 60°",
+      "2′",
+      "½′"
+    ],
+    [
+      "60° – 89°40′",
+      "1′",
+      "½′"
+    ]
+  ],
+  "p7.n8": "The marks crowd together near the start, but this does no harm: a small angle barely changes the result here. So 8°50′ instead of 8°52.8′ is acceptable on the lower scale, though not on the upper one.",
+  "p7.s2": "Upper scale (pointer II)",
+  "p7.rows2": [
+    [
+      "0°20′ – 89°40′",
+      "1′ throughout",
+      "½′"
+    ]
+  ],
+  "p7.n9": "The numbering varies: near the ends every fifth or tenth minute is numbered, in the middle only whole degrees. Before reading, find **two neighbouring numbers** and count the marks between them.",
+  "p7.s3": "Check yourself on Fig. 2",
+  "p7.ex_t": "Pointer I between 53° and 54°",
+  "p7.ex": [
+    [
+      "from 53° to the first tall mark",
+      "10′"
+    ],
+    [
+      "then 2 marks of 2′ each",
+      "4′"
+    ],
+    [
+      "remainder, by eye",
+      "1.3′"
+    ],
+    [
+      "reading",
+      "53°15.3′"
+    ]
+  ],
+  "p7.call": "One turn looks much like the next, and a slip of a whole turn changes the answer by degrees. Always read **degrees and minutes on the same turn** as the apex of the triangle.",
+  "p8.title": "4. Preparing the values",
+  "p8.n10": "Take **declination δ** and **GHA** from the almanac for the minute and second of the sight. For a star GHA = GHA γ + SHA. Note the name of δ: **N** or **S**.",
+  "p8.n11": "**Local hour angle:** LHA = GHA + λE or GHA − λW. Bring it to 0–360° by adding or subtracting 360°.",
+  "p8.n12": "**Angle t:** if LHA is not more than 180°, t = LHA and the body is **west**. If it is more, t = 360° − LHA and the body is **east**. Write the letter beside t.",
+  "p8.n13": "**Co-latitude:** b = 90° − φ, to 0.1′. There is no need to round the DR latitude.",
+  "p8.n14": "Compare the names of φ and δ. Both N or both S: **same name**. One N, the other S: **contrary names**. The sign in the formula for y depends on this.",
+  "p8.s1": "Hour angle given in time",
+  "p8.n15": "The rule takes arc only. If the angle is given in hours, minutes and seconds, convert it:",
+  "p8.hdr": [
+    "Time",
+    "Arc"
+  ],
+  "p8.rows": [
+    [
+      "1 h",
+      "15°"
+    ],
+    [
+      "4 min",
+      "1°"
+    ],
+    [
+      "1 min",
+      "15′"
+    ],
+    [
+      "4 s",
+      "1′"
+    ]
+  ],
+  "p8.ex_t": "Example: 3 h 33 min 1.2 s",
+  "p8.ex": [
+    [
+      "3 h",
+      "45°00.0′"
+    ],
+    [
+      "33 min",
+      "8°15.0′"
+    ],
+    [
+      "1.2 s",
+      "0°00.3′"
+    ],
+    [
+      "t",
+      "53°15.3′"
+    ]
+  ],
+  "p8.call": "Do not start if t is close to 90°, or if t or δ is less than 0°20′: the rule cannot be used there (p. 18).",
+  "p9.title": "5. The calculation scheme",
+  "p9.n16": "The whole calculation is three identical operations. Each follows the zig-zag: **set I, set II, lock, turn the outer tube, read II.** The same scheme is printed on the tube.",
+  "fig3.i": "Pointer I",
+  "fig3.ii": "Pointer II",
+  "fig3.set": "set",
+  "fig3.lock": "set, lock",
+  "fig3.turn": "turn to",
+  "fig3.read": "read",
+  "p9.cap": "Fig. 3 — The zig-zag of the three operations.",
+  "p9.hdr": [
+    "Operation",
+    "Set",
+    "Read",
+    "Then"
+  ],
+  "p9.rows": [
+    [
+      "I",
+      "0°, δ, t",
+      "x",
+      "y = b + x or b − x"
+    ],
+    [
+      "II",
+      "x, t, y",
+      "Az",
+      "note Az"
+    ],
+    [
+      "III",
+      "Az, y, 0°",
+      "h",
+      "a = Ho − h"
+    ]
+  ],
+  "p9.call": "Pointer I belongs to the lower scale only, pointer II to the upper scale only.",
+  "p10.title": "6. Procedure",
+  "p10.s1": "Operation I — auxiliary angle x",
+  "p10.n17": "Hold the rule by the handle (10). Turn the outer tube (5) down to the **stop**: pointer I stands at **0°**.",
+  "p10.n18": "Free the knob (1) by turning it right. By the grip plate (2) draw out the inner cylinder and turn it until pointer II stands at **δ**.",
+  "p10.n19": "**Lock:** turn the knob left while holding the plate. Look again: pointer II still at δ, pointer I at 0°.",
+  "p10.n20": "Turn the outer tube until pointer I stands at **t**. Set an angle above 90° by the left-hand numbers.",
+  "p10.n21": "Read **x** at pointer II. With t below 90° use the right-hand numbers, with t above 90° the left-hand ones. Write it down.",
+  "p10.s2": "In between — angle y",
+  "p10.n22": "By pencil: φ and δ same name, **y = b + x**; contrary names, **y = b − x**. This is the only sum in the whole procedure.",
+  "p10.call": "Checking the lock: take pointer I back to 0°. If II shows δ again, the cylinders have not slipped and x is good.",
+  "p11.title": "Operations II and III",
+  "p11.s1": "Operation II — azimuth angle Az",
+  "p11.n23": "Set pointer I to **x**, by the left-hand numbers if x is above 90°.",
+  "p11.n24": "Free the knob. Without moving the outer tube bring the inner cylinder round until pointer II stands at **t**. **Lock.**",
+  "p11.n25": "Turn the outer tube: pointer I to **y**. At pointer II read **Az**, always by the right-hand numbers, below 90°. Write it down.",
+  "p11.s2": "Operation III — altitude h",
+  "p11.n26": "Set pointer I to **Az**.",
+  "p11.n27": "Free the knob and bring pointer II to **y**. **Lock.**",
+  "p11.n28": "Turn the outer tube back to the **stop**, pointer I at 0°. At pointer II read the altitude **h**, by the right-hand numbers.",
+  "p11.s3": "At a glance",
+  "p11.hdr": [
+    "Operation",
+    "I",
+    "II",
+    "I",
+    "II",
+    "Numbers for reading"
+  ],
+  "p11.rows": [
+    [
+      "I",
+      "0°",
+      "δ",
+      "t",
+      "x",
+      "as for t"
+    ],
+    [
+      "II",
+      "x",
+      "t",
+      "y",
+      "Az",
+      "always right-hand"
+    ],
+    [
+      "III",
+      "Az",
+      "y",
+      "0°",
+      "h",
+      "always right-hand"
+    ]
+  ],
+  "p11.call": "**The commonest mistake is a forgotten knob.** After every setting at pointer II lock the cylinders first, and only then touch the outer tube.",
+  "p12.title": "7. Sign and quadrant rules",
+  "p12.s1": "For x and y",
+  "p12.hdr": [
+    "If",
+    "Then"
+  ],
+  "p12.rows1": [
+    [
+      "φ and δ same name",
+      "y = b + x"
+    ],
+    [
+      "φ and δ contrary names",
+      "y = b − x"
+    ],
+    [
+      "t less than 90°",
+      "x less than 90°, right-hand numbers"
+    ],
+    [
+      "t greater than 90°",
+      "x greater than 90°, left-hand numbers"
+    ]
+  ],
+  "p12.n29": "If **y comes out negative or above 180°**, the body is below the horizon by your data. You cannot have observed it: check the names of φ and δ, the letter of t and the body itself.",
+  "p12.s2": "For the azimuth",
+  "p12.n30": "The **upper pole** is the one above the horizon: N in north latitude, S in south latitude. The **lower pole** is the opposite one. From the pole Az is counted to E or W **according to t**.",
+  "p12.rows2": [
+    [
+      "y less than 90°",
+      "Az counts from the lower pole"
+    ],
+    [
+      "y greater than 90°",
+      "Az counts from the upper pole"
+    ]
+  ],
+  "p12.s3": "True azimuth from north, 0–360°",
+  "p12.hdr3": [
+    "Latitude",
+    "y",
+    "t east",
+    "t west"
+  ],
+  "p12.rows3": [
+    [
+      "N",
+      "below 90°",
+      "180° − Az",
+      "180° + Az"
+    ],
+    [
+      "N",
+      "above 90°",
+      "Az",
+      "360° − Az"
+    ],
+    [
+      "S",
+      "below 90°",
+      "Az",
+      "360° − Az"
+    ],
+    [
+      "S",
+      "above 90°",
+      "180° − Az",
+      "180° + Az"
+    ]
+  ],
+  "p12.call": "A last common-sense check: in middle north latitudes the Sun is south at noon, east in the morning, west in the evening. An azimuth that disagrees was counted from the wrong pole.",
+  "p13.title": "Azimuth and line of position",
+  "fig4.e": "E",
+  "fig4.az": "from S to E: Az =",
+  "fig4.true": "true:",
+  "fig4.upper": "upper pole",
+  "fig4.lower": "lower pole",
+  "p13.cap": "Fig. 4 — North latitude, y below 90°, t east: Az from the lower pole (S) towards east.",
+  "p13.n31": "Compare the altitudes: **a = Ho − h**. The difference in minutes of arc equals nautical miles.",
+  "p13.n32": "From the DR position, **the very one that gave φ and λ**, lay off the true azimuth. If a is plus, step a **toward** the body; if minus, **away** from it.",
+  "p13.n33": "Through that point draw a line at right angles to the azimuth. This is the **line of position**: the boat is somewhere on it. For the second line or a running fix see M.Dv. 655, p. 7.",
+  "p13.call": "For plotting, the azimuth may be rounded to half a degree. The altitude may not: every minute is a mile.",
+  "p14.title": "8. Example 1 — scale settings",
+  "fig5.i": "Pointer I",
+  "fig5.ii": "Pointer II",
+  "fig5.g1": "Operation I",
+  "fig5.g2": "Operation II",
+  "fig5.g3": "Operation III",
+  "p14.cap": "Fig. 5 — Upper row: set and lock. Lower row: outer tube turned, result in red.",
+  "p15.title": "Example 1 — φ and δ same name",
+  "p15.n34": "The same sight as in M.Dv. 655, pp. 6 and 26: solved there with Table A/B, here with the slide rule.",
+  "ex.given": "Given",
+  "ex.g1": "Operation I",
+  "ex.g2": "Operation II",
+  "ex.g3": "Operation III",
+  "ex.res": "Result",
+  "p15.r0": [
+    [
+      "φ, δ — both N",
+      "55°00.0′ N · 8°11.1′ N"
+    ],
+    [
+      "t, body east",
+      "22°59.6′ E"
+    ],
+    [
+      "b = 90° − φ",
+      "35°00.0′"
+    ]
+  ],
+  "p15.r1": [
+    [
+      "I to 0°, II to δ",
+      "8°11.1′"
+    ],
+    [
+      "lock; I to t",
+      "22°59.6′"
+    ],
+    [
+      "II shows x",
+      "8°52.8′"
+    ],
+    [
+      "y = b + x",
+      "35°00.0′ + 8°52.8′ = 43°52.8′"
+    ]
+  ],
+  "p15.r2": [
+    [
+      "I to x, II to t",
+      "8°52.8′ · 22°59.6′"
+    ],
+    [
+      "lock; I to y",
+      "43°52.8′"
+    ],
+    [
+      "II shows Az",
+      "30°11.1′"
+    ]
+  ],
+  "p15.r3": [
+    [
+      "I to Az, II to y",
+      "30°11.1′ · 43°52.8′"
+    ],
+    [
+      "lock; I to 0°",
+      "stop"
+    ],
+    [
+      "II shows h",
+      "39°44.2′"
+    ]
+  ],
+  "p16.r1": [
+    [
+      "I to 0°, II to δ",
+      "10°27.0′"
+    ],
+    [
+      "lock; I to t",
+      "53°15.3′"
+    ],
+    [
+      "II shows x",
+      "17°08.0′"
+    ],
+    [
+      "y = b − x",
+      "53°08.4′ − 17°08.0′ = 36°00.4′"
+    ]
+  ],
+  "p16.r2": [
+    [
+      "I to x, II to t",
+      "17°08.0′ · 53°15.3′"
+    ],
+    [
+      "lock; I to y",
+      "36°00.4′"
+    ],
+    [
+      "II shows Az",
+      "57°42.4′"
+    ]
+  ],
+  "p16.r3": [
+    [
+      "I to Az, II to y",
+      "57°42.4′ · 36°00.4′"
+    ],
+    [
+      "lock; I to 0°",
+      "stop"
+    ],
+    [
+      "II shows h",
+      "21°13.1′"
+    ]
+  ],
+  "p17.r1": [
+    [
+      "I to 0°, II to δ",
+      "21°30.0′"
+    ],
+    [
+      "lock; I to t",
+      "101°15.0′"
+    ],
+    [
+      "II shows x",
+      "116°20.9′"
+    ],
+    [
+      "y = b + x",
+      "25°40.0′ + 116°20.9′ = 142°00.9′"
+    ]
+  ],
+  "p17.r2": [
+    [
+      "I to x, II to t",
+      "116°20.9′ · 101°15.0′"
+    ],
+    [
+      "lock; I to y",
+      "142°00.9′"
+    ],
+    [
+      "II shows Az",
+      "70°32.7′"
+    ]
+  ],
+  "p17.r3": [
+    [
+      "I to Az, II to y",
+      "70°32.7′ · 142°00.9′"
+    ],
+    [
+      "lock; I to 0°",
+      "stop"
+    ],
+    [
+      "II shows h",
+      "14°34.8′"
+    ]
+  ],
+  "p15.r4": [
+    [
+      "y below 90°, φ N, t east: 180° − Az",
+      "149°48.9′"
+    ],
+    [
+      "a = Ho − h",
+      "39°24.1′ − 39°44.2′ = −20.1′"
+    ],
+    [
+      "plot",
+      "20.1 NM AWAY"
+    ]
+  ],
+  "p15.call": "The figures in the examples are computed to 0.1′. On the rule the last digit is estimated, so a difference of **up to 1′ in h** is a good result.",
+  "p16.title": "Example 2 — φ and δ contrary names",
+  "p16.n35": "Winter Sun: north latitude, south declination. Only one thing changes: **y = b − x**.",
+  "p16.r0": [
+    [
+      "φ, δ",
+      "36°51.6′ N · 10°27.0′ S"
+    ],
+    [
+      "t, body east",
+      "53°15.3′ E"
+    ],
+    [
+      "b = 90° − φ",
+      "53°08.4′"
+    ]
+  ],
+  "p16.r4": [
+    [
+      "y below 90°, φ N, t east: 180° − Az",
+      "122°17.6′"
+    ],
+    [
+      "altitude",
+      "h = 21°13.1′"
+    ]
+  ],
+  "p16.n36": "Fig. 2 shows the pointers at the end of operation I, and Fig. 4 the azimuth.",
+  "p16.call": "Had you taken y = b + x = 70°16.4′ here by mistake, h would come out as 35°25.0′, 14° too high. Compare with the sextant altitude: a blunder like this shows at once.",
+  "p17.title": "Example 3 — t greater than 90°",
+  "p17.n37": "Summer evening in a high latitude: the Sun is still up while the hour angle already exceeds 90°. Angles t, x and y are above 90° and are taken by the **left-hand numbers**.",
+  "p17.r0": [
+    [
+      "φ, δ — both N",
+      "64°20.0′ N · 21°30.0′ N"
+    ],
+    [
+      "t, body west",
+      "101°15.0′ W"
+    ],
+    [
+      "b = 90° − φ",
+      "25°40.0′"
+    ]
+  ],
+  "p17.r4": [
+    [
+      "y above 90°, φ N, t west: 360° − Az",
+      "289°27.3′"
+    ],
+    [
+      "altitude",
+      "h = 14°34.8′"
+    ]
+  ],
+  "p17.call": "Az and h are still read by the **right-hand** numbers: both are always below 90°. Only t, x and y can be larger.",
+  "p18.title": "9. Special cases",
+  "p18.s1": "When not to use the rule",
+  "p18.rows1": [
+    [
+      "t or δ below 0°20′",
+      "no such angle on the upper scale"
+    ],
+    [
+      "t close to 90°",
+      "the lower scale ends at 89°40′"
+    ]
+  ],
+  "p18.n38": "Then use Table A/B (M.Dv. 655, pp. 26–29), choose another body or repeat the sight later.",
+  "p18.s2": "Az between 85° and 90°: interchange φ and δ",
+  "p18.n39": "With Az near 90°, a reading error of 1′ shifts the altitude badly. **The azimuth of the first run is correct; keep it.** Find the altitude by a second run: set φ in place of δ, and b = 90° − δ. The angle Az′ from operation II is then only auxiliary and does not go on the chart.",
+  "p18.ex_t": "φ = 48°30.0′ N, δ = 19°00.0′ N, t = 72°30.0′ W, read to ½′",
+  "p18.hdr": [
+    "Quantity",
+    "First run",
+    "Second run (interchanged)"
+  ],
+  "p18.rows2": [
+    [
+      "set as δ",
+      "19°00.0′",
+      "48°30.0′"
+    ],
+    [
+      "b",
+      "41°30.0′",
+      "71°00.0′"
+    ],
+    [
+      "x",
+      "48°52.0′",
+      "75°06.0′"
+    ],
+    [
+      "y = b + x",
+      "90°22.0′",
+      "146°06.0′"
+    ],
+    [
+      "Az",
+      "89°49.5′",
+      "44°29.5′ (auxiliary)"
+    ],
+    [
+      "h",
+      "25°31.0′ — unreliable",
+      "25°36.5′"
+    ]
+  ],
+  "p18.n40": "The exact altitude is 25°36.6′. The first run is 5.6 miles out, the second 0.1. The true azimuth comes from the first: y above 90°, φ N, t west, so 360° − 89°49.5′ = **270°10.5′**.",
+  "p18.call": "If the auxiliary angle Az′ also exceeds 85°, interchanging does not help: choose another body.",
+  "p19.title": "10. Accuracy and checks",
+  "p19.s1": "Expected error when reading to ½′",
+  "p19.hdr1": [
+    "Az",
+    "Error of h, 19 cases in 20",
+    "Action"
+  ],
+  "p19.rows1": [
+    [
+      "up to 75°",
+      "up to ½′",
+      "use directly"
+    ],
+    [
+      "75° – 85°",
+      "up to 1′",
+      "read with special care"
+    ],
+    [
+      "85° – 90°",
+      "up to 12′ and more",
+      "interchange φ and δ (p. 18)"
+    ]
+  ],
+  "p19.n41": "This is the error of the calculation alone. Errors of the sight and the chronometer come on top: 4 seconds of time are already worth up to 1 mile.",
+  "p19.s2": "Three checks as you go",
+  "p19.n42": "**After each operation** take pointer I back to where it stood when you locked: II must show the former value again (δ, then t, then y).",
+  "p19.n43": "**Altitude h** must be close to the observed Ho. A difference of more than 1° nearly always means a mistake in the calculation, not in the DR.",
+  "p19.n44": "**An important line** should be worked a second time with Table A/B, which is independent of the rule.",
+  "p19.s3": "If the answer is wrong",
+  "p19.hdr2": [
+    "Symptom",
+    "Likely cause"
+  ],
+  "p19.rows2": [
+    [
+      "II does not return on checking",
+      "knob not tight, cylinders slipped"
+    ],
+    [
+      "h wrong by many degrees",
+      "wrong turn; b + x instead of b − x"
+    ],
+    [
+      "x and t on different sides of 90°",
+      "wrong row of numbers used"
+    ],
+    [
+      "h wrong by exactly 5′ or 10′",
+      "wrong value of a division (p. 7)"
+    ],
+    [
+      "azimuth in the wrong quadrant",
+      "wrong pole or letter of t (p. 12)"
+    ]
+  ],
+  "p20.title": "11. Care and clamp adjustment",
+  "p20.s1": "Storage",
+  "p20.n45": "When finished, turn the outer tube to the stop, push the inner cylinder fully home and tighten the knob lightly. Put the rule in its **wooden case** and latch it: in a seaway it will roll off the table.",
+  "p20.n46": "Do not touch the scales with wet hands. Remove dust with a dry soft cloth. Spirit, petrol and soap attack the printing. Rub pencil off the notepad with a soft eraser.",
+  "p20.n47": "Draw the inner cylinder out straight and without jerking. Do not lift the rule by the knob; hold it by the handle.",
+  "p20.s2": "The clamp no longer holds",
+  "p20.n48": "Loosen screw **a** on the knob. Turn stop pin **b** further round until the clamp works reliably again. Retighten screw **a**. Test: with the knob tight the cylinders cannot be shifted by hand.",
+  "fig6.a": "a — screw",
+  "fig6.b": "b — stop pin",
+  "p20.cap": "Fig. 6 — Knob and stop pin, as on the plate in the case lid.",
+  "p20.call": "**Carry out no other repairs.** Once taken apart, the rule loses the alignment of its scales and pointers.",
+  "p21.title": "12. Worksheet",
+  "p21.note": "Copy the form onto paper. The rows follow the order of work; the letters are those on the outer tube.",
+  "p21.hdr": [
+    "Enter",
+    "Source",
+    "Value"
+  ],
+  "p21.rows": [
+    [
+      "Date, GMT, body",
+      "sight",
+      "________________"
+    ],
+    [
+      "Ho",
+      "M.Dv. 655, F VIII",
+      "________________"
+    ],
+    [
+      "φ, λ",
+      "DR",
+      "________________"
+    ],
+    [
+      "GHA, δ (N / S)",
+      "almanac",
+      "________________"
+    ],
+    [
+      "LHA",
+      "GHA + λE (− λW)",
+      "________________"
+    ],
+    [
+      "t (E / W)",
+      "LHA or 360° − LHA",
+      "________________"
+    ],
+    [
+      "φ and δ",
+      "same / contrary",
+      "________________"
+    ],
+    [
+      "b",
+      "90° − φ",
+      "________________"
+    ],
+    [
+      "x",
+      "I: 0 → t · II: δ → x",
+      "________________"
+    ],
+    [
+      "y",
+      "b + x / b − x",
+      "________________"
+    ],
+    [
+      "Az",
+      "I: x → y · II: t → Az",
+      "________________"
+    ],
+    [
+      "Az above 85°?",
+      "p. 18",
+      "________________"
+    ],
+    [
+      "h",
+      "I: Az → 0 · II: y → h",
+      "________________"
+    ],
+    [
+      "True azimuth",
+      "p. 12",
+      "________________"
+    ],
+    [
+      "a",
+      "Ho − h",
+      "________________"
+    ]
+  ],
+  "p21.foot": "Before plotting: is h close to Ho? is the azimuth in the right quadrant? is a laid off from the same position that gave φ and λ?",
+  "toc.ch0": "Title page",
+  "toc.ch1": "1. Purpose",
+  "toc.ch2": "2. Construction",
+  "toc.ch3": "3. Reading the scales",
+  "toc.ch4": "4. Preparing the values",
+  "toc.ch5": "5. The calculation scheme",
+  "toc.ch6": "6. Procedure",
+  "toc.ch7": "7. Sign and quadrant rules",
+  "toc.ch8": "8. Three worked examples",
+  "toc.ch9": "9. Special cases",
+  "toc.ch10": "10. Accuracy and checks",
+  "toc.ch11": "11. Care and clamp adjustment",
+  "toc.ch12": "12. Worksheet"
+}

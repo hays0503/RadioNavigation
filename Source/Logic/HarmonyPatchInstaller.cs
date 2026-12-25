@@ -91,6 +91,10 @@ namespace UBOAT.Mods.RadioNavigation
             // Hides the white square the interaction wheel draws for a delegate without a
             // portrait (null RawImage texture). Non-fatal.
             InteractionWheelPortraitPatch.Apply(harmony);
+
+            // Suppresses vanilla 2D chronometer toggle while Shift is held so
+            // Shift + Open Chronometer Tool exclusively toggles U-Jagd-Stoppuhr. Non-fatal.
+            UJagdChronometerShortcutPatch.Apply(harmony);
         }
 
         private static PatchTarget[] ResolveTargets()

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 844 606" width="844" height="606">
+  <style>
+    .m-l { font-family: "KriegsmarineFraktur1939", "Georgia", serif; font-size: 18px; fill: #1c1813; }
+    .m-b { font-family: "KriegsmarineFraktur1939", "Georgia", serif; font-size: 18px; font-weight: bold; fill: #1c1813; }
+    .m-s { font-family: "KriegsmarineFraktur1939", "Georgia", serif; font-size: 15px; fill: #3a3126; }
+    .m-r { font-family: "KriegsmarineFraktur1939", "Georgia", serif; font-size: 18px; font-weight: bold; fill: #7d1f16; }
+  </style><defs><marker id="m-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#1c1813"/></marker></defs>
+  <text class="m-b" x="330.0" y="26.0" text-anchor="middle" >{{fig3.i}}</text>
+  <text class="m-b" x="560.0" y="26.0" text-anchor="middle" >{{fig3.ii}}</text>
+  <rect x="160" y="44" width="600" height="178" fill="rgba(120,98,64,0.07)" stroke="#1c1813" stroke-width="1.6"/>
+  <text class="m-b" x="110.0" y="142.0" text-anchor="middle" style="font-size:34px">I</text>
+  <text class="m-b" x="330.0" y="83.0" text-anchor="middle" style="font-size:27px">0</text>
+  <text class="m-s" x="296.0" y="80.0" text-anchor="end" >{{fig3.set}}</text>
+  <text class="m-b" x="560.0" y="123.0" text-anchor="middle" style="font-size:27px">δ</text>
+  <text class="m-s" x="594.0" y="120.0" text-anchor="start" >{{fig3.lock}}</text>
+  <text class="m-b" x="330.0" y="165.0" text-anchor="middle" style="font-size:27px">t</text>
+  <text class="m-s" x="296.0" y="162.0" text-anchor="end" >{{fig3.turn}}</text>
+  <text class="m-r" x="560.0" y="205.0" text-anchor="middle" style="font-size:27px">x</text>
+  <text class="m-s" x="594.0" y="202.0" text-anchor="start" >{{fig3.read}}</text>
+  <line x1="356.00" y1="78.00" x2="532.00" y2="110.00" stroke="#1c1813" stroke-width="1.7" marker-end="url(#m-arr)"/>
+  <line x1="532.00" y1="118.00" x2="356.00" y2="152.00" stroke="#1c1813" stroke-width="1.7" marker-end="url(#m-arr)"/>
+  <line x1="356.00" y1="160.00" x2="532.00" y2="192.00" stroke="#1c1813" stroke-width="1.7" marker-end="url(#m-arr)"/>
+  <rect x="160" y="230" width="600" height="178" fill="rgba(120,98,64,0.07)" stroke="#1c1813" stroke-width="1.6"/>
+  <text class="m-b" x="110.0" y="328.0" text-anchor="middle" style="font-size:34px">II</text>
+  <text class="m-b" x="330.0" y="269.0" text-anchor="middle" style="font-size:27px">x</text>
+  <text class="m-s" x="296.0" y="266.0" text-anchor="end" >{{fig3.set}}</text>
+  <text class="m-b" x="560.0" y="309.0" text-anchor="middle" style="font-size:27px">t</text>
+  <text class="m-s" x="594.0" y="306.0" text-anchor="start" >{{fig3.lock}}</text>
+  <text class="m-b" x="330.0" y="351.0" text-anchor="middle" style="font-size:27px">y</text>
+  <text class="m-s" x="296.0" y="348.0" text-anchor="end" >{{fig3.turn}}</text>
+  <text class="m-r" x="560.0" y="391.0" text-anchor="middle" style="font-size:27px">Az</text>
+  <text class="m-s" x="594.0" y="388.0" text-anchor="start" >{{fig3.read}}</text>
+  <line x1="356.00" y1="264.00" x2="532.00" y2="296.00" stroke="#1c1813" stroke-width="1.7" marker-end="url(#m-arr)"/>
+  <line x1="532.00" y1="304.00" x2="356.00" y2="338.00" stroke="#1c1813" stroke-width="1.7" marker-end="url(#m-arr)"/>
+  <line x1="356.00" y1="346.00" x2="532.00" y2="378.00" stroke="#1c1813" stroke-width="1.7" marker-end="url(#m-arr)"/>
+  <rect x="160" y="416" width="600" height="178" fill="rgba(120,98,64,0.07)" stroke="#1c1813" stroke-width="1.6"/>
+  <text class="m-b" x="110.0" y="514.0" text-anchor="middle" style="font-size:34px">III</text>
+  <text class="m-b" x="330.0" y="455.0" text-anchor="middle" style="font-size:27px">Az</text>
+  <text class="m-s" x="296.0" y="452.0" text-anchor="end" >{{fig3.set}}</text>
+  <text class="m-b" x="560.0" y="495.0" text-anchor="middle" style="font-size:27px">y</text>
+  <text class="m-s" x="594.0" y="492.0" text-anchor="start" >{{fig3.lock}}</text>
+  <text class="m-b" x="330.0" y="537.0" text-anchor="middle" style="font-size:27px">0</text>
+  <text class="m-s" x="296.0" y="534.0" text-anchor="end" >{{fig3.turn}}</text>
+  <text class="m-r" x="560.0" y="577.0" text-anchor="middle" style="font-size:27px">h</text>
+  <text class="m-s" x="594.0" y="574.0" text-anchor="start" >{{fig3.read}}</text>
+  <line x1="356.00" y1="450.00" x2="532.00" y2="482.00" stroke="#1c1813" stroke-width="1.7" marker-end="url(#m-arr)"/>
+  <line x1="532.00" y1="490.00" x2="356.00" y2="524.00" stroke="#1c1813" stroke-width="1.7" marker-end="url(#m-arr)"/>
+  <line x1="356.00" y1="532.00" x2="532.00" y2="564.00" stroke="#1c1813" stroke-width="1.7" marker-end="url(#m-arr)"/>
+</svg>
