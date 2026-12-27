@@ -49,6 +49,7 @@ namespace UBOAT.Mods.RadioNavigation
         // Per-marker dismissal: erasing one LOP vertex hides that vertex
         // only. Cleared with the pin's suppression on I/O.
         private static readonly HashSet<int> suppressedIndices = new HashSet<int>();
+        private static bool manualReductionHidden;
 
         // Explicit removal on the series reset (O) / scene start: the base
         // reconcile consumes it once (stale cleanup by state is off — the
@@ -185,9 +186,20 @@ namespace UBOAT.Mods.RadioNavigation
             return index == 0 ? MapMarkerKind.Fix : MapMarkerKind.LopVertex;
         }
 
+        internal static void SetManualReductionHidden(bool hidden)
+        {
+            if (manualReductionHidden == hidden)
+                return;
+            manualReductionHidden = hidden;
+            modelVersion++;
+        }
+
         protected override bool PointSuppressed(int index)
         {
-            return Suppressed || suppressedIndices.Contains(index);
+            return Suppressed
+                || suppressedIndices.Contains(index)
+                || manualReductionHidden
+                || SightLogbookPainter.IsManualReductionEnabled();
         }
 
         protected override void OnPointDestroyed(int index)

@@ -28,7 +28,6 @@ namespace UBOAT.Mods.RadioNavigation
         private const float SpiralTurnsPerPx = 0.0022f;
         private const float FreeLiftTurnsPerPx = 0.0030f;
         private const float ReadingZoomPerNotch = 0.12f;
-        private const float KnobBiasM = 0.004f;
         private const float RaycastMaxDistM = 2.5f;
 
         /// <summary>
@@ -36,6 +35,8 @@ namespace UBOAT.Mods.RadioNavigation
         /// sit turned 45 degrees toward the front lock (+X), knob at +Z.
         /// </summary>
         private static readonly Quaternion StowedRuleRotation = Quaternion.Euler(0f, 0f, -45f);
+        /// <summary>Resting on the desk beside the open case: knob points -Z away from the case, windows face the officer.</summary>
+        private static readonly Quaternion DeskRuleRotation = Quaternion.Euler(0f, 0f, -45f) * Quaternion.Euler(0f, 180f, 0f);
 
         private enum DragPart
         {
@@ -46,9 +47,22 @@ namespace UBOAT.Mods.RadioNavigation
 
         private readonly List<Material> ownedMaterials = new List<Material>();
         private readonly List<Mesh> ownedMeshes = new List<Mesh>();
+        private readonly List<Texture2D> ownedTextures = new List<Texture2D>();
         private readonly List<AudioClip> ownedClips = new List<AudioClip>();
         private readonly SlideRuleKinematics kinematics = new SlideRuleKinematics();
         private readonly SlideRuleAnimState anim = new SlideRuleAnimState();
+        private readonly SlideRuleScratchpadModel scratchpad = new SlideRuleScratchpadModel();
+
+        private bool hasRememberedLayout;
+        private bool rememberOutOfCase;
+        private SlideRuleSnapshot rememberKinematics;
+        private SlideRuleViewFocus rememberFocus;
+
+        private GraphiteAtlasText notizAtlas;
+        private Texture2D notizTex;
+        private Color32[] notizPixels;
+        private MeshRenderer notizRenderer;
+        private int lastPaintedScratchpadRev = -1;
 
         private GameObject ruleGo;
         private Transform lidTf;
@@ -60,15 +74,12 @@ namespace UBOAT.Mods.RadioNavigation
         private float lidOpenSign = 1f;
 
         private Vector3 stowedRuleLocalPos;
+        private Vector3 deskRuleLocalPos;
         private float windowILocalZ;
         private float windowIILocalZ;
         private float smoothFocusOffsetZ;
 
         private BoxCollider caseCollider;
-        private BoxCollider baseCollider;
-        private BoxCollider outerCollider;
-        private BoxCollider innerCollider;
-        private BoxCollider knobCollider;
 
         private SlideRuleViewFocus viewFocus = SlideRuleViewFocus.Overview;
         private float readingDistM = SlideRuleAnimState.DefaultReadingDistanceM;
@@ -80,11 +91,15 @@ namespace UBOAT.Mods.RadioNavigation
         private float smoothKnobDeg;
 
         private DragPart draggingPart;
+        private string lastHoveredPart;
         private Vector2 lastDragMouse;
+        private float stopSoundCooldown;
         private AudioSource audioSource;
         private AudioClip latchOpenClip;
         private AudioClip lidCloseClip;
         private AudioClip lockClickClip;
+        private AudioClip stopBumpClip;
+        private AudioClip lockedTapClip;
 
         internal bool IsActiveForReader
         {
@@ -99,6 +114,31 @@ namespace UBOAT.Mods.RadioNavigation
         internal bool IsClosedInCase
         {
             get { return anim.State == SlideRuleState.InCaseClosed; }
+        }
+
+        internal bool IsRestingOnDesk
+        {
+            get { return anim.IsRestingOnDesk; }
+        }
+
+        internal bool OccupiesDeskRestSpot
+        {
+            get
+            {
+                return anim.State == SlideRuleState.RestingOnDesk
+                    || anim.State == SlideRuleState.PlacingOnDesk
+                    || (anim.ReturnFromDesk && anim.State == SlideRuleState.FoldingForCase);
+            }
+        }
+
+        internal float ExtendedLengthM
+        {
+            get { return (float)(kinematics.InnerLift * SlideRuleKinematics.Pitch); }
+        }
+
+        internal SlideRuleScratchpadModel Scratchpad
+        {
+            get { return scratchpad; }
         }
 
         internal bool Locked
@@ -128,7 +168,10 @@ namespace UBOAT.Mods.RadioNavigation
                     new Vector3(layout.RuleX, layout.RuleY, layout.RuleZ), StowedRuleRotation);
 
                 SlideRuleRig rig = caseGo.AddComponent<SlideRuleRig>();
-                rig.Initialize(spawnedRule, new Vector3(layout.RuleX, layout.RuleY, layout.RuleZ));
+                rig.Initialize(
+                    spawnedRule,
+                    new Vector3(layout.RuleX, layout.RuleY, layout.RuleZ),
+                    new Vector3(layout.DeskRuleX, layout.DeskRuleY, layout.DeskRuleZ));
                 Debug.Log("[RadioNav][MHR1] Interactive case and slide rule placed on the Navigation Table");
                 return rig;
             }
@@ -152,9 +195,40 @@ namespace UBOAT.Mods.RadioNavigation
             SyncColliders();
         }
 
+        internal void PlaceOnDesk()
+        {
+            draggingPart = DragPart.None;
+            stopSoundCooldown = 0f;
+            anim.PlaceOnDesk();
+            SyncColliders();
+        }
+
+        internal void PickUpFromDesk()
+        {
+            anim.PickUpFromDesk();
+            SyncColliders();
+        }
+
+        internal void FoldInHands()
+        {
+            if (!anim.IsInHand)
+                return;
+            draggingPart = DragPart.None;
+            stopSoundCooldown = 0f;
+            if (kinematics.IsFolded)
+            {
+                PlayStopFeedback(false);
+                return;
+            }
+            kinematics.CaptureFoldStart();
+            anim.FoldInHands();
+            PlayClip(lockClickClip);
+        }
+
         internal void ReturnToCase()
         {
             draggingPart = DragPart.None;
+            stopSoundCooldown = 0f;
             bool needsFold = !kinematics.IsFolded;
             if (needsFold)
                 kinematics.CaptureFoldStart();
@@ -165,6 +239,8 @@ namespace UBOAT.Mods.RadioNavigation
         internal void ForceStowImmediate()
         {
             draggingPart = DragPart.None;
+            lastHoveredPart = null;
+            stopSoundCooldown = 0f;
             anim.ForceStowImmediate();
             kinematics.ResetZero();
             smoothKnobDeg = 0f;
@@ -186,6 +262,62 @@ namespace UBOAT.Mods.RadioNavigation
             SyncColliders();
         }
 
+        internal void StowRememberingLayout()
+        {
+            hasRememberedLayout = true;
+            rememberOutOfCase = anim.IsOutOfCase
+                && anim.State != SlideRuleState.ClosingCase
+                && anim.State != SlideRuleState.ReturningToCase
+                && anim.State != SlideRuleState.FoldingForCase;
+            rememberKinematics = kinematics.CaptureSnapshot();
+            rememberFocus = viewFocus;
+            scratchpad.StopEditing();
+            ForceStowImmediate();
+        }
+
+        internal bool RestoreDeskLayout(bool takeIntoHands)
+        {
+            if (!hasRememberedLayout)
+                return false;
+            hasRememberedLayout = false;
+            if (!rememberOutOfCase)
+                return false;
+            kinematics.RestoreSnapshot(rememberKinematics);
+            smoothKnobDeg = kinematics.Locked ? -45f : 0f;
+            viewFocus = rememberFocus;
+            readingDistM = viewFocus == SlideRuleViewFocus.Overview
+                ? SlideRuleAnimState.DefaultReadingDistanceM
+                : SlideRuleAnimState.WindowReadingDistanceM;
+            smoothReadingDistM = readingDistM;
+            handPanRightM = 0f;
+            handPanUpM = 0f;
+            smoothPanRightM = 0f;
+            smoothPanUpM = 0f;
+            smoothFocusOffsetZ = ComputeTargetFocusZ();
+            anim.ForceRestingOnDeskImmediate();
+            ApplyLidRotation();
+            ApplyKinematicsVisuals();
+            if (ruleGo.IsNotNull())
+            {
+                ruleGo.transform.localPosition = deskRuleLocalPos;
+                ruleGo.transform.localRotation = DeskRuleRotation;
+            }
+            SyncColliders();
+            if (takeIntoHands)
+                PickUpFromDesk();
+            return true;
+        }
+
+        internal void ClearRememberedLayout()
+        {
+            hasRememberedLayout = false;
+            rememberOutOfCase = false;
+            scratchpad.ClearAll();
+            scratchpad.Close();
+            ForceStowImmediate();
+            RefreshNotizfeldTextureIfDirty();
+        }
+
         internal void SetFocus(SlideRuleViewFocus focus)
         {
             viewFocus = focus;
@@ -196,10 +328,43 @@ namespace UBOAT.Mods.RadioNavigation
             handPanUpM = 0f;
         }
 
+        internal void ToggleWindowFocus()
+        {
+            SetFocus(viewFocus == SlideRuleViewFocus.WindowI
+                ? SlideRuleViewFocus.WindowII
+                : SlideRuleViewFocus.WindowI);
+        }
+
         internal void ToggleLock()
         {
             kinematics.SetLocked(!kinematics.Locked);
             PlayClip(lockClickClip);
+        }
+
+        internal bool ResolveNudgeTargetInner()
+        {
+            if (draggingPart == DragPart.InnerTube)
+                return true;
+            if (draggingPart == DragPart.OuterCursor)
+                return false;
+            if (lastHoveredPart == "inner")
+                return true;
+            if (lastHoveredPart == "outer")
+                return false;
+            return viewFocus == SlideRuleViewFocus.WindowII;
+        }
+
+        internal bool NudgeActiveScale(double deltaTurns)
+        {
+            if (!anim.IsInHand || Math.Abs(deltaTurns) <= 1e-9)
+                return false;
+            bool inner = ResolveNudgeTargetInner();
+            bool moved = kinematics.NudgeSpiral(inner, deltaTurns);
+            if (moved)
+                ApplyKinematicsVisuals();
+            else
+                PlayStopFeedback(inner && kinematics.Locked);
+            return moved;
         }
 
         internal void PanInHands(float deltaPxX, float deltaPxY, float screenHeightPx, float cameraFovDeg)
@@ -230,17 +395,24 @@ namespace UBOAT.Mods.RadioNavigation
         {
             bool lidOpened;
             bool lidClosed;
-            anim.Step(dt, out lidOpened, out lidClosed);
+            bool foldFinished;
+            anim.Step(dt, out lidOpened, out lidClosed, out foldFinished);
             if (lidClosed)
                 PlayClip(lidCloseClip);
 
-            if (anim.State == SlideRuleState.FoldingForCase)
+            if (anim.State == SlideRuleState.FoldingForCase || anim.State == SlideRuleState.FoldingInHand)
                 kinematics.ApplyFoldFraction(anim.Fold01);
             else if (anim.State == SlideRuleState.InCaseClosed && !kinematics.IsFolded)
                 kinematics.ResetZero();
+            if (foldFinished)
+            {
+                kinematics.ResetZero();
+                PlayClip(stopBumpClip);
+            }
 
             float targetKnobDeg = kinematics.Locked ? -45f : 0f;
             float safeDt = Mathf.Clamp(dt, 0f, 0.1f);
+            stopSoundCooldown = Mathf.Max(0f, stopSoundCooldown - safeDt);
             float blend = 1f - Mathf.Exp(-18f * safeDt);
             smoothKnobDeg = Mathf.Lerp(smoothKnobDeg, targetKnobDeg, blend);
             smoothReadingDistM = Mathf.Lerp(smoothReadingDistM, readingDistM, 1f - Mathf.Exp(-14f * safeDt));
@@ -250,6 +422,7 @@ namespace UBOAT.Mods.RadioNavigation
 
             ApplyLidRotation();
             ApplyKinematicsVisuals();
+            RefreshNotizfeldTextureIfDirty();
             UpdateRulePose(readerCam);
             SyncColliders();
         }
@@ -268,6 +441,34 @@ namespace UBOAT.Mods.RadioNavigation
             return true;
         }
 
+        internal bool TryHoverOpenCase(Ray ray, string langCode, out float dist, out string tooltip)
+        {
+            dist = float.MaxValue;
+            tooltip = null;
+            if (!IsRestingOnDesk || !caseCollider.IsNotNull() || !caseCollider.enabled)
+                return false;
+            RaycastHit hit;
+            if (!caseCollider.Raycast(ray, out hit, RaycastMaxDistM))
+                return false;
+            dist = hit.distance;
+            tooltip = SlideRuleActionBarLabels.OpenCaseTooltip(langCode);
+            return true;
+        }
+
+        internal bool TryHoverRestingOnDesk(Ray ray, string langCode, out float dist, out string tooltip)
+        {
+            dist = float.MaxValue;
+            tooltip = null;
+            if (!IsRestingOnDesk)
+                return false;
+            double hitDist;
+            if (RaycastRulePart(ray, out hitDist) == null)
+                return false;
+            dist = (float)hitDist;
+            tooltip = SlideRuleActionBarLabels.RestingRuleTooltip(langCode);
+            return true;
+        }
+
         internal bool TryHandleInHandPointer(
             Ray ray,
             Vector2 mouseScreenPos,
@@ -281,6 +482,7 @@ namespace UBOAT.Mods.RadioNavigation
             if (!anim.IsInHand)
             {
                 draggingPart = DragPart.None;
+                lastHoveredPart = null;
                 return false;
             }
 
@@ -290,7 +492,9 @@ namespace UBOAT.Mods.RadioNavigation
                 return true;
             }
 
-            string hitPart = RaycastRulePart(ray);
+            double hitDist;
+            string hitPart = RaycastRulePart(ray, out hitDist);
+            lastHoveredPart = hitPart;
             if (hitPart == null)
                 return false;
 
@@ -318,6 +522,10 @@ namespace UBOAT.Mods.RadioNavigation
                 return "empty";
             if (action == "take") { TakeFromCase(); return "state=" + anim.State; }
             if (action == "stow") { ReturnToCase(); return "state=" + anim.State; }
+            if (action == "place_desk") { PlaceOnDesk(); return DescribeState(); }
+            if (action == "pickup_desk") { PickUpFromDesk(); return DescribeState(); }
+            if (action == "fold_hand") { FoldInHands(); return DescribeState(); }
+            if (action == "toggle_window") { ToggleWindowFocus(); return DescribeState(); }
             if (action == "state") return DescribeState();
             if (action == "toggle_lock") { ToggleLock(); return DescribeState(); }
             if (action == "focus:overview") { SetFocus(SlideRuleViewFocus.Overview); return DescribeState(); }
@@ -328,21 +536,15 @@ namespace UBOAT.Mods.RadioNavigation
 
         private string ProbeParameterized(string action)
         {
-            double deg;
-            if (action.StartsWith("set_i:", StringComparison.Ordinal)
-                && double.TryParse(action.Substring(6), NumberStyles.Float, CultureInfo.InvariantCulture, out deg))
-            {
-                bool ok = kinematics.SetI(deg);
-                ApplyKinematicsVisuals();
-                return ok ? DescribeState() : "rejected";
-            }
-            if (action.StartsWith("set_ii:", StringComparison.Ordinal)
-                && double.TryParse(action.Substring(7), NumberStyles.Float, CultureInfo.InvariantCulture, out deg))
-            {
-                bool ok = kinematics.SetII(deg);
-                ApplyKinematicsVisuals();
-                return ok ? DescribeState() : "rejected";
-            }
+            double val;
+            if (TryParseProbeDouble(action, "set_i:", out val))
+                return ApplyProbeResult(kinematics.SetI(val));
+            if (TryParseProbeDouble(action, "set_ii:", out val))
+                return ApplyProbeResult(kinematics.SetII(val));
+            if (TryParseProbeDouble(action, "nudge_i:", out val))
+                return ApplyProbeResult(kinematics.NudgeSpiral(false, val));
+            if (TryParseProbeDouble(action, "nudge_ii:", out val))
+                return ApplyProbeResult(kinematics.NudgeSpiral(true, val));
             if (action == "lock:1" || action == "lock:0")
             {
                 kinematics.SetLocked(action == "lock:1");
@@ -353,13 +555,26 @@ namespace UBOAT.Mods.RadioNavigation
             return "unknown";
         }
 
+        private static bool TryParseProbeDouble(string action, string prefix, out double val)
+        {
+            val = 0.0;
+            return action.StartsWith(prefix, StringComparison.Ordinal)
+                && double.TryParse(action.Substring(prefix.Length), NumberStyles.Float, CultureInfo.InvariantCulture, out val);
+        }
+
+        private string ApplyProbeResult(bool ok)
+        {
+            ApplyKinematicsVisuals();
+            return ok ? DescribeState() : "rejected";
+        }
+
         private string DescribeState()
         {
             return string.Format(
                 CultureInfo.InvariantCulture,
-                "state={0} lid={1:0.0} lift={2:0.00} focus={3} locked={4} cLift={5:0.000} iLift={6:0.000}",
+                "state={0} lid={1:0.0} lift={2:0.00} focus={3} locked={4} cLift={5:0.000} iLift={6:0.000} dist={7:0.000}",
                 anim.State, anim.LidAngleDeg, anim.Lift01, viewFocus, kinematics.Locked,
-                kinematics.CursorLift, kinematics.InnerLift);
+                kinematics.CursorLift, kinematics.InnerLift, readingDistM);
         }
 
         private void StepActiveDrag(Vector2 mousePos, bool mouseHeld, bool mouseUp, string langCode, out string tooltip)
@@ -371,6 +586,7 @@ namespace UBOAT.Mods.RadioNavigation
             if (mouseUp || !mouseHeld)
             {
                 draggingPart = DragPart.None;
+                stopSoundCooldown = 0f;
                 return;
             }
 
@@ -380,26 +596,33 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
 
             float mod = ResolveDragSpeedMultiplier();
-            bool alt = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
-            double dLift;
-            double dTurn;
-            if (alt)
+            bool freeMode = Input.GetKey(KeyCode.F);
+            bool moved;
+            if (freeMode)
             {
-                dTurn = delta.x * SpiralTurnsPerPx * mod;
-                dLift = delta.y * FreeLiftTurnsPerPx * mod;
+                double dTurn = delta.x * SpiralTurnsPerPx * mod;
+                double dLift = delta.y * FreeLiftTurnsPerPx * mod;
+                moved = draggingPart == DragPart.OuterCursor
+                    ? kinematics.DragCursor(dLift, dTurn)
+                    : kinematics.DragInner(dLift, dTurn);
             }
             else
             {
                 double spiral = (delta.x + delta.y * 0.35f) * SpiralTurnsPerPx * mod;
-                dLift = spiral;
-                dTurn = spiral;
+                moved = kinematics.NudgeSpiral(draggingPart == DragPart.InnerTube, spiral);
             }
-
-            if (draggingPart == DragPart.OuterCursor)
-                kinematics.DragCursor(dLift, dTurn);
+            if (moved)
+                ApplyKinematicsVisuals();
             else
-                kinematics.DragInner(dLift, dTurn);
-            ApplyKinematicsVisuals();
+                PlayStopFeedback(draggingPart == DragPart.InnerTube && kinematics.Locked);
+        }
+
+        private void PlayStopFeedback(bool isLocked)
+        {
+            if (stopSoundCooldown > 0f)
+                return;
+            stopSoundCooldown = 0.22f;
+            PlayClip(isLocked ? lockedTapClip : stopBumpClip);
         }
 
         private static float ResolveDragSpeedMultiplier()
@@ -411,36 +634,20 @@ namespace UBOAT.Mods.RadioNavigation
             return 1.0f;
         }
 
-        private string RaycastRulePart(Ray ray)
+        private string RaycastRulePart(Ray ray, out double hitDist)
         {
-            float bestDist = float.MaxValue;
-            string bestPart = null;
-            TryPickCollider(knobCollider, ray, "knob", KnobBiasM, ref bestDist, ref bestPart);
-            TryPickCollider(outerCollider, ray, "outer", 0f, ref bestDist, ref bestPart);
-            TryPickCollider(innerCollider, ray, "inner", 0f, ref bestDist, ref bestPart);
-            TryPickCollider(baseCollider, ray, "base", 0f, ref bestDist, ref bestPart);
-            return bestPart;
-        }
-
-        private static void TryPickCollider(
-            BoxCollider col,
-            Ray ray,
-            string partName,
-            float biasM,
-            ref float bestDist,
-            ref string bestPart)
-        {
-            if (!col.IsNotNull() || !col.enabled)
-                return;
-            RaycastHit hit;
-            if (!col.Raycast(ray, out hit, RaycastMaxDistM))
-                return;
-            float scored = hit.distance - biasM;
-            if (scored < bestDist)
-            {
-                bestDist = scored;
-                bestPart = partName;
-            }
+            hitDist = RaycastMaxDistM;
+            if (!outerTubeTf.IsNotNull())
+                return null;
+            Vector3 lo = outerTubeTf.InverseTransformPoint(ray.origin);
+            Vector3 ld = outerTubeTf.InverseTransformDirection(ray.direction);
+            return SlideRuleKinematics.HitTestPart(
+                lo.x, lo.y, lo.z,
+                ld.x, ld.y, ld.z,
+                kinematics.CursorLift,
+                kinematics.InnerLift,
+                RaycastMaxDistM,
+                out hitDist);
         }
 
         private string TooltipForPart(string part, string langCode)
@@ -451,16 +658,18 @@ namespace UBOAT.Mods.RadioNavigation
             return SlideRuleActionBarLabels.BaseGripTooltip(langCode);
         }
 
-        private void Initialize(GameObject spawnedRule, Vector3 restRuleLocalPos)
+        private void Initialize(GameObject spawnedRule, Vector3 restRuleLocalPos, Vector3 restingDeskLocalPos)
         {
             ruleGo = spawnedRule;
             stowedRuleLocalPos = restRuleLocalPos;
+            deskRuleLocalPos = restingDeskLocalPos;
             ApplyInteriorMaterials(gameObject);
             ApplyInteriorMaterials(ruleGo);
             BindCaseLid();
             BindRuleTransforms();
             BuildColliders();
             BuildCursorPointers();
+            BuildNotizfeldPatch();
             BuildAudio();
             ApplyLidRotation();
             ApplyKinematicsVisuals();
@@ -515,69 +724,12 @@ namespace UBOAT.Mods.RadioNavigation
             caseCollider.size = new Vector3(0.116f, 0.084f, 0.310f);
             // Trigger so it never blocks FPP raycasts aimed at RadioNav_MHR1CaseSeat; Collider.Raycast still hits it.
             caseCollider.isTrigger = true;
-
-            Transform baseTf = FindChildRecursive(ruleGo.transform, "MHR1_IntermediateTube");
-            baseCollider = baseTf != null ? FitPartBoxCollider(baseTf, null) : null;
-            outerCollider = outerTubeTf != null ? FitPartBoxCollider(outerTubeTf, null) : null;
-            innerCollider = innerTubeTf != null ? FitPartBoxCollider(innerTubeTf, lockingKnobTf) : null;
-            knobCollider = lockingKnobTf != null ? FitPartBoxCollider(lockingKnobTf, null) : null;
-        }
-
-        private static BoxCollider FitPartBoxCollider(Transform partTf, Transform excludeBranch)
-        {
-            if (partTf == null)
-                return null;
-            MeshFilter[] filters = partTf.GetComponentsInChildren<MeshFilter>(true);
-            bool hasAny = false;
-            Vector3 min = Vector3.zero;
-            Vector3 max = Vector3.zero;
-            for (int i = 0; i < filters.Length; i++)
-            {
-                MeshFilter mf = filters[i];
-                if (mf == null || mf.sharedMesh == null)
-                    continue;
-                if (excludeBranch != null && (mf.transform == excludeBranch || mf.transform.IsChildOf(excludeBranch)))
-                    continue;
-                AccumulateLocalBounds(partTf, mf, ref hasAny, ref min, ref max);
-            }
-            if (!hasAny)
-                return null;
-            BoxCollider col = partTf.gameObject.AddComponent<BoxCollider>();
-            col.center = (min + max) * 0.5f;
-            col.size = max - min;
-            col.isTrigger = false;
-            return col;
-        }
-
-        private static void AccumulateLocalBounds(Transform space, MeshFilter mf, ref bool hasAny, ref Vector3 min, ref Vector3 max)
-        {
-            Vector3[] verts = mf.sharedMesh.vertices;
-            for (int j = 0; j < verts.Length; j++)
-            {
-                Vector3 p = space.InverseTransformPoint(mf.transform.TransformPoint(verts[j]));
-                if (!hasAny)
-                {
-                    min = p;
-                    max = p;
-                    hasAny = true;
-                }
-                else
-                {
-                    min = Vector3.Min(min, p);
-                    max = Vector3.Max(max, p);
-                }
-            }
         }
 
         private void SyncColliders()
         {
-            bool caseEnabled = IsClosedInCase;
-            bool ruleEnabled = anim.IsInHand;
-            if (caseCollider.IsNotNull()) caseCollider.enabled = caseEnabled;
-            if (baseCollider.IsNotNull()) baseCollider.enabled = ruleEnabled;
-            if (outerCollider.IsNotNull()) outerCollider.enabled = ruleEnabled;
-            if (innerCollider.IsNotNull()) innerCollider.enabled = ruleEnabled;
-            if (knobCollider.IsNotNull()) knobCollider.enabled = ruleEnabled;
+            if (caseCollider.IsNotNull())
+                caseCollider.enabled = IsClosedInCase || IsRestingOnDesk;
         }
 
         private void ApplyLidRotation()
@@ -617,6 +769,23 @@ namespace UBOAT.Mods.RadioNavigation
         {
             if (!ruleGo.IsNotNull())
                 return;
+            if (anim.State == SlideRuleState.RestingOnDesk)
+            {
+                ruleGo.transform.localPosition = deskRuleLocalPos;
+                ruleGo.transform.localRotation = DeskRuleRotation;
+                return;
+            }
+            if (anim.ReturnFromDesk && anim.State == SlideRuleState.FoldingForCase)
+            {
+                ruleGo.transform.localPosition = deskRuleLocalPos;
+                ruleGo.transform.localRotation = DeskRuleRotation;
+                return;
+            }
+            if (anim.ReturnFromDesk)
+            {
+                ApplyLiftPose(anim.Lift01, deskRuleLocalPos, DeskRuleRotation);
+                return;
+            }
             float lift = anim.Lift01;
             if (lift <= 0.0001f || !readerCam.IsNotNull() || ruleGo.transform.parent == null)
             {
@@ -636,18 +805,42 @@ namespace UBOAT.Mods.RadioNavigation
 
             Vector3 handLocalPos = tableTf.InverseTransformPoint(handWorldPos);
             Quaternion handLocalRot = Quaternion.Inverse(tableTf.rotation) * handWorldRot;
+            if (anim.State == SlideRuleState.PlacingOnDesk || anim.State == SlideRuleState.LiftingFromDesk)
+            {
+                ApplyDeskMovePose(handLocalPos, handLocalRot);
+                return;
+            }
+            ApplyLiftPose(lift, handLocalPos, handLocalRot);
+        }
 
+        private void ApplyDeskMovePose(Vector3 handLocalPos, Quaternion handLocalRot)
+        {
+            float x;
+            float y;
+            float z;
+            SlideRuleAnimState.EvaluateDeskMovePosition(
+                anim.Desk01,
+                handLocalPos.x, handLocalPos.y, handLocalPos.z,
+                deskRuleLocalPos.x, deskRuleLocalPos.y, deskRuleLocalPos.z,
+                out x, out y, out z);
+            ruleGo.transform.localPosition = new Vector3(x, y, z);
+            ruleGo.transform.localRotation = Quaternion.Slerp(
+                handLocalRot, DeskRuleRotation, SlideRuleAnimState.SmoothStep(anim.Desk01));
+        }
+
+        private void ApplyLiftPose(float lift, Vector3 targetLocalPos, Quaternion targetLocalRot)
+        {
             float x;
             float y;
             float z;
             SlideRuleAnimState.EvaluateLiftPosition(
                 lift,
                 stowedRuleLocalPos.x, stowedRuleLocalPos.y, stowedRuleLocalPos.z,
-                handLocalPos.x, handLocalPos.y, handLocalPos.z,
+                targetLocalPos.x, targetLocalPos.y, targetLocalPos.z,
                 out x, out y, out z);
             ruleGo.transform.localPosition = new Vector3(x, y, z);
             ruleGo.transform.localRotation = Quaternion.Slerp(
-                StowedRuleRotation, handLocalRot, SlideRuleAnimState.ComputeRotationBlend01(lift));
+                StowedRuleRotation, targetLocalRot, SlideRuleAnimState.ComputeRotationBlend01(lift));
         }
 
         private void ApplyInteriorMaterials(GameObject root)
@@ -793,6 +986,157 @@ namespace UBOAT.Mods.RadioNavigation
             OcclusionExemptRenderers.Attach(go);
         }
 
+        private void BuildNotizfeldPatch()
+        {
+            Shader dws = FunkpeilCompassRig.ResolveStandardDwsShader();
+            if (dws == null || outerTubeTf == null)
+                return;
+            notizAtlas = GraphiteAtlasText.TryLoad(DeskBookRig.ResolveCompiledDirectory("morse-notepad"));
+            if (notizAtlas == null)
+                return;
+
+            const int texW = 256;
+            const int texH = 512;
+            notizTex = new Texture2D(texW, texH, TextureFormat.RGBA32, true, false)
+            {
+                name = "MHR1_NotizfeldTex",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            notizPixels = new Color32[texW * texH];
+            ownedTextures.Add(notizTex);
+
+            Material mat = BuildFlatDwsMaterial(dws, "MHR1_NotizfeldMat", Color.white);
+            mat.mainTexture = notizTex;
+            mat.SetFloat("_Glossiness", 0.12f);
+
+            Mesh mesh = BuildNotizfeldMesh();
+            ownedMeshes.Add(mesh);
+
+            GameObject go = new GameObject("RadioNav_MHR1Notizfeld");
+            go.hideFlags |= HideFlags.DontSaveInBuild;
+            go.layer = InteriorLayer;
+            go.transform.SetParent(outerTubeTf, false);
+            go.transform.localPosition = Vector3.zero;
+            go.transform.localRotation = Quaternion.identity;
+
+            MeshFilter mf = go.AddComponent<MeshFilter>();
+            mf.sharedMesh = mesh;
+            notizRenderer = go.AddComponent<MeshRenderer>();
+            notizRenderer.sharedMaterial = mat;
+            notizRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            notizRenderer.receiveShadows = false;
+            notizRenderer.enabled = false;
+            OcclusionExemptRenderers.Attach(go);
+        }
+
+        private static Mesh BuildNotizfeldMesh()
+        {
+            const int segs = 8;
+            const float radius = 0.03143f;
+            const float zBot = 0.0478f;
+            const float zTop = 0.0956f;
+            const float uMin = 0.556f;
+            const float uMax = 0.638f;
+            const float phiSeam = Mathf.PI * 0.5f;
+
+            Vector3[] verts = new Vector3[(segs + 1) * 2];
+            Vector3[] norms = new Vector3[(segs + 1) * 2];
+            Vector2[] uvs = new Vector2[(segs + 1) * 2];
+            int[] tris = new int[segs * 6];
+
+            for (int i = 0; i <= segs; i++)
+            {
+                float t = (float)i / segs;
+                float u = Mathf.Lerp(uMin, uMax, t);
+                float phi = phiSeam + 2f * Mathf.PI * u;
+                // MHR1Bundle aligns Blender -Y front to Unity -Y via LookRotation(axis, front);
+                // increasing phi around +Z shifts across the front from -X (Zeiger) to +X (Notizfeld).
+                float nx = -Mathf.Cos(phi);
+                float ny = Mathf.Sin(phi);
+                int b = i * 2;
+                verts[b] = new Vector3(nx * radius, ny * radius, zBot);
+                verts[b + 1] = new Vector3(nx * radius, ny * radius, zTop);
+                norms[b] = new Vector3(nx, ny, 0f);
+                norms[b + 1] = new Vector3(nx, ny, 0f);
+                uvs[b] = new Vector2(t, 0f);
+                uvs[b + 1] = new Vector2(t, 1f);
+            }
+
+            for (int i = 0; i < segs; i++)
+            {
+                int b = i * 2;
+                int k = i * 6;
+                // Outward normal check (Unity left-handed): as phi increases across the front (-Y),
+                // nx = -cos(phi) moves along -X while (v1-v0) moves along +Z;
+                // cross(+Z, -X) = -Y (outward at front).
+                tris[k] = b;
+                tris[k + 1] = b + 1;
+                tris[k + 2] = b + 2;
+                tris[k + 3] = b + 1;
+                tris[k + 4] = b + 3;
+                tris[k + 5] = b + 2;
+            }
+
+            var mesh = new Mesh { name = "MHR1_NotizfeldMesh" };
+            mesh.vertices = verts;
+            mesh.normals = norms;
+            mesh.uv = uvs;
+            mesh.triangles = tris;
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private void RefreshNotizfeldTextureIfDirty()
+        {
+            if (!notizRenderer.IsNotNull() || !notizTex.IsNotNull() || notizAtlas == null)
+                return;
+            if (!scratchpad.HasAnyText)
+            {
+                notizRenderer.enabled = false;
+                lastPaintedScratchpadRev = scratchpad.Revision;
+                return;
+            }
+            notizRenderer.enabled = true;
+            if (lastPaintedScratchpadRev == scratchpad.Revision)
+                return;
+            lastPaintedScratchpadRev = scratchpad.Revision;
+            PaintNotizfeldPixels();
+            notizTex.SetPixels32(notizPixels);
+            notizTex.Apply(true, false);
+        }
+
+        private void PaintNotizfeldPixels()
+        {
+            const int w = 256;
+            const int h = 512;
+            Color32 bg = new Color32(198, 199, 190, 255);
+            Color32 ruleInk = new Color32(24, 24, 22, 255);
+            Color32 graphite = new Color32(36, 34, 30, 255);
+            for (int i = 0; i < notizPixels.Length; i++)
+                notizPixels[i] = bg;
+
+            const int rowH = h / SlideRuleScratchpadModel.FieldCount;
+            int sepTop = 7 * rowH;
+            for (int y = h - sepTop - 2; y <= h - sepTop; y++)
+            {
+                if (y < 0 || y >= h)
+                    continue;
+                int rowStart = y * w;
+                for (int x = 0; x < w; x++)
+                    notizPixels[rowStart + x] = ruleInk;
+            }
+
+            for (int row = 0; row < SlideRuleScratchpadModel.FieldCount; row++)
+            {
+                string val = scratchpad.GetValue(row);
+                if (val.Length == 0)
+                    continue;
+                int topY = row * rowH + 8;
+                notizAtlas.DrawText(notizPixels, w, h, 8, topY, val, graphite, 0.92f, w - 8);
+            }
+        }
+
         private void BuildAudio()
         {
             audioSource = gameObject.AddComponent<AudioSource>();
@@ -802,9 +1146,13 @@ namespace UBOAT.Mods.RadioNavigation
             latchOpenClip = CreateToneNoiseClip("MHR1_LatchOpen", 0.09f, 520f, 0.35f);
             lidCloseClip = CreateToneNoiseClip("MHR1_LidClose", 0.11f, 180f, 0.50f);
             lockClickClip = CreateToneNoiseClip("MHR1_LockClick", 0.04f, 1400f, 0.25f);
+            stopBumpClip = CreateToneNoiseClip("MHR1_StopBump", 0.06f, 120f, 0.55f);
+            lockedTapClip = CreateToneNoiseClip("MHR1_LockedTap", 0.045f, 920f, 0.30f);
             ownedClips.Add(latchOpenClip);
             ownedClips.Add(lidCloseClip);
             ownedClips.Add(lockClickClip);
+            ownedClips.Add(stopBumpClip);
+            ownedClips.Add(lockedTapClip);
         }
 
         private static AudioClip CreateToneNoiseClip(string name, float durationSec, float freqHz, float noiseMix)
@@ -876,6 +1224,9 @@ namespace UBOAT.Mods.RadioNavigation
             for (int i = 0; i < ownedMeshes.Count; i++)
                 Object.Destroy(ownedMeshes[i]);
             ownedMeshes.Clear();
+            for (int i = 0; i < ownedTextures.Count; i++)
+                Object.Destroy(ownedTextures[i]);
+            ownedTextures.Clear();
             for (int i = 0; i < ownedClips.Count; i++)
                 Object.Destroy(ownedClips[i]);
             ownedClips.Clear();

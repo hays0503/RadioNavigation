@@ -77,6 +77,73 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         }
 
         [Fact]
+        public void ManualReduction_MasksHcAzInterceptAndFixWhileKeepingInputs()
+        {
+            var state = new SextantSaveSnapshot
+            {
+                Observation1 = SampleSun(),
+                FixPublished = true,
+                FixLatDeg = 51.5,
+                FixLonDeg = -24.75,
+                FixErrorNm = 2.34,
+                FixCrossingDeg = 64.0
+            };
+
+            string[] obs = SightLogbookText.RowsForPage(SightLogbookText.FirstObservationPage, state, "ru", true);
+            Assert.Equal("52°17.4′", obs[3]);
+            Assert.Equal("51°40.0′ N", obs[4]);
+            Assert.Equal("+22°39.9′", obs[7]);
+            Assert.Equal(SightLogbookText.ManualPlaceholder, obs[9]);
+            Assert.Equal(SightLogbookText.ManualPlaceholder, obs[10]);
+            Assert.Equal(SightLogbookText.ManualPlaceholder, obs[11]);
+
+            string[] fix = SightLogbookText.RowsForPage(SightLogbookText.FixPage, state, "ru", true);
+            Assert.Equal("-", fix[0]);
+            Assert.Equal("-", fix[1]);
+            Assert.Equal("-", fix[2]);
+            Assert.Equal("-", fix[3]);
+            Assert.Equal("1", fix[4]);
+        }
+
+        [Fact]
+        public void ManualReduction_SuppressesAndRestoresWorksheetLopPlot()
+        {
+            const string key = SightLogbookText.ManualReductionPrefsKey;
+            int prior = UnityEngine.PlayerPrefs.GetInt(key, 0);
+            try
+            {
+                UnityEngine.PlayerPrefs.SetInt(key, 1);
+                var ws = new SextantWorksheet(new FixedPositionProvider());
+                SextantLopSegment[] lastPlot = null;
+                ws.LopPlotChanged = segs => lastPlot = segs;
+                ws.RestoreState(new SextantSaveSnapshot { Observation1 = SampleSun() });
+
+                ws.SyncManualReductionPlot();
+                Assert.NotNull(lastPlot);
+                Assert.Empty(lastPlot);
+
+                UnityEngine.PlayerPrefs.SetInt(key, 0);
+                ws.SyncManualReductionPlot();
+                Assert.NotNull(lastPlot);
+                Assert.NotEmpty(lastPlot);
+            }
+            finally
+            {
+                UnityEngine.PlayerPrefs.SetInt(key, prior);
+            }
+        }
+
+        private sealed class FixedPositionProvider : IPlayerPositionProvider
+        {
+            public bool TryGetPosition(out float lat, out float lon)
+            {
+                lat = 51.6667f;
+                lon = -25.0f;
+                return true;
+            }
+        }
+
+        [Fact]
         public void Angle_RoundsMinutesWithoutSixtyAndHandlesNaN()
         {
             Assert.Equal("10°00.0′", SightLogbookText.Angle(9.99999, false));

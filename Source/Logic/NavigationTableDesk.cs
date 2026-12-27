@@ -17,12 +17,18 @@ namespace UBOAT.Mods.RadioNavigation
         private float[] lifts = new float[0];
         private readonly float[] candidate = new float[8];
         private DeskBookRig dragged;
+        private SlideRuleRig slideRule;
         private Vector3 dragGrabOffset;
         private float dragPlaneY;
 
         internal bool IsDragging
         {
             get { return dragged != null; }
+        }
+
+        internal void BindSlideRule(SlideRuleRig rig)
+        {
+            slideRule = rig;
         }
 
         internal void Add(DeskBookRig book)
@@ -34,6 +40,7 @@ namespace UBOAT.Mods.RadioNavigation
         internal void Clear()
         {
             EndDrag();
+            slideRule = null;
             books.Clear();
         }
 
@@ -43,6 +50,13 @@ namespace UBOAT.Mods.RadioNavigation
             int n = books.Count;
             if (n == 0)
                 return;
+            bool ruleOnDesk = slideRule.IsNotNull() && slideRule.OccupiesDeskRestSpot;
+            if (ruleOnDesk)
+            {
+                float ext = slideRule.ExtendedLengthM;
+                for (int i = 0; i < n; i++)
+                    books[i].EnforceTableBounds(true, ext);
+            }
             EnsureBuffers();
             for (int i = 0; i < n; i++)
             {
@@ -121,7 +135,11 @@ namespace UBOAT.Mods.RadioNavigation
             }
             Vector3 hit;
             if (TryHitPlane(dragged.transform.parent, ray, dragPlaneY, out hit))
-                dragged.MoveDeskPivot(hit + dragGrabOffset);
+            {
+                bool ruleOnDesk = slideRule.IsNotNull() && slideRule.OccupiesDeskRestSpot;
+                float ext = ruleOnDesk ? slideRule.ExtendedLengthM : 0f;
+                dragged.MoveDeskPivot(hit + dragGrabOffset, ruleOnDesk, ext);
+            }
         }
 
         internal void EndDrag()

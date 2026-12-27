@@ -11,8 +11,26 @@ namespace UBOAT.Mods.RadioNavigation
         private void BindLopMap()
         {
             worksheet.LopPlotChanged = PublishLopMap;
-            worksheet.LopPlotRestored = lopMapSession.Restore;
-            lopMapSession.Restore(); // also adopt saved native lines when no carrier is pending
+            worksheet.LopPlotRestored = OnLopPlotRestored;
+            OnLopPlotRestored();
+        }
+
+        private void OnLopPlotRestored()
+        {
+            bool manual = SightLogbookPainter.IsManualReductionEnabled();
+            FixMapMarker.SetManualReductionHidden(manual);
+            if (manual)
+                PublishLopMap(new SextantLopSegment[0]);
+            else
+                lopMapSession.Restore();
+        }
+
+        internal void SyncManualReductionMapState()
+        {
+            bool manual = SightLogbookPainter.IsManualReductionEnabled();
+            FixMapMarker.SetManualReductionHidden(manual);
+            if (worksheet != null)
+                worksheet.SyncManualReductionPlot();
         }
 
         private void PublishLopMap(SextantLopSegment[] lines)

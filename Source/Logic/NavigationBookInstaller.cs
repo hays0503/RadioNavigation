@@ -114,6 +114,7 @@ namespace UBOAT.Mods.RadioNavigation
         private static FieldInfo slotSynchronizedAnimatorsField;
         private static FieldInfo highlightStyleField;
         private static FieldInfo highlightRenderersField;
+        private static FieldInfo highlightIgnoreRenderersStateField;
         private static FieldInfo selectableHighlightField;
         private static FieldInfo selectableTypeField;
         private static FieldInfo selectableTriggersField;
@@ -215,6 +216,9 @@ namespace UBOAT.Mods.RadioNavigation
             NavigationBookController[] ctrls = Object.FindObjectsOfType<NavigationBookController>();
             for (int i = 0; i < ctrls.Length; i++)
                 RunSaveStep(ctrls[i].OnDisable, "close before load");
+            SlideRuleRig[] rigs = Object.FindObjectsOfType<SlideRuleRig>();
+            for (int i = 0; i < rigs.Length; i++)
+                RunSaveStep(rigs[i].ClearRememberedLayout, "reset slide rule before load");
         }
 
         private void OnLoaded(Queue<Action> queue)
@@ -565,8 +569,11 @@ namespace UBOAT.Mods.RadioNavigation
             HighlightEffect.SetOutline(seatGo, 1.8f, new Color(0.95f, 0.75f, 0.25f, 1f), 0.25f);
             HighlightEffect highlight = seatGo.GetComponent<HighlightEffect>();
             SetFieldValue(highlightStyleField, highlight, "Device");
+            SetFieldValue(highlightIgnoreRenderersStateField, highlight, false);
             if (renderers != null && renderers.Length > 0)
                 SetFieldValue(highlightRenderersField, highlight, renderers);
+            if (highlight.IsNotNull())
+                highlight.enabled = false;
             return highlight;
         }
 
@@ -668,6 +675,7 @@ namespace UBOAT.Mods.RadioNavigation
 
             highlightStyleField = typeof(HighlightEffect).GetField("style", flags);
             highlightRenderersField = typeof(HighlightEffect).GetField("renderers", flags);
+            highlightIgnoreRenderersStateField = typeof(HighlightEffect).GetField("ignoreRenderersState", flags);
 
             selectableHighlightField = typeof(RaycastSelectable).GetField("highlightEffect", flags);
             selectableTypeField = typeof(RaycastSelectable).GetField("type", flags);

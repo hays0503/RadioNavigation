@@ -13,6 +13,7 @@ using UBOAT.Game.Scene.Characters;
 using UBOAT.Game.Scene.Characters.Actions;
 using UBOAT.Game.Scene.Characters.Activators;
 using UBOAT.Game.Scene.Characters.Navigation;
+using UBOAT.Game.Scene.Effects;
 using UBOAT.Game.Scene.Interactions;
 using UBOAT.Game.Scene.Selectables;
 using UBOAT.Game.UI;
@@ -105,6 +106,10 @@ namespace UBOAT.Mods.RadioNavigation
         private NavBookCameraAnchorGuard anchorGuard;
         private readonly DeskBookActionBar bookActionBar = new DeskBookActionBar();
         private readonly SlideRuleActionBar slideRuleActionBar = new SlideRuleActionBar();
+        private readonly SlideRuleScratchpadPanel slideRuleScratchpad = new SlideRuleScratchpadPanel();
+        private readonly object scratchpadBlockadeOwner = new object();
+        private bool scratchpadInputBlocked;
+        private int scratchpadEscClosedFrame = -1;
         private readonly BookRmbDragTracker bookRmbDrag = new BookRmbDragTracker();
         private readonly BookRmbDragTracker slideRuleRmbDrag = new BookRmbDragTracker();
         private readonly DeskLampTapTracker<DeskLampRig> lampTap = new DeskLampTapTracker<DeskLampRig>();
@@ -112,6 +117,9 @@ namespace UBOAT.Mods.RadioNavigation
         private readonly NavigationTableDesk tableDesk = new NavigationTableDesk();
         /// <summary>Key 4 is shared with the sextant's lens, so every reader of it samples the edge.</summary>
         private readonly HeldKeyEdge fourthBookKeyEdge = new HeldKeyEdge();
+        private readonly HeldKeyEdge slideLeftEdge = new HeldKeyEdge();
+        private readonly HeldKeyEdge slideRightEdge = new HeldKeyEdge();
+        private readonly SextantArcInput slideNudgeRepeat = new SextantArcInput();
         private SelectablesRaycaster suppressedWorldRaycaster;
         private string hoveredBookTooltip;
         private bool isPointerOverBook;
@@ -275,6 +283,7 @@ namespace UBOAT.Mods.RadioNavigation
             anchor.localRotation = baseLocalRotation;
             EnsureAnchorGuardBound();
             SetSeatColliderEnabled(false);
+            ClearTableSeatGlows();
             RefreshObstructingCrew();
             DetachCameraTargetForTeardown(controller);
 
@@ -325,6 +334,7 @@ namespace UBOAT.Mods.RadioNavigation
                 HideTooltip();
                 bookActionBar.Hide();
                 slideRuleActionBar.Hide();
+                slideRuleScratchpad.Hide();
                 StepCameraLook(controller);
                 if (!controller.IsFullInterfaceVisible)
                     StepWheelZoom(scroll);
@@ -349,6 +359,24 @@ namespace UBOAT.Mods.RadioNavigation
 
         public bool OnUserExitRequest()
         {
+            if (Time.frameCount == scratchpadEscClosedFrame)
+                return false;
+            if (IsSlideRuleActive())
+            {
+                if (slideRule.Scratchpad.IsEditing)
+                {
+                    slideRule.Scratchpad.StopEditing();
+                    SyncScratchpadInputBlockade(false);
+                    return false;
+                }
+                slideRule.PlaceOnDesk();
+                return false;
+            }
+            if (IsBookFocused())
+            {
+                focusBook.RequestClose();
+                return false;
+            }
             return true;
         }
 
@@ -390,6 +418,7 @@ namespace UBOAT.Mods.RadioNavigation
             CheckPendingHandoffRestoreFallback();
             ExitStationState(activeController, true, true);
             ClearMapSuspendedSession(true);
+            SyncScratchpadInputBlockade(false);
             SuppressWorldPointer(false);
             nearClipLease.Release();
             ReleaseCursorVisibilityFlag();
@@ -409,6 +438,7 @@ namespace UBOAT.Mods.RadioNavigation
             CheckPendingHandoffRestoreFallback();
             ExitStationState(activeController, true, true);
             ClearMapSuspendedSession(true);
+            SyncScratchpadInputBlockade(false);
             SuppressWorldPointer(false);
             nearClipLease.Release();
             ReleaseCursorVisibilityFlag();
@@ -457,6 +487,7 @@ namespace UBOAT.Mods.RadioNavigation
             if (!slideRule.IsNotNull() && transform.parent != null)
                 slideRule = transform.parent.GetComponentInChildren<SlideRuleRig>(true);
             tableDesk.Clear();
+            tableDesk.BindSlideRule(slideRule);
             if (deskBook.IsNotNull())
                 tableDesk.Add(deskBook);
             for (int i = 0; i < tableCompanions.Count; i++)
@@ -556,7 +587,9 @@ namespace UBOAT.Mods.RadioNavigation
                     book.ReturnToPileRememberingLayout();
             }
             if (slideRule.IsNotNull())
-                slideRule.ForceStowImmediate();
+                slideRule.StowRememberingLayout();
+            slideRuleScratchpad.Hide();
+            SyncScratchpadInputBlockade(false);
             tableCompanions.Clear();
             tableDesk.Clear();
             focusBook = deskBook;
@@ -653,6 +686,33 @@ namespace UBOAT.Mods.RadioNavigation
             SuppressWorldPointer(!enabledState);
         }
 
+        internal void ClearSeatGlow()
+        {
+            RaycastSelectable sel = GetComponent<RaycastSelectable>();
+            if (sel.IsNotNull())
+                sel.DisableGlow(true);
+            HighlightEffect hl = GetComponent<HighlightEffect>();
+            if (hl.IsNotNull() && hl.enabled)
+            {
+                hl.Disable(true);
+                hl.enabled = false;
+            }
+        }
+
+        private void ClearTableSeatGlows()
+        {
+            ClearSeatGlow();
+            Transform parent = transform.parent;
+            if (!parent.IsNotNull())
+                return;
+            NavigationBookController[] seats = parent.GetComponentsInChildren<NavigationBookController>(true);
+            for (int i = 0; i < seats.Length; i++)
+            {
+                if (seats[i].IsNotNull() && !ReferenceEquals(seats[i], this))
+                    seats[i].ClearSeatGlow();
+            }
+        }
+
         /// <summary>
         /// While a book is read, the game's world raycaster would still see the Navigation Table
         /// under the desk book and the action-bar buttons: a click there also fired the vanilla
@@ -737,11 +797,21 @@ namespace UBOAT.Mods.RadioNavigation
             CollectTableCompanions();
             RestoreTableLayout();
             fourthBookKeyEdge.Synchronize(IsFourthBookKeyDown());
+            SyncSlideArrowEdges();
+            slideRuleScratchpad.SyncArrowEdges();
             focusBook = deskBook;
             if (isSlideRuleSeat && slideRule.IsNotNull())
-                slideRule.TakeFromCase();
-            else if (deskBook.IsNotNull())
-                SwitchToTableBook(tableBook);
+            {
+                if (!slideRule.RestoreDeskLayout(true))
+                    slideRule.TakeFromCase();
+            }
+            else
+            {
+                if (slideRule.IsNotNull())
+                    slideRule.RestoreDeskLayout(false);
+                if (deskBook.IsNotNull())
+                    SwitchToTableBook(tableBook);
+            }
 
             if (controller == null)
                 return;
@@ -818,7 +888,7 @@ namespace UBOAT.Mods.RadioNavigation
 
             bool quickClick;
             if (slideRuleRmbDrag.End(out quickClick) && quickClick && slideRule.IsNotNull())
-                slideRule.ReturnToCase();
+                slideRule.PlaceOnDesk();
         }
 
         /// <summary>
@@ -894,29 +964,46 @@ namespace UBOAT.Mods.RadioNavigation
             if (controller.IsFullInterfaceVisible)
             {
                 fourthBookKeyEdge.Synchronize(IsFourthBookKeyDown());
+                SyncSlideArrowEdges();
+                slideRuleScratchpad.SyncArrowEdges();
+                SyncScratchpadInputBlockade(false);
                 slideRuleActionBar.Hide();
+                slideRuleScratchpad.Hide();
                 SetCursorDefaultSafe(cursorManager);
                 return;
             }
 
-            HandleTableHotkeys();
-            if (HandleSlideRulePointerIfActive(controller, mouse, click, cursorManager))
-                return;
-            if (focusBook == null)
+            bool editingNotes = IsSlideRuleActive() && slideRule.Scratchpad.IsEditing;
+            SyncScratchpadInputBlockade(editingNotes);
+            if (editingNotes)
             {
-                HandleCaseHoverWithoutFocus(controller, mouse, click, cursorManager);
-                return;
+                bool escClosed;
+                slideRuleScratchpad.StepKeyboardInput(slideRule.Scratchpad, out escClosed);
+                if (escClosed)
+                {
+                    scratchpadEscClosedFrame = Time.frameCount;
+                    SyncScratchpadInputBlockade(false);
+                }
             }
+            else
+            {
+                slideRuleScratchpad.SyncArrowEdges();
+                HandleTableHotkeys();
+            }
+            if (HandleSlideRulePointerIfActive(controller, mouse, click, cursorManager, editingNotes))
+                return;
+            SyncSlideArrowEdges();
 
             if (IsRmbCarryingBook())
             {
-                focusBook.ClearHoverHighlight();
+                if (focusBook.IsNotNull())
+                    focusBook.ClearHoverHighlight();
                 SetCursorHoverSafe(cursorManager);
                 return;
             }
 
             string tip;
-            if (bookActionBar.TryHandlePointer(focusBook, mouse, click, out tip))
+            if (focusBook.IsNotNull() && bookActionBar.TryHandlePointer(focusBook, mouse, click, out tip, RefreshLogbookAfterManualToggle))
             {
                 isPointerOverBook = true;
                 hoveredBookTooltip = tip;
@@ -952,7 +1039,8 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
             }
 
-            focusBook.ClearHoverHighlight();
+            if (focusBook.IsNotNull())
+                focusBook.ClearHoverHighlight();
             SetCursorDefaultSafe(cursorManager);
             if (click && IsBookFocused() && !focusBook.IsOpeningToReader)
                 focusBook.RequestClose();
@@ -964,7 +1052,7 @@ namespace UBOAT.Mods.RadioNavigation
             if (NavigationTableBookMath.TryGetBookForHotkey(ReadBookHotkeyDigit(), out hotkeyBook))
             {
                 if (IsSlideRuleActive())
-                    slideRule.ReturnToCase();
+                    slideRule.PlaceOnDesk();
                 SwitchToTableBook(hotkeyBook);
                 return;
             }
@@ -978,24 +1066,100 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
             if (slideRule.IsActiveForReader)
             {
-                slideRule.ReturnToCase();
+                slideRule.PlaceOnDesk();
                 return;
             }
             LayDownFocusBook();
             slideRule.TakeFromCase();
         }
 
+        private void SyncSlideArrowEdges()
+        {
+            slideLeftEdge.Synchronize(Input.GetKey(KeyCode.LeftArrow));
+            slideRightEdge.Synchronize(Input.GetKey(KeyCode.RightArrow));
+            slideNudgeRepeat.ResetFineHold();
+        }
+
+        private void HandleSlideRuleHotkeys()
+        {
+            if (!slideRule.IsInHand)
+            {
+                SyncSlideArrowEdges();
+                return;
+            }
+            if (Input.GetKeyDown(KeyCode.Q)) slideRule.SetFocus(SlideRuleViewFocus.Overview);
+            else if (Input.GetKeyDown(KeyCode.W)) slideRule.SetFocus(SlideRuleViewFocus.WindowI);
+            else if (Input.GetKeyDown(KeyCode.E)) slideRule.SetFocus(SlideRuleViewFocus.WindowII);
+            else if (Input.GetMouseButtonDown(2)) slideRule.ToggleWindowFocus();
+
+            if (Input.GetKeyDown(KeyCode.L)) slideRule.ToggleLock();
+            if (Input.GetKeyDown(KeyCode.R)) slideRule.FoldInHands();
+            if (Input.GetKeyDown(KeyCode.T)) slideRule.Scratchpad.ToggleOpen();
+            StepSlideRuleArrowNudge();
+        }
+
+        private void StepSlideRuleArrowNudge()
+        {
+            bool leftDown = Input.GetKey(KeyCode.LeftArrow);
+            bool rightDown = Input.GetKey(KeyCode.RightArrow);
+            bool leftPressed = slideLeftEdge.Advance(leftDown);
+            bool rightPressed = slideRightEdge.Advance(rightDown);
+            int dir = (rightDown ? 1 : 0) - (leftDown ? 1 : 0);
+            if (dir == 0)
+            {
+                slideNudgeRepeat.ResetFineHold();
+                return;
+            }
+            if (!slideNudgeRepeat.AdvanceFineHold(Time.unscaledDeltaTime, leftPressed || rightPressed))
+                return;
+            double step = 0.0012;
+            if (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl))
+                step = 0.0003;
+            else if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
+                step = 0.008;
+            slideRule.NudgeActiveScale(dir * step);
+        }
+
+        private void RefreshLogbookAfterManualToggle()
+        {
+            NavigationBookController owner = FindTableOwner(NavigationTableBook.Logbook);
+            if (owner != null)
+                owner.PrepareBookForOpening();
+            SextantController.Instance.OrNull()?.SyncManualReductionMapState();
+        }
+
+        private void SyncScratchpadInputBlockade(bool block)
+        {
+            if (scratchpadInputBlocked == block)
+                return;
+            GameInput gameInput = GetService<GameInput>();
+            if (gameInput == null)
+                return;
+            scratchpadInputBlocked = block;
+            if (block)
+                gameInput.AddBlockade(scratchpadBlockadeOwner);
+            else
+                gameInput.RemoveBlockade(scratchpadBlockadeOwner);
+        }
+
         private bool HandleSlideRulePointerIfActive(
             GenericCameraController controller,
             Vector3 mouse,
             bool click,
-            CursorManager cursorManager)
+            CursorManager cursorManager,
+            bool editingNotes)
         {
             if (!IsSlideRuleActive())
+            {
+                SyncScratchpadInputBlockade(false);
                 return false;
+            }
             ClearOtherHighlights(null);
-            if (Input.GetKeyDown(KeyCode.L) && slideRule.IsInHand)
-                slideRule.ToggleLock();
+            if (!editingNotes)
+            {
+                HandleSlideRuleHotkeys();
+                SyncScratchpadInputBlockade(slideRule.Scratchpad.IsEditing);
+            }
             if (slideRuleRmbDrag.IsHeld)
             {
                 SetCursorHoverSafe(cursorManager);
@@ -1003,8 +1167,21 @@ namespace UBOAT.Mods.RadioNavigation
             }
             string lang = BookNavigationState.ResolveLanguageCode(GameLanguageResolver.GetCurrentLanguage());
             string tip;
+            if (slideRuleScratchpad.TryHandlePointer(slideRule.Scratchpad, mouse, click, lang, out tip))
+            {
+                SyncScratchpadInputBlockade(slideRule.Scratchpad.IsEditing);
+                hoveredBookTooltip = tip;
+                SetCursorHoverSafe(cursorManager);
+                return true;
+            }
+            if (click && slideRule.Scratchpad.IsEditing)
+            {
+                slideRule.Scratchpad.StopEditing();
+                SyncScratchpadInputBlockade(false);
+            }
             if (slideRuleActionBar.TryHandlePointer(slideRule, mouse, click, lang, out tip))
             {
+                SyncScratchpadInputBlockade(slideRule.Scratchpad.IsEditing);
                 hoveredBookTooltip = tip;
                 SetCursorHoverSafe(cursorManager);
                 return true;
@@ -1017,19 +1194,51 @@ namespace UBOAT.Mods.RadioNavigation
                 SetCursorHoverSafe(cursorManager);
                 return true;
             }
-            SetCursorDefaultSafe(cursorManager);
+            HandleDeskClickThroughWhileHoldingRule(cam, mouse, click, lang, cursorManager);
             return true;
         }
 
-        private void HandleCaseHoverWithoutFocus(
-            GenericCameraController controller,
+        private void HandleDeskClickThroughWhileHoldingRule(
+            UnityEngine.Camera cam,
             Vector3 mouse,
             bool click,
+            string lang,
             CursorManager cursorManager)
         {
-            UnityEngine.Camera cam = ResolveRaycastCamera(controller);
-            if (cam == null || !TryHoverClosedCase(cam.ScreenPointToRay(mouse), null, click, cursorManager))
+            if (cam == null)
+            {
                 SetCursorDefaultSafe(cursorManager);
+                return;
+            }
+            Ray ray = cam.ScreenPointToRay(mouse);
+            NavigationBookController owner;
+            DeskBookRig hovered = PickTableBook(ray, out owner);
+            float lampDist;
+            DeskLampRig lamp = DeskLampRig.Pick(ray, out lampDist);
+            float bookDist = float.MaxValue;
+            bool hasBook = hovered != null && hovered.TryRaycastDistance(ray, out bookDist);
+            if (lamp != null && (!hasBook || lampDist < bookDist))
+            {
+                hoveredLamp = lamp;
+                hoveredBookTooltip = lamp.Tooltip(lang);
+                SetCursorHoverSafe(cursorManager);
+                if (click)
+                    lamp.ToggleLight();
+                return;
+            }
+            string tip;
+            if (hovered != null && hovered.TryHover(ray, out tip))
+            {
+                hoveredBookTooltip = tip;
+                SetCursorHoverSafe(cursorManager);
+                if (click)
+                {
+                    slideRule.PlaceOnDesk();
+                    ClickTableBook(hovered, owner, ray);
+                }
+                return;
+            }
+            SetCursorDefaultSafe(cursorManager);
         }
 
         private bool TryHoverClosedCase(Ray ray, DeskBookRig hoveredBook, bool click, CursorManager cursorManager)
@@ -1037,6 +1246,8 @@ namespace UBOAT.Mods.RadioNavigation
             if (IsBookFocused() || !slideRule.IsNotNull())
                 return false;
             string lang = BookNavigationState.ResolveLanguageCode(GameLanguageResolver.GetCurrentLanguage());
+            if (slideRule.IsRestingOnDesk)
+                return TryHoverRestingRuleOrOpenCase(ray, hoveredBook, click, lang, cursorManager);
             float caseDist;
             string tip;
             if (!slideRule.TryHoverClosedCase(ray, lang, out caseDist, out tip))
@@ -1051,6 +1262,44 @@ namespace UBOAT.Mods.RadioNavigation
             {
                 LayDownFocusBook();
                 slideRule.TakeFromCase();
+            }
+            return true;
+        }
+
+        private bool TryHoverRestingRuleOrOpenCase(
+            Ray ray,
+            DeskBookRig hoveredBook,
+            bool click,
+            string lang,
+            CursorManager cursorManager)
+        {
+            float ruleDist;
+            string ruleTip;
+            bool hitRule = slideRule.TryHoverRestingOnDesk(ray, lang, out ruleDist, out ruleTip);
+            float caseDist;
+            string caseTip;
+            bool hitCase = slideRule.TryHoverOpenCase(ray, lang, out caseDist, out caseTip);
+            if (!hitRule && !hitCase)
+                return false;
+            bool pickRule = hitRule && (!hitCase || ruleDist <= caseDist);
+            float bestDist = pickRule ? ruleDist : caseDist;
+            float bookDist;
+            if (hoveredBook != null && hoveredBook.TryRaycastDistance(ray, out bookDist) && bookDist < bestDist)
+                return false;
+            ClearOtherHighlights(null);
+            hoveredBookTooltip = pickRule ? ruleTip : caseTip;
+            SetCursorHoverSafe(cursorManager);
+            if (click)
+            {
+                if (pickRule)
+                {
+                    LayDownFocusBook();
+                    slideRule.PickUpFromDesk();
+                }
+                else
+                {
+                    slideRule.ReturnToCase();
+                }
             }
             return true;
         }
@@ -1140,9 +1389,11 @@ namespace UBOAT.Mods.RadioNavigation
                 bool allowRuleUi = isReading && !slideRuleRmbDrag.IsHeld && !controller.IsFullInterfaceVisible;
                 string lang = BookNavigationState.ResolveLanguageCode(GameLanguageResolver.GetCurrentLanguage());
                 slideRuleActionBar.SyncAndLayout(transform, slideRule, allowRuleUi, lang);
+                slideRuleScratchpad.SyncAndLayout(transform, slideRule, allowRuleUi, lang);
                 return;
             }
             slideRuleActionBar.Hide();
+            slideRuleScratchpad.Hide();
             bool allowUi = isReading && !bookRmbDrag.IsHeld && !controller.IsFullInterfaceVisible;
             bookActionBar.SyncAndLayout(
                 transform,
@@ -1160,6 +1411,12 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
             if (IsSlideRuleActive())
             {
+                if (slideRule.IsInHand && (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)))
+                {
+                    if (Mathf.Abs(scroll) > 0.0001f)
+                        slideRule.NudgeActiveScale(Mathf.Clamp(scroll * 10f, -3f, 3f) * 0.0012);
+                    return;
+                }
                 slideRule.AdjustReadingZoom(scroll);
                 return;
             }
@@ -1242,7 +1499,10 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
             }
 
-            tooltip.Show(transform, hoveredBookTooltip, OverlayStyle.Ink, false);
+            float clearTop = slideRuleActionBar.TopUnderPointer(Input.mousePosition);
+            if (clearTop <= 0f)
+                clearTop = bookActionBar.TopUnderPointer(Input.mousePosition);
+            tooltip.Show(transform, hoveredBookTooltip, OverlayStyle.Ink, false, clearTop);
         }
 
         private void HideTooltip()
@@ -1302,6 +1562,8 @@ namespace UBOAT.Mods.RadioNavigation
             HideTooltip();
             bookActionBar.Hide();
             slideRuleActionBar.Hide();
+            slideRuleScratchpad.Hide();
+            SyncScratchpadInputBlockade(false);
             ResetTableBooks();
             SetSeatColliderEnabled(true);
 

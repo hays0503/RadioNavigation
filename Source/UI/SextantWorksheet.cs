@@ -278,8 +278,23 @@ namespace UBOAT.Mods.RadioNavigation
                 lat, lon, obs.HcDeg, obs.AzDeg, obs.InterceptNm,
                 obs.ObservedSunAngularDiameterDeg, obs.SunDiscCompensationArcMin));
             ExportSightBook();
-            LopPlotChanged?.Invoke(SextantLopPlot.Build(runningFix));
+            LopPlotChanged?.Invoke(IsManualReductionEnabled()
+                ? new SextantLopSegment[0]
+                : SextantLopPlot.Build(runningFix));
             return true;
+        }
+
+        internal void SyncManualReductionPlot()
+        {
+            InvalidateCard();
+            LopPlotChanged?.Invoke(IsManualReductionEnabled()
+                ? new SextantLopSegment[0]
+                : SextantLopPlot.Build(runningFix));
+        }
+
+        private static bool IsManualReductionEnabled()
+        {
+            return PlayerPrefs.GetInt(SightLogbookText.ManualReductionPrefsKey, 0) != 0;
         }
 
         private bool TryCaptureFrame(CelestialBody body, SunDiscSighting disc,
@@ -578,7 +593,8 @@ namespace UBOAT.Mods.RadioNavigation
                 status,
                 SeriesActive ? seriesCalibrationMinutes : SunEphemerisCalibration.DeltaMinutes,
                 compact,
-                Words());
+                Words(),
+                IsManualReductionEnabled());
         }
 
         private static FixCardWords Words()

@@ -16,6 +16,8 @@ namespace UBOAT.Mods.RadioNavigation
         internal const int RowStepY = 72;
         internal const int RightLimitX = 930;
 
+        internal const string ManualReductionPrefsKey = SightLogbookText.ManualReductionPrefsKey;
+
         private static readonly Color32 Graphite = new Color32(40, 36, 32, 255);
 
         private readonly DeskBookRig book;
@@ -23,6 +25,17 @@ namespace UBOAT.Mods.RadioNavigation
         private readonly Func<SextantSaveSnapshot> stateSource;
         private SextantSaveSnapshot shownState;
         private string shownFingerprint = string.Empty;
+
+        internal static bool IsManualReductionEnabled()
+        {
+            return PlayerPrefs.GetInt(ManualReductionPrefsKey, 0) != 0;
+        }
+
+        internal static void SetManualReductionEnabled(bool enabled)
+        {
+            PlayerPrefs.SetInt(ManualReductionPrefsKey, enabled ? 1 : 0);
+            PlayerPrefs.Save();
+        }
 
         internal SightLogbookPainter(DeskBookRig book, GraphiteAtlasText atlas, Func<SextantSaveSnapshot> stateSource)
         {
@@ -52,7 +65,8 @@ namespace UBOAT.Mods.RadioNavigation
         internal void Refresh()
         {
             SextantSaveSnapshot state = stateSource != null ? stateSource() : null;
-            string fp = Fingerprint(state);
+            bool manual = IsManualReductionEnabled();
+            string fp = Fingerprint(state, manual);
             shownState = state;
             if (string.Equals(fp, shownFingerprint, StringComparison.Ordinal))
                 return;
@@ -60,14 +74,15 @@ namespace UBOAT.Mods.RadioNavigation
             book.RefreshPages();
         }
 
-        internal static string Fingerprint(SextantSaveSnapshot state)
+        internal static string Fingerprint(SextantSaveSnapshot state, bool manualReduction = false)
         {
             if (state == null)
                 return string.Empty;
             System.Text.StringBuilder sb = new System.Text.StringBuilder();
+            sb.Append(manualReduction ? "M1;" : "M0;");
             for (int page = SightLogbookText.FirstObservationPage; page <= SightLogbookText.FixPage; page++)
             {
-                string[] rows = SightLogbookText.RowsForPage(page, state);
+                string[] rows = SightLogbookText.RowsForPage(page, state, "en", manualReduction);
                 sb.Append(page).Append(':');
                 if (rows != null)
                     sb.Append(string.Join("|", rows));
@@ -78,7 +93,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         private void Paint(int pageIndex, Texture2D tex)
         {
-            string[] rows = SightLogbookText.RowsForPage(pageIndex, shownState, book.ActiveLangCode);
+            string[] rows = SightLogbookText.RowsForPage(pageIndex, shownState, book.ActiveLangCode, IsManualReductionEnabled());
             if (rows == null || !tex.IsNotNull())
                 return;
             int w = tex.width;

@@ -98,6 +98,22 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.True(layout.BookRestX - Reach(halfPage, 0.0850f, layout.BookRestYawDeg) > layout.TableMinX, "closed pile");
         }
 
+        [Theory]
+        [InlineData(-0.4450f, 0.3650f, 1.6200f)]
+        [InlineData(-0.4600f, 0.0411f, 1.5249f)]
+        public void ComputeTableLayout_RestingSlideRuleClearsCaseBooksAndTableEdge(float cy, float cz, float sz)
+        {
+            NavigationTableBookLayout layout = NavigationTableBookMath.ComputeTableLayout(
+                NavigationTableBook.Logbook, true, -0.2029f, cy, cz, 0.5543f, 0.03f, sz, 0.003f);
+            float minZ = cz - sz * 0.5f;
+
+            Assert.Equal(layout.CaseX, layout.DeskRuleX, 5);
+            Assert.Equal(layout.TableTopY + NavigationTableBookMath.RuleAxisHeightM, layout.DeskRuleY, 5);
+            Assert.True(layout.DeskRuleZ + NavigationTableBookMath.RuleHalfLengthM < layout.CaseZ - NavigationTableBookMath.CaseHalfLengthM - 0.02f, "resting rule clears open case");
+            Assert.True(layout.DeskRuleZ - NavigationTableBookMath.RuleHalfLengthM - 0.116f > minZ, "extended resting rule stays over table (-Z)");
+            Assert.True(layout.DeskRuleX + NavigationTableBookMath.RuleHalfWidthM < layout.TableMinX, "resting rule stays behind books strip");
+        }
+
         private static float Reach(float halfX, float halfZ, float yawDeg)
         {
             double yaw = yawDeg * Math.PI / 180.0;
@@ -153,6 +169,51 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             float nearZ = -5f;
             NavigationTableBookMath.ClampPivotToTable(t, hx, hz, ref nearX, ref nearZ);
             Assert.Equal(t.TableRimMinX + hx, nearX, 4);
+        }
+
+        [Theory]
+        [InlineData(0.3650f, 1.6200f)]
+        [InlineData(0.0411f, 1.5249f)]
+        public void ClampPivotToTable_BlocksRestingAndExtendedRuleOnDesk(float cz, float sz)
+        {
+            NavigationTableBookLayout t = NavigationTableBookMath.ComputeTableLayout(
+                NavigationTableBook.SlideRule, true, -0.2029f, -0.45f, cz, 0.5543f, 0.03f, sz, 0.003f);
+            const float halfPage = 0.233f * 0.5f + 0.0045f;
+            float hx = Reach(halfPage, 0.1695f, t.BookOpenYawDeg);
+            float hz = Reach(0.1695f, halfPage, t.BookOpenYawDeg);
+
+            foreach (float ext in new[] { 0f, 0.14f })
+            {
+                float ruleMinZ = t.DeskRuleZ - NavigationTableBookMath.RuleHalfLengthM - ext;
+                float ruleMaxZ = t.DeskRuleZ + NavigationTableBookMath.RuleHalfLengthM;
+                float[] ruleBox = Rect(
+                    t.DeskRuleX,
+                    (ruleMinZ + ruleMaxZ) * 0.5f,
+                    NavigationTableBookMath.RuleHalfWidthM,
+                    (ruleMaxZ - ruleMinZ) * 0.5f);
+
+                for (float wanted = t.TableMinZ - 0.5f; wanted < t.TableMaxZ + 0.5f; wanted += 0.01f)
+                {
+                    float x = -5f;
+                    float z = wanted;
+                    NavigationTableBookMath.ClampPivotToTable(t, hx, hz, ref x, ref z, true, ext);
+                    Assert.False(NavigationTableBookMath.FootprintsOverlap(Rect(x, z, hx, hz), ruleBox),
+                        "over resting rule (ext=" + ext + ")");
+                }
+            }
+
+            // Test a position past the case strip where only the resting/extended rule blocks the wall.
+            const float closedHx = 0.12f;
+            const float closedHz = 0.09f;
+            float openZ = t.DeskRuleZ - NavigationTableBookMath.RuleHalfLengthM;
+            float freeX = -5f;
+            float freeZ = openZ;
+            NavigationTableBookMath.ClampPivotToTable(t, closedHx, closedHz, ref freeX, ref freeZ, false, 0.14f);
+            float blockedX = -5f;
+            float blockedZ = openZ;
+            NavigationTableBookMath.ClampPivotToTable(t, closedHx, closedHz, ref blockedX, ref blockedZ, true, 0.14f);
+            Assert.True(blockedX >= t.DeskRuleMinX + closedHx - 1e-4f);
+            Assert.True(blockedX > freeX);
         }
 
         [Fact]

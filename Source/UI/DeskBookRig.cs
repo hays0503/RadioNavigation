@@ -307,19 +307,18 @@ namespace UBOAT.Mods.RadioNavigation
         /// <summary>Moves the lying volume's pivot (x/z only) to <paramref name="desired"/>, kept on the tabletop.</summary>
         internal void MoveDeskPivot(Vector3 desired)
         {
+            MoveDeskPivot(desired, false, 0f);
+        }
+
+        internal void MoveDeskPivot(Vector3 desired, bool ruleOnDesk, float ruleExtensionM)
+        {
             if (!CanDragOnDesk)
                 return;
             bool closed = IsRestingClosed;
-            Quaternion rot = closed ? closedDeskLocalRot : restOpenLocalRot;
-            float hx = closed ? ClosedHalfSpanM : OpenHalfSpanM;
-            Vector3 ax = rot * new Vector3(hx, 0f, 0f);
-            Vector3 az = rot * new Vector3(0f, 0f, PageHalfLengthM);
-            float ex = Mathf.Abs(ax.x) + Mathf.Abs(az.x);
-            float ez = Mathf.Abs(ax.z) + Mathf.Abs(az.z);
             Vector3 target = closed ? closedDeskLocalPos : restOpenLocalPos;
             target.x = desired.x;
             target.z = desired.z;
-            NavigationTableBookMath.ClampPivotToTable(tableLayout, ex, ez, ref target.x, ref target.z);
+            ClampDeskTarget(closed, ruleOnDesk, ruleExtensionM, ref target);
             if (closed)
             {
                 closedDeskLocalPos = target;
@@ -329,6 +328,30 @@ namespace UBOAT.Mods.RadioNavigation
                 restOpenLocalPos = target;
                 openPlacementPinned = true;
             }
+        }
+
+        internal void EnforceTableBounds(bool ruleOnDesk, float ruleExtensionM)
+        {
+            if (!CanDragOnDesk || isDragged)
+                return;
+            bool closed = IsRestingClosed;
+            Vector3 target = closed ? closedDeskLocalPos : restOpenLocalPos;
+            ClampDeskTarget(closed, ruleOnDesk, ruleExtensionM, ref target);
+            if (closed)
+                closedDeskLocalPos = target;
+            else
+                restOpenLocalPos = target;
+        }
+
+        private void ClampDeskTarget(bool closed, bool ruleOnDesk, float ruleExtensionM, ref Vector3 target)
+        {
+            Quaternion rot = closed ? closedDeskLocalRot : restOpenLocalRot;
+            float hx = closed ? ClosedHalfSpanM : OpenHalfSpanM;
+            Vector3 ax = rot * new Vector3(hx, 0f, 0f);
+            Vector3 az = rot * new Vector3(0f, 0f, PageHalfLengthM);
+            float ex = Mathf.Abs(ax.x) + Mathf.Abs(az.x);
+            float ez = Mathf.Abs(ax.z) + Mathf.Abs(az.z);
+            NavigationTableBookMath.ClampPivotToTable(tableLayout, ex, ez, ref target.x, ref target.z, ruleOnDesk, ruleExtensionM);
         }
 
         /// <summary>Lifts the volume a little while it is carried across the desk.</summary>

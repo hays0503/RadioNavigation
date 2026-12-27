@@ -203,6 +203,8 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.NotNull(highlight);
             Assert.NotNull(highlight.GetField("style", flags));
             Assert.NotNull(highlight.GetField("renderers", flags));
+            Assert.NotNull(highlight.GetField("ignoreRenderersState", flags));
+            Assert.NotNull(highlight.GetMethod("Disable", new[] { typeof(bool) }));
 
             Type selectable = game.GetType("UBOAT.Game.Scene.Selectables.RaycastSelectable", false);
             Assert.NotNull(selectable);
@@ -210,6 +212,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.NotNull(selectable.GetField("type", flags));
             Assert.NotNull(selectable.GetField("triggersVisibility", flags));
             Assert.NotNull(selectable.GetField("acceptUserInput", flags));
+            Assert.NotNull(selectable.GetMethod("DisableGlow", new[] { typeof(bool) }));
 
             Type activator = game.GetType("UBOAT.Game.Scene.Characters.Activators.Activator", false);
             Assert.NotNull(activator);
