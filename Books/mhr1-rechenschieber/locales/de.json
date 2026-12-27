@@ -712,21 +712,21 @@
   ],
   "p17.call": "Az und h werden auch hier an den **rechten** Zahlen abgelesen: beide sind stets kleiner als 90°. Nur t, x und y können größer sein.",
   "p18.title": "9. Sonderfälle",
-  "p18.s1": "Wann der Rechenschieber nicht taugt",
+  "p18.s1": "Skalengrenzen und Zylinderweg",
   "p18.rows1": [
     [
-      "t oder δ kleiner als 0°20′",
-      "der Winkel fehlt auf der oberen Skala"
+      "89°40′ < Winkel < 90°20′",
+      "auf beiden Skalen kein Strich"
     ],
     [
-      "t nahe 90°",
-      "die untere Skala endet bei 89°40′"
+      "Winkel < 0°20′ oder > 179°40′",
+      "auf Skala II kein Strich"
     ]
   ],
-  "p18.n38": "Dann mit Tafel A/B rechnen (M.Dv. 655, S. 26–29), ein anderes Gestirn wählen oder später erneut beobachten.",
-  "p18.s2": "Az zwischen 85° und 90°: φ und δ vertauschen",
+  "p18.n38": "Winkel über 90° zuerst von 180° abziehen. Verhindert der Anschlag die gleichzeitige Einstellung beider Zeiger, nicht am Nachbargang ablesen. Mit Tafel A/B (M.Dv. 655, S. 26–29) rechnen oder ein anderes Gestirn wählen.",
+  "p18.s2": "Az zwischen 85° und 89°40′: φ und δ vertauschen",
   "p18.n39": "Liegt Az nahe 90°, so verschiebt schon 1′ Ablesefehler die Höhe stark. **Das Azimut der ersten Rechnung ist richtig und bleibt.** Die Höhe in einer zweiten Rechnung suchen: statt δ wird φ eingestellt, und b = 90° − δ. Der Winkel Az′ des zweiten Rechengangs ist nur Hilfswinkel und kommt nicht auf die Karte.",
-  "p18.ex_t": "φ = 48°30,0′ N, δ = 19°00,0′ N, t = 72°30,0′ W, Ablesung auf ½′",
+  "p18.ex_t": "φ = 48°30,0′ N, δ = 19°00,0′ N, t = 73°30,0′ W, Ablesung auf ½′",
   "p18.hdr": [
     "Größe",
     "Erste Rechnung",
@@ -745,26 +745,26 @@
     ],
     [
       "x",
-      "48°52,0′",
-      "75°06,0′"
+      "50°29,0′",
+      "75°53,5′"
     ],
     [
       "y = b + x",
-      "90°22,0′",
-      "146°06,0′"
+      "91°59,0′",
+      "146°53,5′"
     ],
     [
       "Az",
-      "89°49,5′",
+      "89°04,5′",
       "44°29,5′ (Hilfswinkel)"
     ],
     [
       "h",
-      "25°31,0′ — unsicher",
-      "25°36,5′"
+      "24°59,5′ — unsicher",
+      "24°57,0′"
     ]
   ],
-  "p18.n40": "Die genaue Höhe ist 25°36,6′. Die erste Rechnung irrt um 5,6 sm, die zweite um 0,1. Das Azimut kommt aus der ersten: y über 90°, φ N, t westlich, also 360° − 89°49,5′ = **270°10,5′**.",
+  "p18.n40": "Die genaue Höhe ist 24°56,8′. Die erste Rechnung irrt um 2,7 sm, die zweite um 0,2. Das Azimut kommt aus der ersten: y über 90°, φ N, t westlich, also 360° − 89°04,5′ = **270°55,5′**.",
   "p18.call": "Wird auch der Hilfswinkel Az′ größer als 85°, so hilft das Vertauschen nicht: ein anderes Gestirn wählen.",
   "p19.title": "10. Genauigkeit und Prüfung",
   "p19.s1": "Zu erwartender Fehler bei Ablesung auf ½′",
