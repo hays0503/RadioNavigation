@@ -513,6 +513,8 @@ namespace UBOAT.Mods.RadioNavigation
         /// <summary>Puts every volume back where it lay (and open or closed) when the station was last left.</summary>
         private void RestoreTableLayout()
         {
+            // A logbook left open on the desk is never "opened" again, so the sights taken since are painted now.
+            FindTableOwner(NavigationTableBook.Logbook).OrNull()?.PrepareBookForOpening();
             if (deskBook.IsNotNull())
                 deskBook.RestoreDeskLayout();
             for (int i = 0; i < tableCompanions.Count; i++)

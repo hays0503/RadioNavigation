@@ -116,6 +116,14 @@ namespace UBOAT.Mods.RadioNavigation
             double pipAzDeg = PipAzimuthDeg(pipFwd);
             double pipAltDeg = PipAltitudeDeg(pipFwd);
 
+            var view = new BodyRowView
+            {
+                ReticleAzDeg = pipAzDeg,
+                ReticleAltDeg = pipAltDeg,
+                WithArrows = canSight,
+                HideCoordinates = SightLogbookPainter.IsManualReductionEnabled()
+            };
+
             var candidates = new List<BodyRecommendation.Candidate>();
             var rows = new List<KeyValuePair<string, string>>();
             var status = new StringBuilder();
@@ -126,10 +134,10 @@ namespace UBOAT.Mods.RadioNavigation
             // "—" when the camera height is not a sea-level height (map camera).
             status.Append(FormatEyeHeight(eyeHeightM, language));
 
-            AppendSun(rows, status, candidates, utc, lon, lat, eyeHeightM, pipAzDeg, pipAltDeg, canSight, sun, language);
-            AppendMoon(rows, status, candidates, moonJd, moonLst, lat, pipAzDeg, pipAltDeg, canSight, language);
-            AppendPlanets(rows, candidates, utc, lat, lon, lstDeg, pipAzDeg, pipAltDeg, canSight, language);
-            AppendStars(rows, candidates, jd, lstDeg, lat, pipAzDeg, pipAltDeg, canSight);
+            AppendSun(rows, status, candidates, utc, lon, lat, eyeHeightM, view, sun, language);
+            AppendMoon(rows, status, candidates, moonJd, moonLst, lat, view, language);
+            AppendPlanets(rows, candidates, utc, lat, lon, lstDeg, view, language);
+            AppendStars(rows, candidates, jd, lstDeg, lat, view);
             AppendForecast(status, utc, lat, lon, language);
             if (canSight)
             {
@@ -325,8 +333,7 @@ namespace UBOAT.Mods.RadioNavigation
         /// sightable Moon enters the candidates.</summary>
         private static void AppendMoon(List<KeyValuePair<string, string>> rows, StringBuilder status,
             List<BodyRecommendation.Candidate> candidates,
-            double jd, double lstDeg, double lat, double pipAzDeg, double pipAltDeg,
-            bool withArrows, string language)
+            double jd, double lstDeg, double lat, BodyRowView view, string language)
         {
             bool hasCoords = AstroMath.MoonTopocentricRaDec(jd, lat, lstDeg,
                 out double raRad, out double decRad);
@@ -352,12 +359,7 @@ namespace UBOAT.Mods.RadioNavigation
 
             string moonDisplay = CelestialBody.Moon().NameFor(language);
             rows.Add(new KeyValuePair<string, string>(moonDisplay,
-                withArrows
-                    ? BodyRowFormatter.FormatRow(moonDisplay,
-                        BodyRowFormatter.FormatPercent(illumination), alt, az,
-                        BodyRowFormatter.Wrap180(az - pipAzDeg), alt - pipAltDeg)
-                    : BodyRowFormatter.FormatRow(moonDisplay,
-                        BodyRowFormatter.FormatPercent(illumination), alt, az)));
+                view.Format(moonDisplay, BodyRowFormatter.FormatPercent(illumination), alt, az)));
             candidates.Add(new BodyRecommendation.Candidate
             {
                 Name = moonDisplay,
@@ -374,7 +376,7 @@ namespace UBOAT.Mods.RadioNavigation
         private static void AppendSun(List<KeyValuePair<string, string>> rows, StringBuilder status,
             List<BodyRecommendation.Candidate> candidates,
             DateTime utc, float lonDeg, float lat, float eyeHeightM,
-            double pipAzDeg, double pipAltDeg, bool withArrows, SunDiscSighting sun, string language)
+            BodyRowView view, SunDiscSighting sun, string language)
         {
             double centre, bearing;
             if (!Sh5SolarNavigation.TryCentre(utc, lat, lonDeg, out centre, out bearing))
@@ -401,10 +403,7 @@ namespace UBOAT.Mods.RadioNavigation
 
             string name = CelestialBody.Sun().NameFor(language);
             rows.Add(new KeyValuePair<string, string>(name,
-                withArrows
-                    ? BodyRowFormatter.FormatRow(name, "", alt, az,
-                        BodyRowFormatter.Wrap180(az - pipAzDeg), alt - pipAltDeg)
-                    : BodyRowFormatter.FormatRow(name, "", alt, az)));
+                view.Format(name, "", alt, az)));
             candidates.Add(new BodyRecommendation.Candidate
             {
                 Name = name,
@@ -468,8 +467,7 @@ namespace UBOAT.Mods.RadioNavigation
         /// reduces (CelestialEphemeris). No magnitude column: it varies.</summary>
         private static void AppendPlanets(List<KeyValuePair<string, string>> rows,
             List<BodyRecommendation.Candidate> candidates, DateTime utc,
-            float lat, float lon, double lstDeg, double pipAzDeg, double pipAltDeg,
-            bool withArrows, string language)
+            float lat, float lon, double lstDeg, BodyRowView view, string language)
         {
             for (int planetId = 0; planetId < CelestialBody.PlanetCount; planetId++)
             {
@@ -485,10 +483,7 @@ namespace UBOAT.Mods.RadioNavigation
                 float az = (float)(azRad * Mathf.Rad2Deg);
                 string name = planet.NameFor(language);
                 rows.Add(new KeyValuePair<string, string>(name,
-                    withArrows
-                        ? BodyRowFormatter.FormatRow(name, string.Empty, alt, az,
-                            BodyRowFormatter.Wrap180(az - pipAzDeg), alt - pipAltDeg)
-                        : BodyRowFormatter.FormatRow(name, string.Empty, alt, az)));
+                    view.Format(name, string.Empty, alt, az)));
                 candidates.Add(new BodyRecommendation.Candidate
                 {
                     Name = name,
@@ -500,8 +495,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         private static void AppendStars(List<KeyValuePair<string, string>> rows,
             List<BodyRecommendation.Candidate> candidates,
-            double jd, double lstDeg, float lat, double pipAzDeg, double pipAltDeg,
-            bool withArrows)
+            double jd, double lstDeg, float lat, BodyRowView view)
         {
             var entries = new List<StarRow>();
             var seenHips = new HashSet<int>();
@@ -537,12 +531,7 @@ namespace UBOAT.Mods.RadioNavigation
             {
                 StarRow row = entries[i];
                 rows.Add(new KeyValuePair<string, string>(row.Name,
-                    withArrows
-                        ? BodyRowFormatter.FormatRow(row.Name,
-                            BodyRowFormatter.FormatMagnitude(row.Vmag), row.Alt, row.Az,
-                            BodyRowFormatter.Wrap180(row.Az - pipAzDeg), row.Alt - pipAltDeg)
-                        : BodyRowFormatter.FormatRow(row.Name,
-                            BodyRowFormatter.FormatMagnitude(row.Vmag), row.Alt, row.Az)));
+                    view.Format(row.Name, BodyRowFormatter.FormatMagnitude(row.Vmag), row.Alt, row.Az)));
                 candidates.Add(new BodyRecommendation.Candidate
                 {
                     Name = row.Name,

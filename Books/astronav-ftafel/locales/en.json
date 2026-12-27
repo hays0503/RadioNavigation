@@ -45,7 +45,7 @@
   "toc.ch11": "11. Twilight, Noon Sight, Polaris & Currents",
   "p3.title": "1. C. Plath Marine Sextant",
   "p3.s1": "Split-Field Optics and Preparation",
-  "p3.n1": "Step onto the conning tower bridge while surfaced and open the sextant with **Z** (Shift+Z toggles constellation lines). The circular ocular is split vertically: the **left half** always shows the live sea horizon while the **right half** reflects the celestial body via the index mirror (0°–130°).",
+  "p3.n1": "Step onto the conning tower bridge while surfaced and take the sextant with **Z**, then hold the right mouse button to raise it to the eye (Shift+Z toggles constellation lines). The circular ocular is split vertically: the **left half** always shows the live sea horizon while the **right half** reflects the celestial body via the index mirror (0°–130°).",
   "p3.n2": "Hold a body centered in the aiming window for **2.5 s** to identify it. Take the sight time from the shipboard **GMT chronometer**: just **4 seconds** of error shifts longitude by **1 nautical mile** at the equator. The shipboard chronometer keeps exact GMT; its error and daily rate are zero.",
   "p3.s2": "Sextant Key Controls (1:1 Shipboard Sim)",
   "p3.key_hdr": [
@@ -56,7 +56,7 @@
   "p3.key_rows": [
     [
       "Z / Shift+Z",
-      "Toggle sextant / constellations",
+      "Take or stow / constellations",
       "Used on bridge while surfaced"
     ],
     [
