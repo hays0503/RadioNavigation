@@ -99,9 +99,9 @@ namespace UBOAT.Mods.RadioNavigation
         private void Create(SextantLopSegment segment)
         {
             MapPointUI a = charting.CreatePoint(Coordinates.ToWorldPosition((float)segment.StartLat, (float)segment.StartLon),
-                SextantLopPlot.EndpointKey(segment.Slot, segment.Transferred, false));
+                SextantLopPlot.EndpointKey(segment.Slot, segment.Transferred, false, segment.Continuation));
             MapPointUI b = charting.CreatePoint(Coordinates.ToWorldPosition((float)segment.EndLat, (float)segment.EndLon),
-                SextantLopPlot.EndpointKey(segment.Slot, segment.Transferred, true));
+                SextantLopPlot.EndpointKey(segment.Slot, segment.Transferred, true, segment.Continuation));
             endpoints.Add(a);
             endpoints.Add(b);
             StylePoint(a, segment.Coincident);

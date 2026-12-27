@@ -14,6 +14,21 @@ namespace UBOAT.Mods.RadioNavigation
         internal const double Pitch = 0.0045;
         internal const double StopLift = 3.7 / 4.5;
         internal const double StopArc = 42.0 / 360.0;
+
+        // Disjoint coaxial hit-test geometry in MHR1_OuterCursorTube local space (meters, -Y front, +Z knob).
+        internal const double BaseBottomZ = 0.0;
+        internal const double OuterBottomZ = 0.0435;
+        internal const double WindowIIBottomZ = 0.2420;
+        internal const double OuterTopZ = 0.2595;
+        internal const double OctCapTopZ = 0.2670;
+        internal const double KnobTopZ = 0.2850;
+        internal const double BaseRadius = 0.0325;
+        internal const double OuterRadius = 0.0315;
+        internal const double InnerTubeRadius = 0.0285;
+        internal const double OctCapRadius = 0.0335;
+        internal const double KnobRadius = 0.0265;
+        internal const double WindowIIHalfTan = 1.03553;
+
         private const double Tolerance = 1e-9;
         private const double FoldEpsilon = 1e-6;
 
@@ -216,6 +231,85 @@ namespace UBOAT.Mods.RadioNavigation
             return moved;
         }
 
+        internal bool NudgeSpiral(bool inner, double deltaTurns)
+        {
+            return inner ? NudgeInnerSpiral(deltaTurns) : NudgeCursorSpiral(deltaTurns);
+        }
+
+        private bool NudgeCursorSpiral(double deltaTurns)
+        {
+            if (!IsFinite(deltaTurns) || Math.Abs(deltaTurns) <= Tolerance)
+                return false;
+
+            double maxLift = locked ? Math.Min(CursorLimit, innerLift) : CursorLimit;
+            double rawDelta = Clamp(cursorLift + deltaTurns, 0.0, maxLift) - cursorLift;
+            double applied = ClampSpiralCursorStep(cursorLift, cursorTurn, rawDelta);
+            if (Math.Abs(applied) <= Tolerance)
+                return false;
+
+            double targetLift = cursorLift + applied;
+            double targetTurn = cursorTurn + applied;
+            if (!locked && targetLift > innerLift)
+            {
+                double carry = Math.Min(targetLift, Travel) - innerLift;
+                innerLift += carry;
+                innerTurn += carry;
+                targetLift = innerLift;
+            }
+
+            cursorLift = targetLift;
+            cursorTurn = targetTurn;
+            return true;
+        }
+
+        private bool NudgeInnerSpiral(double deltaTurns)
+        {
+            if (locked || !IsFinite(deltaTurns) || Math.Abs(deltaTurns) <= Tolerance)
+                return false;
+
+            double rawDelta = Clamp(innerLift + deltaTurns, 0.0, Travel) - innerLift;
+            if (Math.Abs(rawDelta) <= Tolerance)
+                return false;
+
+            double targetLift = innerLift + rawDelta;
+            double newCursorLift = cursorLift;
+            double newCursorTurn = cursorTurn;
+            if (targetLift < cursorLift)
+            {
+                double cursorDelta = ClampSpiralCursorStep(cursorLift, cursorTurn, targetLift - cursorLift);
+                newCursorLift = cursorLift + cursorDelta;
+                newCursorTurn = cursorTurn + cursorDelta;
+                targetLift = newCursorLift;
+                rawDelta = targetLift - innerLift;
+            }
+
+            if (Math.Abs(rawDelta) <= Tolerance)
+                return false;
+
+            innerLift = targetLift;
+            innerTurn += rawDelta;
+            cursorLift = newCursorLift;
+            cursorTurn = newCursorTurn;
+            return true;
+        }
+
+        private static double ClampSpiralCursorStep(double startLift, double startTurn, double delta)
+        {
+            // Only the part below the catch can collide. On the helix, lift
+            // and turn change together, so stop at the first face encountered.
+            if (Math.Min(startLift, startLift + delta) >= StopLift)
+                return delta;
+            double entry = Math.Min(0.0, StopLift - startLift);
+            double turn = startTurn + entry;
+            if (IsZeroStopBlocked(startLift + entry - Tolerance, turn))
+                return entry;
+            double floor = Math.Floor(turn + Tolerance);
+            if (delta < 0.0)
+                return Math.Max(delta, floor - startTurn);
+            double face = floor + (1.0 - StopArc) - startTurn;
+            return startLift + face < StopLift ? Math.Min(delta, face) : delta;
+        }
+
         internal void CaptureFoldStart()
         {
             locked = false;
@@ -252,14 +346,177 @@ namespace UBOAT.Mods.RadioNavigation
             foldStartInnerTurn = 0.0;
         }
 
+        internal SlideRuleSnapshot CaptureSnapshot()
+        {
+            return new SlideRuleSnapshot
+            {
+                CursorLift = cursorLift,
+                CursorTurn = cursorTurn,
+                InnerLift = innerLift,
+                InnerTurn = innerTurn,
+                Locked = locked
+            };
+        }
+
+        internal void RestoreSnapshot(SlideRuleSnapshot snap)
+        {
+            double safeInnerLift = IsFinite(snap.InnerLift) ? Clamp(snap.InnerLift, 0.0, Travel) : 0.0;
+            double safeCursorLift = IsFinite(snap.CursorLift) ? Clamp(snap.CursorLift, 0.0, Math.Min(CursorLimit, safeInnerLift)) : 0.0;
+            innerLift = safeInnerLift;
+            cursorLift = safeCursorLift;
+            innerTurn = IsFinite(snap.InnerTurn) ? snap.InnerTurn : 0.0;
+            cursorTurn = IsFinite(snap.CursorTurn) ? snap.CursorTurn : 0.0;
+            locked = snap.Locked;
+            foldStartCursorLift = 0.0;
+            foldStartCursorTurn = 0.0;
+            foldStartInnerLift = 0.0;
+            foldStartInnerTurn = 0.0;
+        }
+
+        /// <summary>
+        /// Analytic ray hit-test against disjoint coaxial cylinders in MHR1_OuterCursorTube local space.
+        /// Keeps outer (Scale I) unobstructed by inner/base across all valid lifts and cuts Window II open.
+        /// </summary>
+        internal static string HitTestPart(
+            double ox, double oy, double oz,
+            double dx, double dy, double dz,
+            double cursorLift, double innerLift, double maxDist)
+        {
+            double hitDist;
+            return HitTestPart(ox, oy, oz, dx, dy, dz, cursorLift, innerLift, maxDist, out hitDist);
+        }
+
+        internal static string HitTestPart(
+            double ox, double oy, double oz,
+            double dx, double dy, double dz,
+            double cursorLift, double innerLift, double maxDist,
+            out double hitDist)
+        {
+            hitDist = maxDist;
+            double dirLen = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+            if (!IsFinite(dirLen) || dirLen < Tolerance || !(maxDist > 0.0))
+                return null;
+            dx /= dirLen;
+            dy /= dirLen;
+            dz /= dirLen;
+
+            double cursorZ = Math.Max(0.0, cursorLift * Pitch);
+            double relInnerZ = Math.Max(0.0, (innerLift - cursorLift) * Pitch);
+
+            double bestT = maxDist;
+            string bestPart = null;
+
+            CheckZone("knob", ox, oy, oz, dx, dy, dz, KnobRadius, OctCapTopZ + relInnerZ, KnobTopZ + relInnerZ, false, ref bestT, ref bestPart);
+            CheckZone("inner", ox, oy, oz, dx, dy, dz, OctCapRadius, OuterTopZ + relInnerZ, OctCapTopZ + relInnerZ, false, ref bestT, ref bestPart);
+            CheckZone("inner", ox, oy, oz, dx, dy, dz, InnerTubeRadius, WindowIIBottomZ, OuterTopZ + relInnerZ, false, ref bestT, ref bestPart);
+            CheckZone("outer", ox, oy, oz, dx, dy, dz, OuterRadius, OuterBottomZ, OuterTopZ, true, ref bestT, ref bestPart);
+            CheckZone("base", ox, oy, oz, dx, dy, dz, BaseRadius, BaseBottomZ - cursorZ, OuterBottomZ, false, ref bestT, ref bestPart);
+            hitDist = bestPart != null ? bestT : maxDist;
+            return bestPart;
+        }
+
+        private static void CheckZone(
+            string part,
+            double ox, double oy, double oz,
+            double dx, double dy, double dz,
+            double radius, double zMin, double zMax, bool cutoutWindowII,
+            ref double bestT, ref string bestPart)
+        {
+            double t;
+            if (TryHitCappedCylinder(ox, oy, oz, dx, dy, dz, radius, zMin, zMax, bestT, cutoutWindowII, out t))
+            {
+                bestT = t;
+                bestPart = part;
+            }
+        }
+
+        private static bool TryHitCappedCylinder(
+            double ox, double oy, double oz,
+            double dx, double dy, double dz,
+            double radius, double zMin, double zMax, double maxT, bool cutoutWindowII,
+            out double bestT)
+        {
+            bestT = maxT;
+            bool hit = false;
+            double rSq = radius * radius;
+            double a = dx * dx + dy * dy;
+            if (a > Tolerance)
+            {
+                double b = ox * dx + oy * dy;
+                double c = ox * ox + oy * oy - rSq;
+                double disc = b * b - a * c;
+                if (disc >= 0.0)
+                {
+                    double root = Math.Sqrt(disc);
+                    TryCylinderRoot((-b - root) / a, ox, oy, oz, dx, dy, dz, zMin, zMax, cutoutWindowII, ref bestT, ref hit);
+                    TryCylinderRoot((-b + root) / a, ox, oy, oz, dx, dy, dz, zMin, zMax, cutoutWindowII, ref bestT, ref hit);
+                }
+            }
+
+            if (Math.Abs(dz) > Tolerance)
+            {
+                TryCapHit((zMin - oz) / dz, ox, oy, dx, dy, rSq, false, ref bestT, ref hit);
+                TryCapHit((zMax - oz) / dz, ox, oy, dx, dy, rSq, cutoutWindowII, ref bestT, ref hit);
+            }
+            return hit;
+        }
+
+        private static void TryCylinderRoot(
+            double t,
+            double ox, double oy, double oz,
+            double dx, double dy, double dz,
+            double zMin, double zMax, bool cutoutWindowII,
+            ref double bestT, ref bool hit)
+        {
+            if (!(t > 0.0 && t < bestT))
+                return;
+            double hz = oz + t * dz;
+            if (hz < zMin || hz > zMax)
+                return;
+            if (cutoutWindowII && IsInsideWindowIICutout(ox + t * dx, oy + t * dy, hz))
+                return;
+            bestT = t;
+            hit = true;
+        }
+
+        private static void TryCapHit(
+            double t,
+            double ox, double oy,
+            double dx, double dy,
+            double rSq, bool cutoutWindowII,
+            ref double bestT, ref bool hit)
+        {
+            if (!(t > 0.0 && t < bestT))
+                return;
+            double hx = ox + t * dx;
+            double hy = oy + t * dy;
+            if (hx * hx + hy * hy > rSq)
+                return;
+            if (cutoutWindowII && hy < 0.0 && Math.Abs(hx) <= -hy * WindowIIHalfTan)
+                return;
+            bestT = t;
+            hit = true;
+        }
+
+        private static bool IsInsideWindowIICutout(double hx, double hy, double hz)
+        {
+            return hz >= WindowIIBottomZ && hy < 0.0 && Math.Abs(hx) <= -hy * WindowIIHalfTan;
+        }
+
         private static bool IsZeroStopBlocked(double lift, double turn)
         {
             double part = turn - Math.Floor(turn);
             return lift < StopLift && part > 1.0 - StopArc && part < 1.0 - Tolerance;
         }
 
-        private static double ClampCursorTurnForStop(double targetLift, double currentTurn, double targetTurn)
+        private double ClampCursorTurnForStop(double targetLift, double currentTurn, double targetTurn)
         {
+            // A fast free drag can cross the whole stop arc between two frames.
+            if (cursorLift < StopLift && targetLift < StopLift)
+            {
+                double start = Math.Floor(currentTurn + Tolerance);
+                return Clamp(targetTurn, start, start + (1.0 - StopArc));
+            }
             if (!IsZeroStopBlocked(targetLift, targetTurn))
                 return targetTurn;
             double floor = Math.Floor(targetTurn);
@@ -298,5 +555,14 @@ namespace UBOAT.Mods.RadioNavigation
             if (value > max) return max;
             return value;
         }
+    }
+
+    internal struct SlideRuleSnapshot
+    {
+        internal double CursorLift;
+        internal double CursorTurn;
+        internal double InnerLift;
+        internal double InnerTurn;
+        internal bool Locked;
     }
 }

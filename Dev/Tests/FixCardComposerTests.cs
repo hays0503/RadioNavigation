@@ -241,5 +241,21 @@ namespace UBOAT.Mods.RadioNavigation.Tests
                 Assert.DoesNotMatch("[\u0400-\u04FF\u2116]", card);
             }
         }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ManualReduction_MasksHcAzInterceptAndFixSection(bool compact)
+        {
+            SextantObservation obs = Obs(30.0);
+            obs.AzDeg = 191.6;
+            obs.InterceptNm = 6.6;
+
+            string card = FixCardComposer.Compose(obs, Obs(32.0), "FIX_SECRET", null, 0.0, compact, Ru, true);
+            Assert.Contains(SightLogbookText.ManualPlaceholder, card);
+            Assert.DoesNotContain("191.6", card);
+            Assert.DoesNotContain("6.6", card);
+            Assert.DoesNotContain("FIX_SECRET", card);
+        }
     }
 }

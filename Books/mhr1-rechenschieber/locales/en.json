@@ -712,21 +712,21 @@
   ],
   "p17.call": "Az and h are still read by the **right-hand** numbers: both are always below 90°. Only t, x and y can be larger.",
   "p18.title": "9. Special cases",
-  "p18.s1": "When not to use the rule",
+  "p18.s1": "Scale limits and cylinder travel",
   "p18.rows1": [
     [
-      "t or δ below 0°20′",
-      "no such angle on the upper scale"
+      "89°40′ < angle < 90°20′",
+      "neither scale covers it"
     ],
     [
-      "t close to 90°",
-      "the lower scale ends at 89°40′"
+      "angle < 0°20′ or > 179°40′",
+      "outside scale II"
     ]
   ],
-  "p18.n38": "Then use Table A/B (M.Dv. 655, pp. 26–29), choose another body or repeat the sight later.",
-  "p18.s2": "Az between 85° and 90°: interchange φ and δ",
+  "p18.n38": "For an angle above 90°, first subtract it from 180°. If the stop prevents setting both pointers together, do not read the next turn. Use Table A/B (M.Dv. 655, pp. 26–29) or choose another body.",
+  "p18.s2": "Az between 85° and 89°40′: interchange φ and δ",
   "p18.n39": "With Az near 90°, a reading error of 1′ shifts the altitude badly. **The azimuth of the first run is correct; keep it.** Find the altitude by a second run: set φ in place of δ, and b = 90° − δ. The angle Az′ from operation II is then only auxiliary and does not go on the chart.",
-  "p18.ex_t": "φ = 48°30.0′ N, δ = 19°00.0′ N, t = 72°30.0′ W, read to ½′",
+  "p18.ex_t": "φ = 48°30.0′ N, δ = 19°00.0′ N, t = 73°30.0′ W, read to ½′",
   "p18.hdr": [
     "Quantity",
     "First run",
@@ -745,26 +745,26 @@
     ],
     [
       "x",
-      "48°52.0′",
-      "75°06.0′"
+      "50°29.0′",
+      "75°53.5′"
     ],
     [
       "y = b + x",
-      "90°22.0′",
-      "146°06.0′"
+      "91°59.0′",
+      "146°53.5′"
     ],
     [
       "Az",
-      "89°49.5′",
+      "89°04.5′",
       "44°29.5′ (auxiliary)"
     ],
     [
       "h",
-      "25°31.0′ — unreliable",
-      "25°36.5′"
+      "24°59.5′ — unreliable",
+      "24°57.0′"
     ]
   ],
-  "p18.n40": "The exact altitude is 25°36.6′. The first run is 5.6 miles out, the second 0.1. The true azimuth comes from the first: y above 90°, φ N, t west, so 360° − 89°49.5′ = **270°10.5′**.",
+  "p18.n40": "The exact altitude is 24°56.8′. The first run is 2.7 miles out, the second 0.2. The true azimuth comes from the first: y above 90°, φ N, t west, so 360° − 89°04.5′ = **270°55.5′**.",
   "p18.call": "If the auxiliary angle Az′ also exceeds 85°, interchanging does not help: choose another body.",
   "p19.title": "10. Accuracy and checks",
   "p19.s1": "Expected error when reading to ½′",

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,13 +8,16 @@ namespace UBOAT.Mods.RadioNavigation
     /// Compact dark-brass button bar anchored to the center spine edge of an open 3D manual.
     /// In hands: single centered button lays the book open on the desk.
     /// Lying open on desk: side-by-side buttons pick the open book back up or close it on the desk.
+    /// The sight logbook adds a toggle that masks computed Hc/Az/a for manual MHR1 reduction.
     /// </summary>
     internal sealed class DeskBookActionBar
     {
         private static readonly Color BgNormal = OverlayStyle.Panel;
         private static readonly Color BgHover = new Color(0.24f, 0.20f, 0.12f, 0.96f);
+        private static readonly Color BgActive = new Color(0.30f, 0.23f, 0.10f, 0.96f);
         private static readonly Color BorderNormal = OverlayStyle.Border;
         private static readonly Color BorderHover = new Color(0.96f, 0.84f, 0.54f, 1.00f);
+        private static readonly Color BorderActive = new Color(0.88f, 0.72f, 0.36f, 1.00f);
         private static readonly Color TextNormal = OverlayStyle.Ink;
 
         private Canvas rootCanvas;
@@ -26,8 +30,13 @@ namespace UBOAT.Mods.RadioNavigation
         private Image secondaryBg;
         private Outline secondaryOutline;
         private Text secondaryLabel;
+        private RectTransform manualRect;
+        private Image manualBg;
+        private Outline manualOutline;
+        private Text manualLabel;
         private bool isVisible;
         private bool showingDeskMode;
+        private bool showingManualToggle;
         private float deskHoverLinger;
 
         internal void EnsureBuilt(Transform parent)
@@ -53,6 +62,7 @@ namespace UBOAT.Mods.RadioNavigation
             Font font = OverlayStyle.Font();
             BuildButton(barGo.transform, "PrimaryBtn", font, out primaryRect, out primaryBg, out primaryOutline, out primaryLabel);
             BuildButton(barGo.transform, "SecondaryBtn", font, out secondaryRect, out secondaryBg, out secondaryOutline, out secondaryLabel);
+            BuildButton(barGo.transform, "ManualBtn", font, out manualRect, out manualBg, out manualOutline, out manualLabel);
         }
 
         internal void SyncAndLayout(
@@ -87,6 +97,7 @@ namespace UBOAT.Mods.RadioNavigation
 
             EnsureBuilt(parent);
             showingDeskMode = onDesk;
+            showingManualToggle = book.name == DeskBookRig.LogbookObjectName;
             ApplyLabelsAndLayout(book.ActiveLangCode, onDesk, anchorScreenPos);
         }
 
@@ -100,27 +111,17 @@ namespace UBOAT.Mods.RadioNavigation
             BookActionBarLabels.Resolve(langCode, onDesk, out primaryText, out secondaryText);
             primaryLabel.text = primaryText;
 
-            float pWidth = Mathf.Clamp(primaryLabel.preferredWidth + 28f, 108f, 210f);
-            if (string.IsNullOrEmpty(secondaryText))
-            {
-                secondaryRect.gameObject.SetActive(false);
-                barRect.sizeDelta = new Vector2(pWidth, 32f);
-                primaryRect.sizeDelta = new Vector2(pWidth, 30f);
-                primaryRect.anchoredPosition = Vector2.zero;
-            }
-            else
-            {
-                secondaryRect.gameObject.SetActive(true);
+            bool hasSecondary = !string.IsNullOrEmpty(secondaryText);
+            secondaryRect.gameObject.SetActive(hasSecondary);
+            if (hasSecondary)
                 secondaryLabel.text = secondaryText;
-                float sWidth = Mathf.Clamp(secondaryLabel.preferredWidth + 26f, 92f, 180f);
-                const float gap = 8f;
-                float totalW = pWidth + gap + sWidth;
-                barRect.sizeDelta = new Vector2(totalW, 32f);
-                primaryRect.sizeDelta = new Vector2(pWidth, 30f);
-                secondaryRect.sizeDelta = new Vector2(sWidth, 30f);
-                primaryRect.anchoredPosition = new Vector2(-totalW * 0.5f + pWidth * 0.5f, 0f);
-                secondaryRect.anchoredPosition = new Vector2(totalW * 0.5f - sWidth * 0.5f, 0f);
-            }
+
+            bool manualOn = SightLogbookPainter.IsManualReductionEnabled();
+            manualRect.gameObject.SetActive(showingManualToggle);
+            if (showingManualToggle)
+                manualLabel.text = FormatManualLabel(langCode, manualOn);
+
+            LayoutButtons(hasSecondary, showingManualToggle);
 
             float barX;
             float barY;
@@ -144,6 +145,33 @@ namespace UBOAT.Mods.RadioNavigation
             isVisible = true;
         }
 
+        private void LayoutButtons(bool hasSecondary, bool hasManual)
+        {
+            const float gap = 8f;
+            float pWidth = Mathf.Clamp(primaryLabel.preferredWidth + 28f, 108f, 210f);
+            float sWidth = hasSecondary ? Mathf.Clamp(secondaryLabel.preferredWidth + 26f, 92f, 180f) : 0f;
+            float mWidth = hasManual ? Mathf.Clamp(manualLabel.preferredWidth + 24f, 106f, 190f) : 0f;
+
+            float totalW = pWidth
+                + (hasSecondary ? gap + sWidth : 0f)
+                + (hasManual ? gap + mWidth : 0f);
+            barRect.sizeDelta = new Vector2(totalW, 32f);
+
+            float cursorX = -totalW * 0.5f;
+            PlaceButton(primaryRect, pWidth, ref cursorX, gap);
+            if (hasSecondary)
+                PlaceButton(secondaryRect, sWidth, ref cursorX, gap);
+            if (hasManual)
+                PlaceButton(manualRect, mWidth, ref cursorX, gap);
+        }
+
+        private static void PlaceButton(RectTransform rect, float width, ref float cursorX, float gap)
+        {
+            rect.sizeDelta = new Vector2(width, 30f);
+            rect.anchoredPosition = new Vector2(cursorX + width * 0.5f, 0f);
+            cursorX += width + gap;
+        }
+
         private bool IsPointNearBar(Vector2 screenPt, float padPx)
         {
             if (!barRect.IsNotNull())
@@ -155,7 +183,36 @@ namespace UBOAT.Mods.RadioNavigation
                 && screenPt.y >= center.y - halfH && screenPt.y <= center.y + halfH;
         }
 
-        internal bool TryHandlePointer(DeskBookRig book, Vector2 mouseScreenPos, bool mouseDown, out string tooltip)
+        internal float TopUnderPointer(Vector2 screenPt)
+        {
+            if (!isVisible || !rootCanvas.IsNotNull() || !rootCanvas.enabled || !barRect.IsNotNull())
+                return 0f;
+            if (IsHitPad(primaryRect, screenPt, 4f)
+                || IsHitPad(secondaryRect, screenPt, 4f)
+                || IsHitPad(manualRect, screenPt, 4f))
+            {
+                return barRect.position.y + barRect.sizeDelta.y * 0.5f * rootCanvas.scaleFactor;
+            }
+            return 0f;
+        }
+
+        private bool IsHitPad(RectTransform rect, Vector2 screenPt, float pad)
+        {
+            if (!rect.IsNotNull() || !rect.gameObject.activeSelf)
+                return false;
+            Vector3 c = rect.position;
+            float halfW = rect.rect.width * 0.5f * rootCanvas.scaleFactor + pad;
+            float halfH = rect.rect.height * 0.5f * rootCanvas.scaleFactor + pad;
+            return screenPt.x >= c.x - halfW && screenPt.x <= c.x + halfW
+                && screenPt.y >= c.y - halfH && screenPt.y <= c.y + halfH;
+        }
+
+        internal bool TryHandlePointer(
+            DeskBookRig book,
+            Vector2 mouseScreenPos,
+            bool mouseDown,
+            out string tooltip,
+            Action onManualToggle = null)
         {
             tooltip = null;
             if (!isVisible || !rootCanvas.IsNotNull() || !rootCanvas.enabled || !book.IsNotNull())
@@ -164,20 +221,19 @@ namespace UBOAT.Mods.RadioNavigation
             bool hoverPrimary = RectTransformUtility.RectangleContainsScreenPoint(primaryRect, mouseScreenPos, null);
             bool hoverSecondary = secondaryRect.gameObject.activeSelf
                 && RectTransformUtility.RectangleContainsScreenPoint(secondaryRect, mouseScreenPos, null);
+            bool hoverManual = manualRect.gameObject.activeSelf
+                && RectTransformUtility.RectangleContainsScreenPoint(manualRect, mouseScreenPos, null);
 
-            ApplyButtonHighlight(primaryBg, primaryOutline, hoverPrimary);
-            ApplyButtonHighlight(secondaryBg, secondaryOutline, hoverSecondary);
+            ApplyButtonHighlight(primaryBg, primaryOutline, hoverPrimary, false);
+            ApplyButtonHighlight(secondaryBg, secondaryOutline, hoverSecondary, false);
+            bool manualOn = SightLogbookPainter.IsManualReductionEnabled();
+            ApplyButtonHighlight(manualBg, manualOutline, hoverManual, manualOn);
 
             if (hoverPrimary)
             {
                 tooltip = FormatActionTooltip(book.ActiveLangCode, showingDeskMode ? 1 : 0);
                 if (mouseDown)
-                {
-                    if (showingDeskMode)
-                        book.PickUpOpenFromDesk();
-                    else
-                        book.PlaceOpenOnDesk();
-                }
+                    InvokeBookButton(book, showingDeskMode);
                 return true;
             }
 
@@ -189,7 +245,29 @@ namespace UBOAT.Mods.RadioNavigation
                 return true;
             }
 
+            if (hoverManual)
+            {
+                if (mouseDown)
+                {
+                    manualOn = !manualOn;
+                    SightLogbookPainter.SetManualReductionEnabled(manualOn);
+                    onManualToggle?.Invoke();
+                    manualLabel.text = FormatManualLabel(book.ActiveLangCode, manualOn);
+                    ApplyButtonHighlight(manualBg, manualOutline, true, manualOn);
+                }
+                tooltip = FormatManualTooltip(book.ActiveLangCode, manualOn);
+                return true;
+            }
+
             return false;
+        }
+
+        private static void InvokeBookButton(DeskBookRig book, bool deskMode)
+        {
+            if (deskMode)
+                book.PickUpOpenFromDesk();
+            else
+                book.PlaceOpenOnDesk();
         }
 
         internal void Hide()
@@ -243,12 +321,24 @@ namespace UBOAT.Mods.RadioNavigation
             label.raycastTarget = false;
         }
 
-        private static void ApplyButtonHighlight(Image bg, Outline outline, bool hovered)
+        private static void ApplyButtonHighlight(Image bg, Outline outline, bool hovered, bool active)
         {
+            Color fill = BgNormal;
+            Color edge = BorderNormal;
+            if (hovered)
+            {
+                fill = BgHover;
+                edge = BorderHover;
+            }
+            else if (active)
+            {
+                fill = BgActive;
+                edge = BorderActive;
+            }
             if (bg.IsNotNull())
-                bg.color = hovered ? BgHover : BgNormal;
+                bg.color = fill;
             if (outline.IsNotNull())
-                outline.effectColor = hovered ? BorderHover : BorderNormal;
+                outline.effectColor = edge;
         }
 
         private static string FormatActionTooltip(string langCode, int kind)
@@ -268,6 +358,34 @@ namespace UBOAT.Mods.RadioNavigation
             if (kind == 0) return "Lay book open on the desk [LMB]";
             if (kind == 1) return "Pick up open book [LMB]";
             return "Close book on the desk [LMB]";
+        }
+
+        private static string FormatManualLabel(string langCode, bool manualOn)
+        {
+            if (langCode == "ru")
+                return manualOn ? "Авто Hc/Az" : "Ручной Hc/Az";
+            if (langCode == "de")
+                return manualOn ? "Auto Hc/Az" : "Manuell Hc/Az";
+            return manualOn ? "Auto Hc/Az" : "Manual Hc/Az";
+        }
+
+        private static string FormatManualTooltip(string langCode, bool manualOn)
+        {
+            if (langCode == "ru")
+            {
+                return manualOn
+                    ? "Показать Hc, Az, a, линии LOP и FIX в журнале и на карте [ЛКМ]"
+                    : "Скрыть Hc, Az, a, линии LOP и FIX для расчёта на MHR1 [ЛКМ]";
+            }
+            if (langCode == "de")
+            {
+                return manualOn
+                    ? "Hc, Az, a, LOP-Linien und FIX in Buch und Karte zeigen [LMT]"
+                    : "Hc, Az, a, LOP-Linien und FIX für MHR1-Rechnung ausblenden [LMT]";
+            }
+            return manualOn
+                ? "Show Hc, Az, a, LOP lines and FIX in logbook and map [LMB]"
+                : "Hide Hc, Az, a, LOP lines and FIX to reduce with MHR1 [LMB]";
         }
     }
 }

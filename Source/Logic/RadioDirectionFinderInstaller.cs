@@ -54,6 +54,7 @@ namespace UBOAT.Mods.RadioNavigation
         private static FieldInfo slotSynchronizedAnimatorsField;
         private static FieldInfo highlightStyleField;
         private static FieldInfo highlightRenderersField;
+        private static FieldInfo highlightIgnoreRenderersStateField;
         private static FieldInfo selectableHighlightField;
         private static FieldInfo selectableTypeField;
         private static FieldInfo selectableTriggersField;
@@ -649,10 +650,13 @@ namespace UBOAT.Mods.RadioNavigation
             HighlightEffect.SetOutline(seatGo, 1.8f, new Color(0.95f, 0.75f, 0.25f, 1f), 0.25f);
             HighlightEffect highlight = seatGo.GetComponent<HighlightEffect>();
             SetFieldValue(highlightStyleField, highlight, "Device");
+            SetFieldValue(highlightIgnoreRenderersStateField, highlight, false);
 
             MeshRenderer stoolRenderer = stool.GetComponent<MeshRenderer>();
             if (stoolRenderer.IsNotNull())
                 SetFieldValue(highlightRenderersField, highlight, new Renderer[] { stoolRenderer });
+            if (highlight.IsNotNull())
+                highlight.enabled = false;
             return highlight;
         }
 
@@ -811,6 +815,7 @@ namespace UBOAT.Mods.RadioNavigation
 
             highlightStyleField = typeof(HighlightEffect).GetField("style", flags);
             highlightRenderersField = typeof(HighlightEffect).GetField("renderers", flags);
+            highlightIgnoreRenderersStateField = typeof(HighlightEffect).GetField("ignoreRenderersState", flags);
 
             selectableHighlightField = typeof(RaycastSelectable).GetField("highlightEffect", flags);
             selectableTypeField = typeof(RaycastSelectable).GetField("type", flags);

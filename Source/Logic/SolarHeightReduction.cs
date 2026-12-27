@@ -139,8 +139,11 @@ namespace UBOAT.Mods.RadioNavigation
             double b, m;
             if (!TryCorrection(h, eyeHeightM, month, out b, out m))
                 return false;
+            double centre = h + (b + m) / 60;
+            if (centre > 90)
+                return false;
             correctionArcMin = b + m;
-            hoDeg = h + correctionArcMin / 60;
+            hoDeg = centre;
             return true;
         }
 
@@ -151,22 +154,24 @@ namespace UBOAT.Mods.RadioNavigation
             out double hDeg)
         {
             hDeg = 0;
-            double lowHo, highHo, correction;
+            double lowHo, correction;
             if (!Finite(centreHoDeg)
                 || !TryReduce(3, 0, eyeHeightM, month, SunSightLimb.LowerLimb, out lowHo, out correction)
-                || !TryReduce(90, 0, eyeHeightM, month, SunSightLimb.LowerLimb, out highHo, out correction)
-                || centreHoDeg < lowHo || centreHoDeg > highHo)
+                || centreHoDeg < lowHo || centreHoDeg > 90)
                 return false;
             double low = 3, high = 90;
             for (int i = 0; i < 48; i++)
             {
                 double mid = (low + high) / 2;
                 double ho;
-                TryReduce(mid, 0, eyeHeightM, month, SunSightLimb.LowerLimb, out ho, out correction);
-                if (ho < centreHoDeg) low = mid;
+                // A corrected centre beyond the zenith bounds the search from above.
+                if (TryReduce(mid, 0, eyeHeightM, month, SunSightLimb.LowerLimb, out ho, out correction)
+                    && ho < centreHoDeg) low = mid;
                 else high = mid;
             }
-            hDeg = (low + high) / 2;
+            // At exactly 90 degrees rounding the midpoint can put the
+            // corrected centre outside the valid half of the last interval.
+            hDeg = low;
             return true;
         }
 

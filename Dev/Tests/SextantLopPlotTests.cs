@@ -104,6 +104,39 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.All(stopped, l => Assert.False(l.Transferred));
         }
 
+        [Theory]
+        [InlineData(179.98, 25)]
+        [InlineData(-179.98, 25)]
+        [InlineData(180, 205)]
+        [InlineData(-180, 205)]
+        public void LopPlot_SplitsAtAntimeridianAndPreservesLength(double lon, double az)
+        {
+            var obs = Sight(Time, az, 0);
+            obs.DrLonDeg = lon;
+            var calc = new RunningFixCalculator();
+            calc.Record(obs);
+            var lines = SextantLopPlot.Build(calc);
+            Assert.Equal(2, lines.Length);
+            Assert.False(lines[0].Continuation);
+            Assert.True(lines[1].Continuation);
+            Assert.Equal(lines[0].EndLat, lines[1].StartLat, 9);
+            Assert.Equal(-lines[0].EndLon, lines[1].StartLon, 9);
+            double length = 0;
+            foreach (var line in lines)
+            {
+                Assert.InRange(line.StartLon, -180, 180);
+                Assert.InRange(line.EndLon, -180, 180);
+                double east = (line.EndLon - line.StartLon) * 60 * Math.Cos(48 * Math.PI / 180);
+                double north = (line.EndLat - line.StartLat) * 60;
+                length += Math.Sqrt(east * east + north * north);
+            }
+            Assert.Equal(2 * SextantLopPlot.HalfLengthNm, length, 8);
+            string a = SextantLopPlot.EndpointKey(1, false, false, true);
+            string b = SextantLopPlot.EndpointKey(1, false, true, true);
+            Assert.True(SextantLopPlot.OwnsLine(a, b));
+            Assert.False(SextantLopPlot.OwnsLine(a, SextantLopPlot.EndpointKey(1, false, true)));
+        }
+
         [Fact]
         public void LopPlot_DoesNotClampPolarOrNonFiniteGeometryIntoFakeLines()
         {

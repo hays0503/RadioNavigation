@@ -217,6 +217,13 @@ namespace UBOAT.Mods.RadioNavigation
                 panelTimer = 0f;
                 return false;
             }
+            if (!RunningFixCalculator.CanPlotSight(obs.HoDeg, obs.HcDeg, lat))
+            {
+                statusLine = Words().Rejected;
+                statusTimer = FixStatusSeconds;
+                panelTimer = 0f;
+                return false;
+            }
             // Sticky selection (2026-11-04): the body may have been selected
             // long ago, so a physically impossible sight is rejected here —
             // below -1° neither refraction (<= 0.57°) nor dip lifts the body
@@ -271,8 +278,23 @@ namespace UBOAT.Mods.RadioNavigation
                 lat, lon, obs.HcDeg, obs.AzDeg, obs.InterceptNm,
                 obs.ObservedSunAngularDiameterDeg, obs.SunDiscCompensationArcMin));
             ExportSightBook();
-            LopPlotChanged?.Invoke(SextantLopPlot.Build(runningFix));
+            LopPlotChanged?.Invoke(IsManualReductionEnabled()
+                ? new SextantLopSegment[0]
+                : SextantLopPlot.Build(runningFix));
             return true;
+        }
+
+        internal void SyncManualReductionPlot()
+        {
+            InvalidateCard();
+            LopPlotChanged?.Invoke(IsManualReductionEnabled()
+                ? new SextantLopSegment[0]
+                : SextantLopPlot.Build(runningFix));
+        }
+
+        private static bool IsManualReductionEnabled()
+        {
+            return PlayerPrefs.GetInt(SightLogbookText.ManualReductionPrefsKey, 0) != 0;
         }
 
         private bool TryCaptureFrame(CelestialBody body, SunDiscSighting disc,
@@ -571,7 +593,8 @@ namespace UBOAT.Mods.RadioNavigation
                 status,
                 SeriesActive ? seriesCalibrationMinutes : SunEphemerisCalibration.DeltaMinutes,
                 compact,
-                Words());
+                Words(),
+                IsManualReductionEnabled());
         }
 
         private static FixCardWords Words()
@@ -644,17 +667,8 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
             }
 
-            double fixLat, fixLon;
-            CockedHatResult hat = new CockedHatResult();
-            bool usedTriangle = runningFix.HasThird
-                && runningFix.CalculateTriangleFix(2, out hat)
-                && hat.Ok;
-            if (usedTriangle)
-            {
-                fixLat = hat.FixLatDeg;
-                fixLon = hat.FixLonDeg;
-            }
-            else if (!runningFix.CalculateFix(out fixLat, out fixLon))
+            bool usedTriangle = runningFix.HasThird;
+            if (!TrySolveFix(out double fixLat, out double fixLon, out CockedHatResult hat))
             {
                 FixMapMarker.Clear();
                 sb.Append("FIX \u2014");
@@ -671,7 +685,7 @@ namespace UBOAT.Mods.RadioNavigation
             FixLonDeg = fixLon;
             FixPublished = true;
             FixMapMarker.Set(fixLat, fixLon,
-                "FIX " + runningFix.Observation2.Utc.ToString("HH:mm:ss", CultureInfo.InvariantCulture) +
+                "FIX " + (usedTriangle ? hat.FixUtc : runningFix.Observation2.Utc).ToString("HH:mm:ss", CultureInfo.InvariantCulture) +
                 "\n" + runningFix.Observation1.ToBody().AsciiName +
                 " + " + runningFix.Observation2.ToBody().AsciiName +
                 (usedTriangle ? " + " + runningFix.Observation3.ToBody().AsciiName : "") +
@@ -686,6 +700,19 @@ namespace UBOAT.Mods.RadioNavigation
                   .Append(errNm.ToString("F1", CultureInfo.InvariantCulture)).Append(" NM");
             }
             sectionText = sb.ToString();
+        }
+
+        // The three-sight solver handles its own fallback at the latest UTC.
+        // Never substitute the older two-sight fix if no pair is usable.
+        private bool TrySolveFix(out double lat, out double lon, out CockedHatResult hat)
+        {
+            hat = new CockedHatResult();
+            if (!runningFix.HasThird)
+                return runningFix.CalculateFix(out lat, out lon);
+            bool solved = runningFix.CalculateTriangleFix(2, out hat);
+            lat = hat.FixLatDeg;
+            lon = hat.FixLonDeg;
+            return solved;
         }
 
         private static void AppendGeometryLine(StringBuilder sb, double crossDeg, bool sameBody, FixCardWords text)

@@ -10,7 +10,11 @@ namespace UBOAT.Mods.RadioNavigation
         InHand = 3,
         FoldingForCase = 4,
         ReturningToCase = 5,
-        ClosingCase = 6
+        ClosingCase = 6,
+        PlacingOnDesk = 7,
+        RestingOnDesk = 8,
+        LiftingFromDesk = 9,
+        FoldingInHand = 10
     }
 
     internal enum SlideRuleViewFocus
@@ -33,11 +37,13 @@ namespace UBOAT.Mods.RadioNavigation
         internal const float FoldDurationSec = 0.28f;
         internal const float ReturnDurationSec = 0.42f;
         internal const float CloseLidDurationSec = 0.32f;
+        internal const float DeskMoveDurationSec = 0.32f;
+        internal const float DeskArcHeightM = 0.045f;
         internal const float ClearRimHeightM = 0.095f;
 
         internal const float DefaultReadingDistanceM = 0.26f;
-        internal const float WindowReadingDistanceM = 0.115f;
-        internal const float MinReadingDistanceM = 0.095f;
+        internal const float WindowReadingDistanceM = 0.095f;
+        internal const float MinReadingDistanceM = 0.065f;
         internal const float MaxReadingDistanceM = 0.36f;
 
         private const float MaxDtSec = 0.1f;
@@ -46,6 +52,8 @@ namespace UBOAT.Mods.RadioNavigation
         private float lidOpen01;
         private float lift01;
         private float fold01;
+        private float desk01;
+        private bool returnFromDesk;
 
         internal SlideRuleState State
         {
@@ -67,6 +75,16 @@ namespace UBOAT.Mods.RadioNavigation
             get { return fold01; }
         }
 
+        internal float Desk01
+        {
+            get { return desk01; }
+        }
+
+        internal bool ReturnFromDesk
+        {
+            get { return returnFromDesk; }
+        }
+
         internal float LidAngleDeg
         {
             get { return SmoothStep(lidOpen01) * LidOpenAngleDeg; }
@@ -75,6 +93,16 @@ namespace UBOAT.Mods.RadioNavigation
         internal bool IsInHand
         {
             get { return state == SlideRuleState.InHand; }
+        }
+
+        internal bool IsRestingOnDesk
+        {
+            get { return state == SlideRuleState.RestingOnDesk; }
+        }
+
+        internal bool IsFoldingInHand
+        {
+            get { return state == SlideRuleState.FoldingInHand; }
         }
 
         internal bool IsOutOfCase
@@ -88,43 +116,86 @@ namespace UBOAT.Mods.RadioNavigation
             {
                 return state == SlideRuleState.OpeningCase
                     || state == SlideRuleState.LiftingToHand
-                    || state == SlideRuleState.InHand;
+                    || state == SlideRuleState.InHand
+                    || state == SlideRuleState.LiftingFromDesk
+                    || state == SlideRuleState.FoldingInHand;
             }
         }
 
         internal void TakeFromCase()
         {
+            if (state == SlideRuleState.RestingOnDesk || state == SlideRuleState.PlacingOnDesk)
+            {
+                PickUpFromDesk();
+                return;
+            }
             if (state == SlideRuleState.InCaseClosed || state == SlideRuleState.ClosingCase)
             {
+                returnFromDesk = false;
+                desk01 = 0f;
                 state = SlideRuleState.OpeningCase;
                 return;
             }
             if (state == SlideRuleState.ReturningToCase || state == SlideRuleState.FoldingForCase)
             {
+                returnFromDesk = false;
+                desk01 = 0f;
                 fold01 = 0f;
                 state = SlideRuleState.LiftingToHand;
             }
         }
 
+        internal void PlaceOnDesk()
+        {
+            if (!IsActiveForReader)
+                return;
+            if (state != SlideRuleState.LiftingFromDesk)
+                desk01 = 0f;
+            lidOpen01 = 1f;
+            lift01 = 1f;
+            returnFromDesk = false;
+            state = SlideRuleState.PlacingOnDesk;
+        }
+
+        internal void PickUpFromDesk()
+        {
+            if (state != SlideRuleState.RestingOnDesk && state != SlideRuleState.PlacingOnDesk)
+                return;
+            lidOpen01 = 1f;
+            lift01 = 1f;
+            returnFromDesk = false;
+            state = SlideRuleState.LiftingFromDesk;
+        }
+
+        internal void FoldInHands()
+        {
+            if (state != SlideRuleState.InHand)
+                return;
+            fold01 = 0f;
+            state = SlideRuleState.FoldingInHand;
+        }
+
         internal void ReturnToCase(bool needsFold)
         {
-            if (state == SlideRuleState.InHand)
+            if (state == SlideRuleState.RestingOnDesk
+                || state == SlideRuleState.PlacingOnDesk
+                || state == SlideRuleState.LiftingFromDesk)
             {
-                if (needsFold)
-                {
-                    fold01 = 0f;
-                    state = SlideRuleState.FoldingForCase;
-                }
-                else
-                {
-                    state = SlideRuleState.ReturningToCase;
-                }
+                returnFromDesk = true;
+                lift01 = 1f;
+                desk01 = 1f;
+                fold01 = 0f;
+                state = needsFold ? SlideRuleState.FoldingForCase : SlideRuleState.ReturningToCase;
                 return;
             }
-            if (state == SlideRuleState.LiftingToHand)
+            if (state == SlideRuleState.InHand
+                || state == SlideRuleState.LiftingToHand
+                || state == SlideRuleState.FoldingInHand)
             {
-                state = needsFold ? SlideRuleState.FoldingForCase : SlideRuleState.ReturningToCase;
+                returnFromDesk = false;
+                desk01 = 0f;
                 fold01 = 0f;
+                state = needsFold ? SlideRuleState.FoldingForCase : SlideRuleState.ReturningToCase;
                 return;
             }
             if (state == SlideRuleState.OpeningCase)
@@ -137,19 +208,40 @@ namespace UBOAT.Mods.RadioNavigation
             lidOpen01 = 0f;
             lift01 = 0f;
             fold01 = 0f;
+            desk01 = 0f;
+            returnFromDesk = false;
+        }
+
+        internal void ForceRestingOnDeskImmediate()
+        {
+            state = SlideRuleState.RestingOnDesk;
+            lidOpen01 = 1f;
+            lift01 = 1f;
+            fold01 = 0f;
+            desk01 = 1f;
+            returnFromDesk = false;
         }
 
         internal void Step(float dt)
         {
-            Step(dt, out _, out _);
+            Step(dt, out _, out _, out _);
         }
 
         internal void Step(float dt, out bool lidOpenedEvent, out bool lidClosedEvent)
         {
+            Step(dt, out lidOpenedEvent, out lidClosedEvent, out _);
+        }
+
+        internal void Step(float dt, out bool lidOpenedEvent, out bool lidClosedEvent, out bool foldFinishedEvent)
+        {
             lidOpenedEvent = false;
             lidClosedEvent = false;
+            foldFinishedEvent = false;
             float safeDt = Clamp(dt, 0f, MaxDtSec);
             if (safeDt <= 0f)
+                return;
+
+            if (StepDeskOrFold(safeDt, out foldFinishedEvent))
                 return;
 
             switch (state)
@@ -187,9 +279,53 @@ namespace UBOAT.Mods.RadioNavigation
                     break;
                 case SlideRuleState.InCaseClosed:
                 case SlideRuleState.InHand:
+                case SlideRuleState.RestingOnDesk:
                 default:
                     break;
             }
+        }
+
+        private bool StepDeskOrFold(float safeDt, out bool foldFinishedEvent)
+        {
+            foldFinishedEvent = false;
+            if (state == SlideRuleState.PlacingOnDesk)
+            {
+                desk01 = Math.Min(1f, desk01 + safeDt / DeskMoveDurationSec);
+                if (desk01 >= 1f)
+                    state = SlideRuleState.RestingOnDesk;
+                return true;
+            }
+            if (state == SlideRuleState.LiftingFromDesk)
+            {
+                desk01 = Math.Max(0f, desk01 - safeDt / DeskMoveDurationSec);
+                if (desk01 <= 0f)
+                    state = SlideRuleState.InHand;
+                return true;
+            }
+            if (state == SlideRuleState.FoldingInHand)
+            {
+                fold01 = Math.Min(1f, fold01 + safeDt / FoldDurationSec);
+                if (fold01 >= 1f)
+                {
+                    state = SlideRuleState.InHand;
+                    foldFinishedEvent = true;
+                }
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>Parabolic arc between hands (desk01 = 0) and resting beside the open case (desk01 = 1).</summary>
+        internal static void EvaluateDeskMovePosition(
+            float desk01,
+            float hx, float hy, float hz,
+            float dx, float dy, float dz,
+            out float x, out float y, out float z)
+        {
+            float s = SmoothStep(Clamp(desk01, 0f, 1f));
+            x = hx + (dx - hx) * s;
+            y = hy + (dy - hy) * s + 4f * s * (1f - s) * DeskArcHeightM;
+            z = hz + (dz - hz) * s;
         }
 
         /// <summary>

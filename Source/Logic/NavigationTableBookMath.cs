@@ -37,6 +37,14 @@ namespace UBOAT.Mods.RadioNavigation
         public float CaseX;
         public float CaseY;
         public float CaseZ;
+        /// <summary>Axis of the MHR1 slide rule set down on the desk beside its open wooden case.</summary>
+        public float DeskRuleX;
+        public float DeskRuleY;
+        public float DeskRuleZ;
+        /// <summary>Front clearance edge and Z stretch occupied by the MHR1 rule while resting on the desk.</summary>
+        public float DeskRuleMinX;
+        public float DeskRuleStripMinZ;
+        public float DeskRuleStripMaxZ;
         public float SeatColliderCenterY;
         public float SeatColliderSizeX;
         public float SeatColliderSizeY;
@@ -192,6 +200,7 @@ namespace UBOAT.Mods.RadioNavigation
             // The single wooden case (holding MHR1 stowed inside) sits centered between the red bulkhead valves.
             float caseX = minX + TableRimM + CaseWallGapM + CaseBackM;
             float caseZ = restZ + CaseZShiftFromPileM;
+            float deskRuleZ = caseZ - CaseHalfLengthM - RuleHalfLengthM - 0.030f;
             float restY = bookY + slot * RestPileStepY;
 
             return new NavigationTableBookLayout
@@ -219,6 +228,12 @@ namespace UBOAT.Mods.RadioNavigation
                 CaseX = caseX,
                 CaseY = topY,
                 CaseZ = caseZ,
+                DeskRuleX = caseX,
+                DeskRuleY = topY + RuleAxisHeightM,
+                DeskRuleZ = deskRuleZ,
+                DeskRuleMinX = caseX + RuleHalfWidthM + RuleClearanceM,
+                DeskRuleStripMinZ = deskRuleZ - RuleHalfLengthM - RuleClearanceM,
+                DeskRuleStripMaxZ = deskRuleZ + RuleHalfLengthM + RuleClearanceM,
                 SeatColliderCenterY = (restY - topY) + RestPileStepY * 0.5f - safeCover,
                 SeatColliderSizeX = 0.21f,
                 SeatColliderSizeY = RestPileStepY,
@@ -296,9 +311,31 @@ namespace UBOAT.Mods.RadioNavigation
         internal static void ClampPivotToTable(
             NavigationTableBookLayout table, float halfX, float halfZ, ref float pivotX, ref float pivotZ)
         {
+            ClampPivotToTable(table, halfX, halfZ, ref pivotX, ref pivotZ, false, 0f);
+        }
+
+        internal static void ClampPivotToTable(
+            NavigationTableBookLayout table,
+            float halfX,
+            float halfZ,
+            ref float pivotX,
+            ref float pivotZ,
+            bool ruleOnDesk,
+            float ruleExtensionM)
+        {
             pivotZ = ClampPivotToSpan(pivotZ, -halfZ, halfZ, table.TableMinZ, table.TableMaxZ);
-            bool besideRule = pivotZ + halfZ > table.RuleStripMinZ && pivotZ - halfZ < table.RuleStripMaxZ;
-            pivotX = ClampPivotToSpan(pivotX, -halfX, halfX, besideRule ? table.TableMinX : table.TableRimMinX, table.TableMaxX);
+            float minX = table.TableRimMinX;
+            bool besideCase = pivotZ + halfZ > table.RuleStripMinZ && pivotZ - halfZ < table.RuleStripMaxZ;
+            if (besideCase)
+                minX = Math.Max(minX, table.TableMinX);
+            if (ruleOnDesk)
+            {
+                float ruleMinZ = table.DeskRuleStripMinZ - Math.Max(0f, ruleExtensionM);
+                bool besideDeskRule = pivotZ + halfZ > ruleMinZ && pivotZ - halfZ < table.DeskRuleStripMaxZ;
+                if (besideDeskRule)
+                    minX = Math.Max(minX, table.DeskRuleMinX);
+            }
+            pivotX = ClampPivotToSpan(pivotX, -halfX, halfX, minX, table.TableMaxX);
         }
 
         /// <summary>

@@ -97,15 +97,29 @@ namespace UBOAT.Mods.RadioNavigation
         public static string ComposeObservationCompact(SextantObservation obs, int index,
             bool includeUt, FixCardWords text)
         {
+            return ComposeObservationCompact(obs, index, includeUt, text, false);
+        }
+
+        public static string ComposeObservationCompact(SextantObservation obs, int index,
+            bool includeUt, FixCardWords text, bool manualReduction)
+        {
             var sb = new StringBuilder(96);
             sb.Append(text.Number).Append(index.ToString(CultureInfo.InvariantCulture))
               .Append(' ').Append(text.BodyName(obs));
             if (includeUt)
                 sb.Append(" UT ").Append(obs.Utc.ToString("HH:mm:ss", CultureInfo.InvariantCulture));
-            sb.Append(" Az ").Append(Format1(obs.AzDeg));
+            if (manualReduction)
+                sb.Append(" Az ").Append(SightLogbookText.ManualPlaceholder);
+            else
+                sb.Append(" Az ").Append(Format1(obs.AzDeg));
             sb.Append("\nhb ").Append(SextantDmFormat.FormatDm(obs.HoDeg));
             if (obs.SolarReductionVersion == 1)
                 sb.Append(" F VIII");
+            if (manualReduction)
+            {
+                sb.Append(" h1 ").Append(SightLogbookText.ManualPlaceholder).Append(" a -");
+                return sb.ToString();
+            }
             sb.Append(" h1 ").Append(SextantDmFormat.FormatDm(obs.HcDeg));
             sb.Append(" a ").Append(obs.InterceptNm >= 0 ? "+" : "\u2212")
               .Append(Format1(System.Math.Abs(obs.InterceptNm))).Append(" NM");
@@ -165,6 +179,13 @@ namespace UBOAT.Mods.RadioNavigation
             string sectionText, string statusLine, double calMinutes,
             bool compactObservations, FixCardWords text)
         {
+            return Compose(obs1, obs2, sectionText, statusLine, calMinutes, compactObservations, text, false);
+        }
+
+        public static string Compose(SextantObservation obs1, SextantObservation obs2,
+            string sectionText, string statusLine, double calMinutes,
+            bool compactObservations, FixCardWords text, bool manualReduction)
+        {
             StringBuilder sb = new StringBuilder(512);
             sb.Append(text.Title).Append('\n');
             if (!string.IsNullOrEmpty(statusLine))
@@ -185,7 +206,7 @@ namespace UBOAT.Mods.RadioNavigation
                 sb.Append(text.Assumptions);
                 return sb.ToString();
             }
-            AppendSight(sb, obs1, 1, compactObservations, text);
+            AppendSight(sb, obs1, 1, compactObservations, text, manualReduction);
             sb.Append('\n');
             if (obs2 == null)
             {
@@ -194,14 +215,14 @@ namespace UBOAT.Mods.RadioNavigation
                 return sb.ToString();
             }
             sb.Append('\n');
-            AppendSight(sb, obs2, 2, compactObservations, text);
+            AppendSight(sb, obs2, 2, compactObservations, text, manualReduction);
             sb.Append('\n').Append('\n');
 
             // v1.13: the Versetzung/geometry/FIX tail is a SNAPSHOT computed
             // once when observation 2 was recorded (I key) — reopening the
             // sextant or the passage of time never recomputes it. The math
             // belongs to the two recorded sights, not to the live view.
-            if (sectionText != null)
+            if (!manualReduction && sectionText != null)
                 sb.Append(sectionText);
             sb.Append('\n').Append(text.Assumptions);
             return sb.ToString();
@@ -211,15 +232,16 @@ namespace UBOAT.Mods.RadioNavigation
         /// F-Tafel block, or the compact one-liner when the card must fit a
         /// small unit space (2026-09-22, FixCardLayout.DecideMode).</summary>
         private static void AppendSight(StringBuilder sb, SextantObservation obs, int index,
-            bool compact, FixCardWords text)
+            bool compact, FixCardWords text, bool manualReduction)
         {
             if (compact)
-                sb.Append(ComposeObservationCompact(obs, index, true, text));
+                sb.Append(ComposeObservationCompact(obs, index, true, text, manualReduction));
             else
-                AppendObservation(sb, obs, index, text);
+                AppendObservation(sb, obs, index, text, manualReduction);
         }
 
-        private static void AppendObservation(StringBuilder sb, SextantObservation obs, int index, FixCardWords text)
+        private static void AppendObservation(StringBuilder sb, SextantObservation obs, int index,
+            FixCardWords text, bool manualReduction)
         {
             // F-Tafel block order: UT -> gamma/SHA/GHA -> lambda_g/LHA ->
             // delta -> h_b/h1 -> Az/intercept.
@@ -250,6 +272,19 @@ namespace UBOAT.Mods.RadioNavigation
                   .Append('′');
             if (obs.IndexErrorArcMin != 0.0)
                 sb.Append('\n').Append(ComposeIndexError(obs.IndexErrorArcMin, text));
+            AppendReducedTail(sb, obs, text, manualReduction);
+            if (obs.HoDeg < BodyRecommendation.MinAltitudeDeg)
+                sb.Append('\n').Append(text.LowAltitude);
+        }
+
+        private static void AppendReducedTail(StringBuilder sb, SextantObservation obs, FixCardWords text, bool manualReduction)
+        {
+            if (manualReduction)
+            {
+                sb.Append("  h1 ").Append(SightLogbookText.ManualPlaceholder)
+                  .Append('\n').Append("Az ").Append(SightLogbookText.ManualPlaceholder).Append("  a -");
+                return;
+            }
             sb.Append("  h1 ").Append(SextantDmFormat.FormatDm(obs.HcDeg));
             if (obs.BodyKind == CelestialBodyKind.Moon)
                 sb.Append("  ").Append(text.MoonAccuracy);
@@ -258,8 +293,6 @@ namespace UBOAT.Mods.RadioNavigation
             sb.Append("  a ").Append(obs.InterceptNm >= 0 ? "+" : "\u2212")
               .Append(System.Math.Abs(obs.InterceptNm).ToString("F1", CultureInfo.InvariantCulture))
               .Append(" NM");
-            if (obs.HoDeg < BodyRecommendation.MinAltitudeDeg)
-                sb.Append('\n').Append(text.LowAltitude);
         }
 
         private static bool IsTableSun(SextantObservation observation)

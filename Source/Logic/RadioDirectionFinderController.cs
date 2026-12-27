@@ -5,6 +5,8 @@ using UBOAT.Game.Core.Input;
 using UBOAT.Game.Scene;
 using UBOAT.Game.Scene.Camera;
 using UBOAT.Game.Scene.Characters;
+using UBOAT.Game.Scene.Effects;
+using UBOAT.Game.Scene.Selectables;
 using UBOAT.Game.UI;
 using UnityEngine;
 using GameMainCamera = UBOAT.Game.Scene.Camera.MainCamera;
@@ -312,6 +314,19 @@ namespace UBOAT.Mods.RadioNavigation
             anchorGuard = null;
         }
 
+        private void ClearSeatGlow()
+        {
+            RaycastSelectable sel = GetComponent<RaycastSelectable>();
+            if (sel.IsNotNull())
+                sel.DisableGlow(true);
+            HighlightEffect hl = GetComponent<HighlightEffect>();
+            if (hl.IsNotNull() && hl.enabled)
+            {
+                hl.Disable(true);
+                hl.enabled = false;
+            }
+        }
+
         internal void AttachReceiverRig(T3PLLa38Rig rig)
         {
             receiverRig = rig;
@@ -403,6 +418,7 @@ namespace UBOAT.Mods.RadioNavigation
 
             anchor.localRotation = baseLocalRotation;
             EnsureAnchorGuardBound();
+            ClearSeatGlow();
             receiverRig.OrNull()?.SetCollidersEnabled(true);
             RefreshObstructingCrew();
             DetachCameraTargetForTeardown(controller);

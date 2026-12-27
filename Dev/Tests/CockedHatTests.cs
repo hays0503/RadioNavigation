@@ -212,6 +212,42 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.True(error < 1.0, "bad slot " + badSlot + ": pair fix error " + error + " NM");
         }
 
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        public void MovingBoat_CentreAndFallbackPairsReferToLatestSight(bool outlier, bool parallel)
+        {
+            // The last leg is 12.73 NM. The two good sights alone locate the
+            // boat at the middle sight and must be advanced to the latest UTC.
+            var early = SolarSight(0, 168.0, -47.0);
+            var middle = SolarSight(2, 168.3, -16.7);
+            var late = SolarSight(4, 168.6, parallel ? -16.7 : 13.6);
+            if (outlier)
+                late.HoDeg += 1.0;
+
+            var calc = new RunningFixCalculator();
+            calc.Record(middle);
+            calc.Record(early);
+            calc.Record(late);
+            Assert.True(calc.CalculateTriangleFix(2, out CockedHatResult hat));
+            Assert.Equal(outlier || parallel, hat.UsedBestPairFallback);
+            Assert.Equal(late.Utc, hat.FixUtc);
+            Assert.InRange(RunningFixCalculator.DistanceNm(-45, 168.6, hat.FixLatDeg, hat.FixLonDeg), 0, 1e-6);
+        }
+
+        private static SextantObservation SolarSight(int hours, double lon, double lha)
+        {
+            double gha = RunningFixCalculator.Normalize360(lha - lon);
+            Sh5SolarNavigation.Place(gha, -17, -45, lon, out double h, out double az);
+            return new SextantObservation
+            {
+                Utc = T0.AddHours(hours), DrLatDeg = -45, DrLonDeg = lon,
+                GhaBodyDeg = gha, DecDeg = -17, HoDeg = h, HcDeg = h, AzDeg = az,
+                BodyKind = CelestialBodyKind.Sun, SolarReductionVersion = 1
+            };
+        }
+
         [Fact]
         public void TriangleGrade_Thresholds()
         {

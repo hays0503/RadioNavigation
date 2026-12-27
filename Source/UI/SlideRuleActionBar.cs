@@ -5,15 +5,15 @@ namespace UBOAT.Mods.RadioNavigation
 {
     /// <summary>
     /// Compact dark-brass button bar shown along the bottom edge while the MHR1 slide rule is
-    /// held in hands: Overview, Window I, Window II, Clamp, and Stow back into the wooden case.
+    /// held in hands: Overview, Window I, Window II, Clamp, Zero, Desk, and Stow back into the case.
     /// Intentionally shows zero digital angle or calculation readouts.
     /// </summary>
     internal sealed class SlideRuleActionBar
     {
-        private const int ButtonCount = 5;
-        private const float BarBottomY = 44f;
-        private const float ButtonHeight = 30f;
-        private const float ButtonGap = 6f;
+        private const int ButtonCount = SlideRuleActionBarLabels.ButtonCount;
+        private const float BarBottomY = 106f;
+        private const float ButtonHeight = 28f;
+        private const float ButtonGap = 5f;
 
         private static readonly Color BgNormal = OverlayStyle.Panel;
         private static readonly Color BgHover = new Color(0.24f, 0.20f, 0.12f, 0.96f);
@@ -30,6 +30,7 @@ namespace UBOAT.Mods.RadioNavigation
         private readonly Outline[] btnOutlines = new Outline[ButtonCount];
         private readonly Text[] btnLabels = new Text[ButtonCount];
         private bool isVisible;
+        private int hoveredIndex = -1;
 
         internal void EnsureBuilt(Transform parent)
         {
@@ -49,7 +50,7 @@ namespace UBOAT.Mods.RadioNavigation
             barRect.anchorMin = Vector2.zero;
             barRect.anchorMax = Vector2.zero;
             barRect.pivot = new Vector2(0.5f, 0.5f);
-            barRect.sizeDelta = new Vector2(460f, 34f);
+            barRect.sizeDelta = new Vector2(560f, 32f);
 
             Font font = OverlayStyle.Font();
             for (int i = 0; i < ButtonCount; i++)
@@ -66,33 +67,57 @@ namespace UBOAT.Mods.RadioNavigation
 
             EnsureBuilt(parent);
             float scale = OverlayStyle.Scale();
-            rootCanvas.scaleFactor = scale;
 
             float totalW = 0f;
             float[] widths = new float[ButtonCount];
             for (int i = 0; i < ButtonCount; i++)
             {
                 btnLabels[i].text = SlideRuleActionBarLabels.ButtonLabel(langCode, i);
-                widths[i] = Mathf.Clamp(btnLabels[i].preferredWidth + 24f, 76f, 132f);
+                widths[i] = Mathf.Clamp(btnLabels[i].preferredWidth + 18f, 66f, 112f);
                 totalW += widths[i];
                 if (i > 0)
                     totalW += ButtonGap;
             }
 
-            barRect.sizeDelta = new Vector2(totalW, 34f);
+            float fitScale = Mathf.Min(scale, (Screen.width - 24f) / Mathf.Max(1f, totalW));
+            rootCanvas.scaleFactor = Mathf.Max(0.70f, fitScale);
+
+            barRect.sizeDelta = new Vector2(totalW, 32f);
             float cursorX = -totalW * 0.5f;
             for (int i = 0; i < ButtonCount; i++)
             {
                 btnRects[i].sizeDelta = new Vector2(widths[i], ButtonHeight);
                 btnRects[i].anchoredPosition = new Vector2(cursorX + widths[i] * 0.5f, 0f);
                 cursorX += widths[i] + ButtonGap;
-                ApplyButtonVisual(i, IsButtonActive(rig, i), false);
+                ApplyButtonVisual(i, IsButtonActive(rig, i), i == hoveredIndex);
             }
 
             barRect.position = new Vector3(Screen.width * 0.5f, BarBottomY * scale, 0f);
             if (!rootCanvas.enabled)
                 rootCanvas.enabled = true;
             isVisible = true;
+        }
+
+        internal float TopUnderPointer(Vector2 screenPt)
+        {
+            if (!isVisible || !rootCanvas.IsNotNull() || !rootCanvas.enabled || !barRect.IsNotNull())
+                return 0f;
+            const float pad = 4f;
+            for (int i = 0; i < ButtonCount; i++)
+            {
+                RectTransform r = btnRects[i];
+                if (!r.IsNotNull())
+                    continue;
+                Vector3 c = r.position;
+                float halfW = r.rect.width * 0.5f * rootCanvas.scaleFactor + pad;
+                float halfH = r.rect.height * 0.5f * rootCanvas.scaleFactor + pad;
+                if (screenPt.x >= c.x - halfW && screenPt.x <= c.x + halfW
+                    && screenPt.y >= c.y - halfH && screenPt.y <= c.y + halfH)
+                {
+                    return barRect.position.y + barRect.sizeDelta.y * 0.5f * rootCanvas.scaleFactor;
+                }
+            }
+            return 0f;
         }
 
         internal bool TryHandlePointer(
@@ -104,7 +129,10 @@ namespace UBOAT.Mods.RadioNavigation
         {
             tooltip = null;
             if (!isVisible || !rootCanvas.IsNotNull() || !rootCanvas.enabled || !rig.IsNotNull())
+            {
+                hoveredIndex = -1;
                 return false;
+            }
 
             int hitIndex = -1;
             for (int i = 0; i < ButtonCount; i++)
@@ -115,18 +143,23 @@ namespace UBOAT.Mods.RadioNavigation
                     hitIndex = i;
             }
 
+            hoveredIndex = hitIndex;
             if (hitIndex < 0)
                 return false;
 
-            tooltip = SlideRuleActionBarLabels.ButtonTooltip(langCode, hitIndex, rig.Locked);
             if (mouseDown)
+            {
                 InvokeButton(rig, hitIndex);
+                ApplyButtonVisual(hitIndex, IsButtonActive(rig, hitIndex), true);
+            }
+            tooltip = SlideRuleActionBarLabels.ButtonTooltip(langCode, hitIndex, rig.Locked);
             return true;
         }
 
         internal void Hide()
         {
             isVisible = false;
+            hoveredIndex = -1;
             if (rootCanvas.IsNotNull() && rootCanvas.enabled)
                 rootCanvas.enabled = false;
         }
@@ -137,6 +170,7 @@ namespace UBOAT.Mods.RadioNavigation
             if (index == 1) return rig.ViewFocus == SlideRuleViewFocus.WindowI;
             if (index == 2) return rig.ViewFocus == SlideRuleViewFocus.WindowII;
             if (index == 3) return rig.Locked;
+            if (index == 7) return rig.Scratchpad.IsOpen;
             return false;
         }
 
@@ -146,7 +180,10 @@ namespace UBOAT.Mods.RadioNavigation
             else if (index == 1) rig.SetFocus(SlideRuleViewFocus.WindowI);
             else if (index == 2) rig.SetFocus(SlideRuleViewFocus.WindowII);
             else if (index == 3) rig.ToggleLock();
-            else if (index == 4) rig.ReturnToCase();
+            else if (index == 4) rig.FoldInHands();
+            else if (index == 5) rig.PlaceOnDesk();
+            else if (index == 6) rig.ReturnToCase();
+            else if (index == 7) rig.Scratchpad.ToggleOpen();
         }
 
         private void ApplyButtonVisual(int index, bool active, bool hovered)

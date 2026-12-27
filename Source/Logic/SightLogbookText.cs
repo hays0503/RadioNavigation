@@ -20,26 +20,32 @@ namespace UBOAT.Mods.RadioNavigation
         /// <summary>Rows on the fix form: φ, λ, error radius, crossing angle, sights used.</summary>
         internal const int FixRowCount = 5;
 
+        /// <summary>Mask shown for Hc, Az and intercept while manual MHR1 reduction mode is on.</summary>
+        internal const string ManualPlaceholder = "- (MHR1)";
+
+        /// <summary>PlayerPrefs key toggling manual MHR1 reduction mode (default 0 = off).</summary>
+        internal const string ManualReductionPrefsKey = "RadioNav.ManualReduction";
+
         /// <summary>
         /// Values for a logbook page, or null when the page carries no handwritten data.
         /// Missing observations leave their form blank.
         /// </summary>
-        internal static string[] RowsForPage(int pageIndex, SextantSaveSnapshot state, string language = "en")
+        internal static string[] RowsForPage(int pageIndex, SextantSaveSnapshot state, string language = "en", bool manualReduction = false)
         {
             if (state == null)
                 return null;
             if (pageIndex == FirstObservationPage)
-                return ObservationRows(state.Observation1, language);
+                return ObservationRows(state.Observation1, language, manualReduction);
             if (pageIndex == FirstObservationPage + 1)
-                return ObservationRows(state.Observation2, language);
+                return ObservationRows(state.Observation2, language, manualReduction);
             if (pageIndex == FirstObservationPage + 2)
-                return ObservationRows(state.Observation3, language);
+                return ObservationRows(state.Observation3, language, manualReduction);
             if (pageIndex == FixPage)
-                return FixRows(state);
+                return FixRows(state, manualReduction);
             return null;
         }
 
-        internal static string[] ObservationRows(SextantObservation obs, string language = "en")
+        internal static string[] ObservationRows(SextantObservation obs, string language = "en", bool manualReduction = false)
         {
             if (obs == null)
                 return null;
@@ -54,19 +60,23 @@ namespace UBOAT.Mods.RadioNavigation
                 Angle(Normalize360(obs.GhaBodyDeg), false),
                 Angle(obs.DecDeg, true),
                 Angle(Normalize360(obs.LhaDeg), false),
-                Angle(obs.HcDeg, false),
-                Degrees(Normalize360(obs.AzDeg)),
-                Intercept(obs.InterceptNm)
+                manualReduction ? ManualPlaceholder : Angle(obs.HcDeg, false),
+                manualReduction ? ManualPlaceholder : Degrees(Normalize360(obs.AzDeg)),
+                manualReduction ? ManualPlaceholder : Intercept(obs.InterceptNm)
             };
         }
 
-        internal static string[] FixRows(SextantSaveSnapshot state)
+        internal static string[] FixRows(SextantSaveSnapshot state, bool manualReduction = false)
         {
             if (state?.FixPublished != true)
                 return null;
             int sights = (state.Observation1 != null ? 1 : 0)
                 + (state.Observation2 != null ? 1 : 0)
                 + (state.Observation3 != null ? 1 : 0);
+            if (manualReduction)
+            {
+                return new[] { "-", "-", "-", "-", sights.ToString(CultureInfo.InvariantCulture) };
+            }
             return new[]
             {
                 Latitude(state.FixLatDeg),
@@ -110,17 +120,13 @@ namespace UBOAT.Mods.RadioNavigation
         {
             if (!IsFinite(deg))
                 return "-";
-            double lon = deg;
-            while (lon > 180.0)
+            double lon = deg % 360.0;
+            if (lon > 180.0)
                 lon -= 360.0;
-            while (lon < -180.0)
+            else if (lon < -180.0)
                 lon += 360.0;
             string body = Angle(Math.Abs(lon), false);
-            if (Math.Abs(lon) < 100.0)
-                body = "0" + body;
-            if (Math.Abs(lon) < 10.0)
-                body = "0" + body;
-            return body + (lon < 0 ? " W" : " E");
+            return body.PadLeft(9, '0') + (lon < 0 ? " W" : " E");
         }
 
         /// <summary>Intercept in nautical miles: + towards the body, - away (a = Ho - Hc).</summary>

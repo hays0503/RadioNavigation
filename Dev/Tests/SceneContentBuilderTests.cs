@@ -24,7 +24,13 @@ namespace UBOAT.Mods.RadioNavigation
         private static FixMarkerSnapshot snapshot = new FixMarkerSnapshot();
         public static void Clear() { snapshot = new FixMarkerSnapshot(); }
         public static void OnNewObservation() { }
-        public static void Set(double lat, double lon, string label) { }
+        public static void Set(double lat, double lon, string label)
+        {
+            snapshot.HasFix = true;
+            snapshot.Lat = lat;
+            snapshot.Lon = lon;
+            snapshot.Label = label;
+        }
         public static void SetTriangle(double a, double b, double c, double d, double e, double f) { }
         public static FixMarkerSnapshot CaptureState() { return snapshot; }
         public static void RestoreState(FixMarkerSnapshot state) { snapshot = state; }
