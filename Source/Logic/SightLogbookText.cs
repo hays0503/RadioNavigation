@@ -110,17 +110,13 @@ namespace UBOAT.Mods.RadioNavigation
         {
             if (!IsFinite(deg))
                 return "-";
-            double lon = deg;
-            while (lon > 180.0)
+            double lon = deg % 360.0;
+            if (lon > 180.0)
                 lon -= 360.0;
-            while (lon < -180.0)
+            else if (lon < -180.0)
                 lon += 360.0;
             string body = Angle(Math.Abs(lon), false);
-            if (Math.Abs(lon) < 100.0)
-                body = "0" + body;
-            if (Math.Abs(lon) < 10.0)
-                body = "0" + body;
-            return body + (lon < 0 ? " W" : " E");
+            return body.PadLeft(9, '0') + (lon < 0 ? " W" : " E");
         }
 
         /// <summary>Intercept in nautical miles: + towards the body, - away (a = Ho - Hc).</summary>

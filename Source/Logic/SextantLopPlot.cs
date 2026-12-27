@@ -7,6 +7,7 @@ namespace UBOAT.Mods.RadioNavigation
     {
         public int Slot;
         public bool Transferred;
+        public bool Continuation;
         public bool Coincident;
         public DateTime Utc;
         public double StartLat, StartLon, EndLat, EndLon;
@@ -48,33 +49,57 @@ namespace UBOAT.Mods.RadioNavigation
             double course, run;
             RunningFixCalculator.RunBetween(obs, latest, out course, out run);
             LineOfPosition original = RunningFixCalculator.BuildLop(obs);
-            SextantLopSegment segment;
-            if (TrySegment(original, slot, false, run == 0, obs.Utc, out segment))
-                result.Add(segment);
+            AddSegment(result, original, slot, false, run == 0, obs.Utc);
             if (run == 0)
                 return; // O=T: do not draw two indistinguishable copies
             LineOfPosition moved = RunningFixCalculator.TranslateLop(original, course, run);
-            if (TrySegment(moved, slot, true, false, latest.Utc, out segment))
-                result.Add(segment);
+            AddSegment(result, moved, slot, true, false, latest.Utc);
         }
 
-        private static bool TrySegment(LineOfPosition line, int slot, bool transferred, bool coincident,
-            DateTime utc, out SextantLopSegment segment)
+        private static void AddSegment(List<SextantLopSegment> result, LineOfPosition line,
+            int slot, bool transferred, bool coincident, DateTime utc)
         {
-            segment = new SextantLopSegment();
             double cosLat = Math.Cos(line.TangentLatDeg * Math.PI / 180);
             if (Math.Abs(cosLat) < 0.01)
-                return false; // local tangent charting is not a polar projection
+                return; // local tangent charting is not a polar projection
             double az = line.AzDeg * Math.PI / 180;
             double north = -HalfLengthNm * Math.Sin(az) / 60;
             double east = HalfLengthNm * Math.Cos(az) / (60 * cosLat);
-            segment = new SextantLopSegment
+            var segment = new SextantLopSegment
             {
                 Slot = slot, Transferred = transferred, Coincident = coincident, Utc = utc,
                 StartLat = line.TangentLatDeg - north, StartLon = line.TangentLonDeg - east,
                 EndLat = line.TangentLatDeg + north, EndLon = line.TangentLonDeg + east
             };
-            return Valid(segment.StartLat, segment.StartLon) && Valid(segment.EndLat, segment.EndLon);
+            // Split at the chart seam instead of drawing a line across the globe.
+            if (!Valid(line.TangentLatDeg, line.TangentLonDeg))
+                return;
+            bool startOutside = Math.Abs(segment.StartLon) > 180;
+            if (startOutside || Math.Abs(segment.EndLon) > 180)
+            {
+                double outside = startOutside ? segment.StartLon : segment.EndLon;
+                double edge = outside > 0 ? 180 : -180;
+                double fraction = (edge - segment.StartLon) / (segment.EndLon - segment.StartLon);
+                double cutLat = segment.StartLat + fraction * (segment.EndLat - segment.StartLat);
+                var continuation = segment;
+                segment.EndLat = continuation.StartLat = cutLat;
+                segment.EndLon = startOutside ? -edge : edge;
+                continuation.StartLon = -segment.EndLon;
+                if (startOutside)
+                    segment.StartLon -= 2 * edge;
+                else
+                    continuation.EndLon -= 2 * edge;
+                continuation.Continuation = true;
+                if (Valid(segment.StartLat, segment.StartLon) && Valid(cutLat, segment.EndLon)
+                    && Valid(continuation.EndLat, continuation.EndLon))
+                {
+                    result.Add(segment);
+                    result.Add(continuation);
+                }
+                return;
+            }
+            if (Valid(segment.StartLat, segment.StartLon) && Valid(segment.EndLat, segment.EndLon))
+                result.Add(segment);
         }
 
         private static bool Valid(double lat, double lon)
@@ -82,23 +107,24 @@ namespace UBOAT.Mods.RadioNavigation
             return !double.IsNaN(lat) && !double.IsNaN(lon) && Math.Abs(lat) <= 90 && Math.Abs(lon) <= 180;
         }
 
-        public static string EndpointKey(int slot, bool transferred, bool end)
+        public static string EndpointKey(int slot, bool transferred, bool end, bool continuation = false)
         {
-            return Prefix + (transferred ? "T" : "O") + slot + (end ? " B" : " A");
+            return Prefix + (transferred ? "T" : "O") + slot + (continuation ? "+ " : " ") + (end ? "B" : "A");
         }
 
         public static bool TryKey(string key, out int slot, out bool transferred, out bool end)
         {
             slot = 0; transferred = false; end = false;
-            if (key == null || key.Length != Prefix.Length + 4 || !key.StartsWith(Prefix, StringComparison.Ordinal))
+            if (key == null || !key.StartsWith(Prefix, StringComparison.Ordinal)
+                || (key.Length != Prefix.Length + 4 && !(key.Length == Prefix.Length + 5 && key[Prefix.Length + 2] == '+')))
                 return false;
             int n = Prefix.Length;
             char kind = key[n];
             slot = key[n + 1] - '0';
             transferred = kind == 'T';
-            end = key[n + 3] == 'B';
+            end = key[key.Length - 1] == 'B';
             return (kind == 'O' || kind == 'T') && slot >= 1 && slot <= 3
-                && key[n + 2] == ' ' && (key[n + 3] == 'A' || key[n + 3] == 'B');
+                && key[key.Length - 2] == ' ' && (key[key.Length - 1] == 'A' || key[key.Length - 1] == 'B');
         }
 
         public static bool OwnsEndpoint(string key)
@@ -111,7 +137,7 @@ namespace UBOAT.Mods.RadioNavigation
         {
             int a, b; bool ta, tb, ea, eb;
             return TryKey(first, out a, out ta, out ea) && TryKey(second, out b, out tb, out eb)
-                && a == b && ta == tb && ea != eb;
+                && a == b && ta == tb && ea != eb && first.Length == second.Length;
         }
     }
 

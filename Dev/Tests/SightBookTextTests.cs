@@ -194,7 +194,9 @@ namespace UBOAT.Mods.RadioNavigation.Tests
                 }
                 Assert.True(worksheet.FixPublished);
                 Assert.Contains("ЗАМОРОЖЕННЫЙ РЕЗУЛЬТАТ", books[2]);
-                Assert.Contains("момент FIX пары не возвращаются", books[2]);
+                Assert.Contains("к моменту последнего замера " +
+                    Time.AddMinutes(90).ToString(SightBookText.UtcFormat, CultureInfo.InvariantCulture), books[2]);
+                Assert.StartsWith("FIX 11:33:07", FixMapMarker.CaptureState().Label);
                 Assert.DoesNotContain("[F3a]", books[2]);
                 Assert.Contains("[F4]", books[2]);
                 worksheet.ReportBlockedSight(SightBlock.Low);
@@ -290,14 +292,15 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         }
 
         [Fact]
-        public void SightBook_FallbackDoesNotExplainPairFixByTransferToThirdTime()
+        public void SightBook_FallbackPublishesLatestTimeWithoutInventingPairTransfers()
         {
             var calc = new RunningFixCalculator();
             SextantObservation a = Star(CelestialBody.Star(91262, "Vega"), Time, 0);
             SextantObservation b = Star(CelestialBody.Star(69673, "Arcturus"), Time.AddMinutes(5), 0);
             SextantObservation c = Star(CelestialBody.Star(102098, "Deneb"), Time.AddMinutes(10), 0);
             // Parallel first/third lines force fallback; the widest crossing
-            // ties, so the actual solver selects 1/2 (target time = sight 2).
+            // ties, so the solver selects 1/2. The boat then moves 2 NM east.
+            EastOf(c, 2);
             a.AzDeg = 0; b.AzDeg = 90; c.AzDeg = 0;
             calc.Record(a); calc.Record(b); calc.Record(c);
             CockedHatResult hat;
@@ -306,7 +309,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             double pairLat, pairLon;
             Assert.True(calc.CalculateFix(out pairLat, out pairLon));
             Assert.Equal(pairLat, hat.FixLatDeg, 10);
-            Assert.Equal(pairLon, hat.FixLonDeg, 10);
+            Assert.Equal(2.0, (hat.FixLonDeg - pairLon) * 60 * Math.Cos(pairLat * Math.PI / 180), 8);
             string book = null;
             var worksheet = new SextantWorksheet(new Position(), text => book = text);
             worksheet.RestoreState(new SextantSaveSnapshot
@@ -318,7 +321,10 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             typeof(SextantWorksheet).GetMethod("ExportSightBook", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(worksheet, null);
             Assert.True(worksheet.FixPublished);
             Assert.Equal(pairLat, worksheet.FixLatDeg, 10);
-            Assert.Contains("момент FIX пары не возвращаются", book);
+            Assert.Contains("к моменту последнего замера " +
+                c.Utc.ToString(SightBookText.UtcFormat, CultureInfo.InvariantCulture), book);
+            Assert.StartsWith("FIX 10:13:07", FixMapMarker.CaptureState().Label);
+            Assert.Equal(hat.FixLonDeg, FixMapMarker.CaptureState().Lon, 10);
             Assert.DoesNotContain("Общий момент линий", book);
             Assert.DoesNotContain("[F1a]", book);
         }
@@ -329,7 +335,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             DateTime time = new DateTime(1942, 6, 15, 22, 0, 0, DateTimeKind.Utc);
             var a = Star(CelestialBody.Star(91262, "Vega"), time, 0);
             var b = Star(CelestialBody.Star(69673, "Arcturus"), time, 0);
-            var c = Star(CelestialBody.Star(102098, "Deneb"), time, 0);
+            var c = Star(CelestialBody.Star(102098, "Deneb"), time.AddMinutes(7), 0);
             var calc = new RunningFixCalculator();
             calc.Record(a); calc.Record(b); calc.Record(c);
             CockedHatResult hat;
@@ -342,6 +348,7 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             typeof(SextantWorksheet).GetMethod("ExportSightBook", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(worksheet, null);
             Assert.True(worksheet.FixPublished);
             Assert.Contains("Опубликован центроид", book);
+            Assert.StartsWith("FIX 22:07:00", FixMapMarker.CaptureState().Label);
             Assert.Contains("[F1a]", book);
             Assert.Contains("[F2a]", book);
             Assert.Contains("[F3a]", book);

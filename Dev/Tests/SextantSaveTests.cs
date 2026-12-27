@@ -42,6 +42,39 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         }
 
         [Fact]
+        public void SaveBetweenSightsKeepsFixAcrossNewYearAndCourseChange()
+        {
+            var t = new DateTime(1943, 12, 31, 23, 0, 0, DateTimeKind.Utc);
+            var calc = new RunningFixCalculator();
+            var restored = new RunningFixCalculator();
+            double[] lat = { -45, -45.15, -45.10 };
+            double[] lon = { 179.9, -179.96, -179.8 };
+            for (int i = 0; i < 3; i++)
+            {
+                var sight = RunningFixCalculator.BuildObservation(t.AddHours(i), 0, lat[i], lon[i]);
+                sight.HoDeg = sight.HcDeg;
+                sight.InterceptNm = 0;
+                calc.Record(sight);
+                restored.Record(sight);
+                if (i == 2)
+                    break;
+                var saved = Decode(SextantSaveCodec.Encode(new SextantSaveSnapshot
+                {
+                    Observation1 = restored.Observation1, Observation2 = restored.Observation2
+                }));
+                restored = new RunningFixCalculator();
+                restored.Record(saved.Observation1);
+                restored.Record(saved.Observation2);
+            }
+            Assert.True(calc.CalculateTriangleFix(2, out var reference));
+            Assert.True(restored.CalculateTriangleFix(2, out var actual));
+            Assert.Equal(t.AddHours(2), actual.FixUtc);
+            Assert.Equal(reference.FixLatDeg, actual.FixLatDeg);
+            Assert.Equal(reference.FixLonDeg, actual.FixLonDeg);
+            Assert.InRange(RunningFixCalculator.DistanceNm(lat[2], lon[2], actual.FixLatDeg, actual.FixLonDeg), 0, 1e-6);
+        }
+
+        [Fact]
         public void PayloadIsDetachedAndSwitchingSavesDoesNotMergeTheSeries()
         {
             SextantSaveSnapshot a = Fixture(3);

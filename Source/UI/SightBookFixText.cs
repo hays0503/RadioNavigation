@@ -65,7 +65,9 @@ namespace UBOAT.Mods.RadioNavigation
                 return sb.ToString();
             }
             sb.Append(hat.UsedBestPairFallback
-                ? "Опубликован уточнённый FIX по паре, не центроид. Идентификаторы выбранной пары и момент FIX пары не возвращаются решателем; подробные переносы для опубликованного FIX недоступны. Треугольник ниже, если есть, — диагностика трёх линий, не след решения пары.\n"
+                ? "FIX по двум наблюдениям приведён к моменту последнего замера " +
+                    hat.FixUtc.ToString(SightBookText.UtcFormat, CultureInfo.InvariantCulture) +
+                    " UT. Номера использованных наблюдений не сохранены. Треугольник ниже показывает расхождение трёх линий.\n"
                 : "Опубликован центроид трёх попарных пересечений после уточнения (два прохода).\n");
             // A degenerate fallback returns no triangle metrics, not a zero-size hat.
             if (hat.SideANm == 0 && hat.SideBNm == 0 && hat.SideCNm == 0)

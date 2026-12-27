@@ -83,6 +83,9 @@ namespace UBOAT.Mods.RadioNavigation.Tests
             Assert.Equal("-0°30.0′", SightLogbookText.Angle(-0.5, true));
             Assert.Equal("-", SightLogbookText.Angle(double.NaN, false));
             Assert.Equal("179°59.9′ E", SightLogbookText.Longitude(179.999));
+            Assert.Equal("010°00.0′ E", SightLogbookText.Longitude(9.99999));
+            Assert.Equal("100°00.0′ W", SightLogbookText.Longitude(-99.99999));
+            Assert.Equal("180°00.0′ W", SightLogbookText.Longitude(-179.99999));
             Assert.Equal("-", SightLogbookText.Intercept(double.PositiveInfinity));
         }
 

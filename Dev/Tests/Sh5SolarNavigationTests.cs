@@ -203,6 +203,18 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         }
 
         [Fact]
+        public void Sh5_RejectsCorrectedAltitudesPastZenithButStillInvertsTheUpperBoundary()
+        {
+            Assert.False(SolarHeightReduction.TryReduce(89.9, 0, 5.5, 12,
+                SunSightLimb.LowerLimb, out _, out _));
+            Assert.False(SolarHeightReduction.TryLowerLimb(90.01, 5.5, 12, out _));
+            Assert.True(SolarHeightReduction.TryLowerLimb(90, 5.5, 12, out double hs));
+            Assert.True(SolarHeightReduction.TryReduce(hs, 0, 5.5, 12,
+                SunSightLimb.LowerLimb, out double ho, out _));
+            Assert.Equal(90, ho, 9);
+        }
+
+        [Fact]
         public void Sh5_OpticalRelationRoundTripsAllMonthsHeightsAndSupportedAltitudes()
         {
             for (int month = 1; month <= 12; month++)

@@ -319,6 +319,27 @@ namespace UBOAT.Mods.RadioNavigation.Tests
                 string.Format("fix {0:F5},{1:F5} err {2:F4} NM", lat, lon, errNm));
         }
 
+        [Theory]
+        [InlineData(-47.0, 170.0, -47.6, 171.4)]
+        [InlineData(62.0, 179.2, 62.4, -179.55)]
+        [InlineData(-25.0, 14.0, -24.25, 13.0)]
+        public void DiagonalRun_TransfersAndRefinesAtTheRecordedPosition(
+            double lat1, double lon1, double lat2, double lon2)
+        {
+            var first = ObservationFromTruth(SightTime, lat1, lon1, lat1, lon1);
+            var second = ObservationFromTruth(SightTime.AddHours(4), lat2, lon2, lat2, lon2);
+            RunningFixCalculator.RunBetween(first, second, out double course, out double run);
+            var moved = RunningFixCalculator.TranslateLop(RunningFixCalculator.BuildLop(first), course, run);
+            Assert.Equal(lat2, moved.TangentLatDeg, 8);
+            Assert.Equal(lon2, moved.TangentLonDeg, 8);
+
+            var calc = new RunningFixCalculator();
+            calc.Record(first);
+            calc.Record(second);
+            Assert.True(calc.CalculateFix(out double lat, out double lon));
+            Assert.InRange(RunningFixCalculator.DistanceNm(lat, lon, lat2, lon2), 0, 1e-6);
+        }
+
         [Fact]
         public void RunBetween_IsTheDrDifferenceAndZeroForTheSameDr()
         {
@@ -336,6 +357,36 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         }
 
         // ---- degenerate cases and lifecycle -----------------------------------
+
+        [Theory]
+        [InlineData(0.2, false)]
+        [InlineData(179.8, false)]
+        [InlineData(0.9999, false)]
+        [InlineData(1.0, true)]
+        [InlineData(179.0, true)]
+        public void CrossingThresholdAppliesToTheSolver(double separation, bool expected)
+        {
+            var calc = new RunningFixCalculator();
+            calc.Record(new SextantObservation { AzDeg = 0, HoDeg = 30, HcDeg = 30 });
+            calc.Record(new SextantObservation { AzDeg = separation, HoDeg = 30, HcDeg = 30 });
+            Assert.Equal(expected, calc.CalculateFix(1, out _, out _));
+            calc.Record(new SextantObservation { AzDeg = 0, HoDeg = 30, HcDeg = 30 });
+            Assert.Equal(expected, calc.CalculateTriangleFix(1, out _));
+        }
+
+        [Theory]
+        [InlineData(90, 30, 30)]
+        [InlineData(-90, 30, 30)]
+        [InlineData(45, 90, 90)]
+        [InlineData(45, 89.9999991462, 90)]
+        [InlineData(45, 89, 90.01)]
+        public void UndefinedAzimuthOrImpossibleAltitudeCannotProduceFix(double lat, double hc, double ho)
+        {
+            var calc = new RunningFixCalculator();
+            calc.Record(new SextantObservation { DrLatDeg = lat, AzDeg = 0, HcDeg = hc, HoDeg = ho });
+            calc.Record(new SextantObservation { DrLatDeg = lat, AzDeg = 90, HcDeg = 30, HoDeg = 30 });
+            Assert.False(calc.CalculateFix(1, out _, out _));
+        }
 
         [Fact]
         public void ParallelLops_CannotSolve()
