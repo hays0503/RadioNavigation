@@ -45,7 +45,7 @@
   "toc.ch11": "11. Dämmerung, Mittagsbreite, Polarstern & Strom",
   "p3.title": "1. Sextant C. Plath",
   "p3.s1": "Optischer Aufbau und Vorbereitung",
-  "p3.n1": "Auf der Brücke bei aufgetauchtem Boot den Sextanten mit Taste **Z** öffnen (Shift+Z schaltet Sternbildlinien ein). Das geteilte Fernrohrokular zeigt **links** stets die freie Meereskimm und **rechts** das über die Alhidade (0°–130°) eingespiegelte Gestirn.",
+  "p3.n1": "Auf der Brücke bei aufgetauchtem Boot den Sextanten mit Taste **Z** nehmen und mit gehaltener rechter Maustaste ans Auge heben (Shift+Z schaltet Sternbildlinien ein). Das geteilte Fernrohrokular zeigt **links** stets die freie Meereskimm und **rechts** das über die Alhidade (0°–130°) eingespiegelte Gestirn.",
   "p3.n2": "Das Gestirn **2,5 s** im Zielfenster halten, bis sein Name erscheint. Die Beobachtungszeit am **Chronometer (GMT)** ablesen: schon **4 Sekunden** Fehler entsprechen **1 Seemeile** Längenfehler am Äquator. Das Bordchronometer zeigt genaue GMT; Stand und täglicher Gang sind null.",
   "p3.s2": "Tastenbelegung des Sextanten (1:1 Bordbetrieb)",
   "p3.key_hdr": [
@@ -56,7 +56,7 @@
   "p3.key_rows": [
     [
       "Z / Shift+Z",
-      "Sextant öffnen / Sternbilder",
+      "Nehmen, ablegen / Sternbilder",
       "Einsatz auf Brücke über Wasser"
     ],
     [

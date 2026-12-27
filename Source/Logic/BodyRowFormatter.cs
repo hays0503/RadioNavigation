@@ -60,21 +60,18 @@ namespace UBOAT.Mods.RadioNavigation
         }
 
         /// <summary>One list row: name, magnitude (or "%" for the Moon), altitude,
-        /// azimuth, steering arrows.</summary>
-        public static string FormatRow(string name, string magnitude, double altDeg, double azDeg,
-            double deltaAzDeg, double deltaAltDeg)
-        {
-            return FormatRow(name, magnitude, altDeg, azDeg)
-                + " " + FormatArrows(deltaAzDeg, deltaAltDeg);
-        }
-
-        /// <summary>Row without steering arrows (inside the boat the ocular
-        /// shows the interior, so a reticle-relative arrow would lie). An
-        /// empty magnitude (the Sun carries no tag) is skipped cleanly.</summary>
+        /// azimuth. An empty magnitude (the Sun carries no tag) is skipped cleanly.</summary>
         public static string FormatRow(string name, string magnitude, double altDeg, double azDeg)
         {
             string tag = string.IsNullOrEmpty(magnitude) ? "" : " " + magnitude;
             return name + tag + " " + FormatAlt(altDeg) + " Az " + FormatAz(azDeg);
+        }
+
+        /// <summary>Row for manual reduction: the computed altitude and azimuth are what the
+        /// navigator is about to work out, so only the name and the magnitude are printed.</summary>
+        public static string FormatRowWithoutCoordinates(string name, string magnitude)
+        {
+            return string.IsNullOrEmpty(magnitude) ? name : name + " " + magnitude;
         }
 
         /// <summary>Wraps an angle difference into [-180, 180].</summary>
@@ -102,5 +99,27 @@ namespace UBOAT.Mods.RadioNavigation
         }
 
         private const double Deg2Rad = Math.PI / 180.0;
+    }
+
+    /// <summary>What the body rows of one refresh show. WithArrows is off inside the boat:
+    /// the ocular shows the interior there, so a reticle-relative arrow would lie.
+    /// HideCoordinates is manual reduction; the arrows stay, they find the body in whole degrees.</summary>
+    public struct BodyRowView
+    {
+        public double ReticleAzDeg;
+        public double ReticleAltDeg;
+        public bool WithArrows;
+        public bool HideCoordinates;
+
+        public string Format(string name, string magnitude, double altDeg, double azDeg)
+        {
+            string row = HideCoordinates
+                ? BodyRowFormatter.FormatRowWithoutCoordinates(name, magnitude)
+                : BodyRowFormatter.FormatRow(name, magnitude, altDeg, azDeg);
+            if (!WithArrows)
+                return row;
+            return row + " " + BodyRowFormatter.FormatArrows(
+                BodyRowFormatter.Wrap180(azDeg - ReticleAzDeg), altDeg - ReticleAltDeg);
+        }
     }
 }

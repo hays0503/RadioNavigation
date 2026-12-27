@@ -52,11 +52,11 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         [Fact]
         public void Row_ContainsNameMagnitudeAltitudeAzimuthAndArrows()
         {
-            string row = BodyRowFormatter.FormatRow("Vega", "0.0m", 42.1, 281.4, 12.0, 8.0);
+            string row = View(true, false).Format("Vega", "0.0m", 38.0, 2.0);
             Assert.Contains("Vega", row);
             Assert.Contains("0.0m", row);
-            Assert.Contains("42.1\u00B0", row);
-            Assert.Contains("Az 281\u00B0", row);
+            Assert.Contains("38.0\u00B0", row);
+            Assert.Contains("Az 2\u00B0", row);
             Assert.Contains("\u219212\u00B0", row);
         }
 
@@ -83,9 +83,29 @@ namespace UBOAT.Mods.RadioNavigation.Tests
         [Fact]
         public void Row_EmptyTag_KeepsTheArrows()
         {
-            string row = BodyRowFormatter.FormatRow("\u0421\u043E\u043B\u043D\u0446\u0435",
-                "", 33.6, 109.4, 12.0, 8.0);
-            Assert.Contains("\u0421\u043E\u043B\u043D\u0446\u0435 33.6\u00B0 Az 109\u00B0 \u219212\u00B0 \u21918\u00B0", row);
+            string row = View(true, false).Format("\u0421\u043E\u043B\u043D\u0446\u0435",
+                "", 38.0, 2.0);
+            Assert.Contains("\u0421\u043E\u043B\u043D\u0446\u0435 38.0\u00B0 Az 2\u00B0 \u219212\u00B0 \u21918\u00B0", row);
+        }
+
+        private static BodyRowView View(bool arrows, bool hide)
+        {
+            return new BodyRowView { ReticleAzDeg = 350.0, ReticleAltDeg = 30.0, WithArrows = arrows, HideCoordinates = hide };
+        }
+
+        [Fact]
+        public void View_MatchesTheFullRowWhenNothingIsHidden()
+        {
+            Assert.Equal("Vega 0.0m 42.1\u00B0 Az 5\u00B0 \u219215\u00B0 \u219112\u00B0", View(true, false).Format("Vega", "0.0m", 42.1, 5.0));
+            Assert.Equal("Vega 0.0m 42.1\u00B0 Az 5\u00B0", View(false, false).Format("Vega", "0.0m", 42.1, 5.0));
+        }
+
+        [Fact]
+        public void View_ManualReductionKeepsOnlyNameTagAndArrows()
+        {
+            Assert.Equal("Vega 0.0m \u219215\u00B0 \u219112\u00B0", View(true, true).Format("Vega", "0.0m", 42.1, 5.0));
+            Assert.Equal("Vega 0.0m", View(false, true).Format("Vega", "0.0m", 42.1, 5.0));
+            Assert.Equal("Sun", View(false, true).Format("Sun", "", 42.1, 5.0));
         }
 
         [Fact]
