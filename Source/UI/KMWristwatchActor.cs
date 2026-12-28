@@ -51,6 +51,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         private readonly CPlathWalkBob walkBob = new CPlathWalkBob();
         private readonly KMWatchInspectZoom inspectZoom = new KMWatchInspectZoom();
+        private readonly KMWatchSharpFocus sharpFocus = new KMWatchSharpFocus();
         private SkinnedMeshRenderer nativeBody;
         private bool nativeBodyWasEnabled;
         private bool ownsNativeVisibility;
@@ -252,6 +253,7 @@ namespace UBOAT.Mods.RadioNavigation
             ApplyViewLayer(viewCamera, isInsideBoat);
             SetRenderersVisible(visible);
             UpdateTickAudio(visible && Time.timeScale > 0f ? inspectZoom.TickVolume : 0f);
+            sharpFocus.Tick(visible, dt);
 
             if (visible)
             {
@@ -449,6 +451,7 @@ namespace UBOAT.Mods.RadioNavigation
             StopTicking();
             RestoreNativeBody();
             ReleaseNearPlane();
+            sharpFocus.Release();
             lastGlow = -1f;
             lastDialTint = -1f;
             if (anim != null)
@@ -462,6 +465,7 @@ namespace UBOAT.Mods.RadioNavigation
 
         internal void Destroy()
         {
+            sharpFocus.Destroy();
             Suspend();
             if (dialMaterialInstance != null)
                 UnityEngine.Object.Destroy(dialMaterialInstance);
