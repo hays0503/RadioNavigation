@@ -45,6 +45,8 @@ namespace UBOAT.Mods.RadioNavigation
             {
                 Debug.Log(LogPrefix + " take ignored outside FPP"); return;
             }
+            if (KMWristwatchController.LowerBeforeOtherTool(TryTakeHeldModel))
+                return;
             UJagdStopwatchController.SuspendActiveForOtherTool();
             heldModel.Take();
         }

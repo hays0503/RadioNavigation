@@ -225,6 +225,8 @@ namespace UBOAT.Mods.RadioNavigation
                 return;
             }
 
+            if (KMWristwatchController.LowerBeforeOtherTool(Take))
+                return;
             if (SextantController.Instance != null)
                 SextantController.Instance.StowHandheldForOtherTool();
             if (!IsInteractionUiDead())

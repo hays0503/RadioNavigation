@@ -91,6 +91,7 @@ namespace UBOAT.Mods.RadioNavigation
             Guard("FixMapMarker.Clear", () => FixMapMarker.Clear());
             Guard("CurrentBallisticsAdapter.Reset", () => CurrentBallisticsAdapter.Reset());
             Guard("UJagdStopwatchController.ResetForReload", () => UJagdStopwatchController.ResetForReload());
+            Guard("KMWristwatchController.ResetForReload", () => KMWristwatchController.ResetForReload());
             Debug.Log("[RadioNav][Main] Previous patches removed, runtime state reset (reload)");
 
             Guard("HarmonyPatchInstaller.Apply", () => HarmonyPatchInstaller.Apply(owner));
@@ -376,6 +377,7 @@ namespace UBOAT.Mods.RadioNavigation
                 RadioDirectionFinderInstaller.EnsureRunning();
                 NavigationBookInstaller.EnsureRunning();
                 UJagdStopwatchController.EnsureRunning();
+                KMWristwatchController.EnsureRunning();
 
                 int hCount = radio.GetComponents<MonoBehaviour>().Length;
                 Debug.Log("[RadioNav][DIAG] scene=" + scene.name +

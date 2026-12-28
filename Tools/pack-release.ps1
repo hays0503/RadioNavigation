@@ -69,6 +69,7 @@ $assetCopies = @(
     @{ Rel = "CPlath\cplath_animated"; Required = $true },
     @{ Rel = "MHR1\mhr1"; Required = $true },
     @{ Rel = "UJagd\ujagd_stoppuhr"; Required = $true },
+    @{ Rel = "KMWatch\km_geering_watch"; Required = $true },
     @{ Rel = "T3PLLa38\t3plla38"; Required = $true },
     @{ Rel = "T3PLLa38\t3plla38.manifest"; Required = $false }
 )
@@ -126,6 +127,7 @@ $requiredStaged = @(
     "Books\elektra-sonne\compiled\de\meta.json",
     "MHR1\mhr1",
     "UJagd\ujagd_stoppuhr",
+    "KMWatch\km_geering_watch",
     "Books\mhr1-rechenschieber\compiled\en\meta.json",
     "Books\mhr1-rechenschieber\compiled\ru\meta.json",
     "Books\mhr1-rechenschieber\compiled\de\meta.json"

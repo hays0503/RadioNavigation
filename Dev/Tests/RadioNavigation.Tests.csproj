@@ -460,6 +460,7 @@
     <Compile Include="..\..\Source\Logic\DeskLampLinkage.cs" Link="Source\Logic\DeskLampLinkage.cs" />
     <Compile Include="..\..\Source\Logic\SightLogbookText.cs" Link="Source\Logic\SightLogbookText.cs" />
     <Compile Include="..\..\Source\Logic\UJagdStopwatchState.cs" Link="Source\Logic\UJagdStopwatchState.cs" />
+    <Compile Include="..\..\Source\Logic\KMWristwatchState.cs" Link="Source\Logic\KMWristwatchState.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -479,6 +480,7 @@
     <Compile Include="MorseNotepadTests.cs" />
     <Compile Include="SlideRuleTests.cs" />
     <Compile Include="UJagdStopwatchTests.cs" />
+    <Compile Include="KMWristwatchTests.cs" />
   </ItemGroup>
 
 </Project>
