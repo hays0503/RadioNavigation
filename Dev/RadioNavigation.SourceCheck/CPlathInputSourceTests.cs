@@ -139,6 +139,7 @@ namespace UBOAT.Mods.RadioNavigation {
     }
     internal static class CameraResolver { public static bool TryResolve(out Camera c) { c = new Camera(); return true; } }
     internal static class UJagdStopwatchController { public static void SuspendActiveForOtherTool() {} }
+    internal static class KMWristwatchController { public static bool LowerBeforeOtherTool(System.Action takeTool) { return false; } }
     public sealed partial class SextantController {
         const string LogPrefix = ""test"";
         bool fpp = true;

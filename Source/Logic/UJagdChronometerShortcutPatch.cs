@@ -7,8 +7,9 @@ using UnityEngine;
 namespace UBOAT.Mods.RadioNavigation
 {
     /// <summary>
-    /// Suppresses UBOAT's vanilla 2D chronometer shortcut while Shift is held so
-    /// Shift + Open Chronometer Tool exclusively toggles the 3D U-Jagd-Stoppuhr.
+    /// Suppresses UBOAT's vanilla 2D chronometer shortcut when Shift is held
+    /// (for 3D U-Jagd-Stoppuhr) or when plain Open Chronometer Tool is pressed in FPP
+    /// while the K.M. Geering wristwatch is active.
     /// Non-fatal: a missing target leaves the vanilla shortcut intact.
     /// </summary>
     internal static class UJagdChronometerShortcutPatch
@@ -35,7 +36,7 @@ namespace UBOAT.Mods.RadioNavigation
                     return;
                 }
                 harmony.Patch(target, postfix: new HarmonyMethod(postfix));
-                Debug.Log(LogPrefix + " Patched InputAxis.get_JustPressed (Shift+Chronometer suppression)");
+                Debug.Log(LogPrefix + " Patched InputAxis.get_JustPressed (Shift+Chronometer & FPP wristwatch suppression)");
             }
             catch (Exception ex)
             {
@@ -47,9 +48,14 @@ namespace UBOAT.Mods.RadioNavigation
         {
             if (!__result || __instance == null)
                 return;
-            if (!Input.GetKey(KeyCode.LeftShift) && !Input.GetKey(KeyCode.RightShift))
+            if (!string.Equals(__instance.Name, ChronometerAxisName, StringComparison.Ordinal))
                 return;
-            if (string.Equals(__instance.Name, ChronometerAxisName, StringComparison.Ordinal))
+            if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
+            {
+                __result = false;
+                return;
+            }
+            if (KMWristwatchController.ShouldInterceptChronometerKey())
                 __result = false;
         }
     }
